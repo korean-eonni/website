@@ -188,8 +188,10 @@ export default function CheckoutPage() {
   const [bankPhoneChecked, setBankPhoneChecked] = useState(false)
   const focusField = (el: HTMLInputElement | null) => {
     if (!el) return
-    el.scrollIntoView({ behavior: 'smooth', block: 'center' })
     el.focus({ preventScroll: true })
+    // Put the field (and its message) in the upper third — clear of the sticky header.
+    const top = el.getBoundingClientRect().top + window.scrollY - window.innerHeight / 3
+    window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
   }
 
   // Prefill contact fields from the logged-in user's profile (if any), so their
