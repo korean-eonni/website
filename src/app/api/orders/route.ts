@@ -10,11 +10,11 @@ import { giftMasksForSubtotal } from '@/lib/giftMasks'
 import { giftProductIdFor, normalizePromoCode, promoGiftFor, PROMO_MIN_SUBTOTAL } from '@/lib/promoCodes'
 import { ensurePromoSchema } from '@/lib/promoStore'
 import { isOutOfStock } from '@/lib/stock'
+import { phoneError } from '@/lib/phone'
 
 export const dynamic = 'force-dynamic'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const PHONE_RE = /^\+?\d[\d\s\-()]{8,17}$/
 
 type CartLine = { productId?: string; quantity?: number }
 
@@ -44,8 +44,9 @@ export async function POST(request: Request) {
     if (emailNorm && !EMAIL_RE.test(emailNorm)) {
       return NextResponse.json({ error: 'Некоректний email' }, { status: 400 })
     }
-    if (!PHONE_RE.test(String(phone))) {
-      return NextResponse.json({ error: 'Некоректний номер телефону' }, { status: 400 })
+    const phoneProblem = phoneError(String(phone))
+    if (phoneProblem) {
+      return NextResponse.json({ error: phoneProblem, field: 'phone' }, { status: 400 })
     }
     if (!Array.isArray(items) || items.length === 0) {
       return NextResponse.json({ error: 'Кошик порожній' }, { status: 400 })

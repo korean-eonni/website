@@ -249,7 +249,18 @@ export async function getUserByEmailOrPhone(identifier: string): Promise<User | 
     ORDER BY created_at ASC
     LIMIT 1
   `
-  return rows[0] || null
+  if (rows[0]) return rows[0]
+
+  // Accounts saved before 03.12.2026 by someone who typed «0XX…» after the fixed
+  // +380: the old field kept the 0 and dropped the LAST digit (+380 0XX XXX XX X).
+  // The field no longer accepts a leading 0, so match those on the first 8 digits.
+  const legacy = await sql<User>`
+    SELECT * FROM users
+    WHERE regexp_replace(COALESCE(phone, ''), '\D', '', 'g') = ${'3800' + subscriber.slice(0, 8)}
+    ORDER BY created_at ASC
+    LIMIT 1
+  `
+  return legacy.rows[0] || null
 }
 
 export async function getUserById(id: string): Promise<User | null> {

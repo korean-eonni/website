@@ -9,6 +9,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { Suspense } from 'react'
 import PhoneInput from '@/components/ui/PhoneInput'
+import { phoneError } from '@/lib/phone'
 import { useWishlist } from '@/contexts/WishlistContext'
 import AccountAvatar from '@/components/account/AccountAvatar'
 
@@ -95,8 +96,9 @@ function AuthForm({ onSuccess }: { onSuccess: () => void }) {
           setLoading(false)
           return
         }
-        if (phone.replace(/\D/g, '').length < 12) {
-          setError('Вкажіть номер телефону')
+        const phoneProblem = phoneError(phone)
+        if (phoneProblem) {
+          setError(phoneProblem)
           setLoading(false)
           return
         }

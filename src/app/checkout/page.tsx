@@ -1,7 +1,7 @@
 'use client'
 
 import { PromoGiftRow } from '@/components/cart/PromoGift'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { useCart } from '@/contexts/CartContext'
 import { useAuth } from '@/contexts/AuthContext'
@@ -15,6 +15,7 @@ import Footer from '@/components/layout/Footer'
 import Image from 'next/image'
 import Link from 'next/link'
 import PhoneInput from '@/components/ui/PhoneInput'
+import { phoneError } from '@/lib/phone'
 import { readAdAttribution } from '@/lib/adAttribution'
 import { rememberPendingPayment, forgetPendingPayment } from '@/components/PendingPaymentWatcher'
 
@@ -179,7 +180,17 @@ export default function CheckoutPage() {
   // Замовлення створюється одразу — саме з цим номером.
   const [bankPhone, setBankPhone] = useState('')
   const [showManagerModal, setShowManagerModal] = useState(false)
-  const bankPhoneValid = bankPhone.replace(/\D/g, '').length >= 12
+  // Wrong phone → the message sits right under the field, the cursor goes there,
+  // and everything else the customer filled in stays exactly as it was.
+  const phoneRef = useRef<HTMLInputElement>(null)
+  const bankPhoneRef = useRef<HTMLInputElement>(null)
+  const [phoneChecked, setPhoneChecked] = useState(false)
+  const [bankPhoneChecked, setBankPhoneChecked] = useState(false)
+  const focusField = (el: HTMLInputElement | null) => {
+    if (!el) return
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    el.focus({ preventScroll: true })
+  }
 
   // Prefill contact fields from the logged-in user's profile (if any), so their
   // orders carry correct name/phone/email. Only fills empty fields — never
@@ -335,9 +346,6 @@ export default function CheckoutPage() {
     if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       return 'Введіть коректний email'
     }
-    // Ukrainian phone: +380 + 9 subscriber digits = 12 digits total.
-    const digits = phone.replace(/\D/g, '')
-    if (digits.length < 12) return 'Введіть повний номер телефону'
     return null
   }
 
@@ -364,6 +372,11 @@ export default function CheckoutPage() {
       const err = validateStep1()
       if (err) {
         setError(err)
+        return
+      }
+      if (phoneError(phone)) {
+        setPhoneChecked(true)
+        focusField(phoneRef.current)
         return
       }
     } else if (step === 2) {
@@ -438,6 +451,19 @@ export default function CheckoutPage() {
 
   const handleSubmitOrder = async () => {
     setError(null)
+    if (paymentMethod === 'bank_transfer' && phoneError(bankPhone)) {
+      setBankPhoneChecked(true)
+      focusField(bankPhoneRef.current)
+      return
+    }
+    // Phone saved in a profile before the check existed could still be wrong:
+    // send the customer back to step 1 with only that field to fix.
+    if (phoneError(phone) && !(paymentMethod === 'bank_transfer' && bankPhone.trim())) {
+      setStep(1)
+      setPhoneChecked(true)
+      setTimeout(() => focusField(phoneRef.current), 50)
+      return
+    }
     setLoading(true)
 
     try {
@@ -474,6 +500,19 @@ export default function CheckoutPage() {
 
       if (!res.ok) {
         const data = await res.json()
+        if (data.field === 'phone') {
+          // Only the number is wrong — point at it, keep the rest of the form.
+          if (paymentMethod === 'bank_transfer' && bankPhone.trim()) {
+            setBankPhoneChecked(true)
+            focusField(bankPhoneRef.current)
+          } else {
+            setStep(1)
+            setPhoneChecked(true)
+            setTimeout(() => focusField(phoneRef.current), 50)
+          }
+          setLoading(false)
+          return
+        }
         throw new Error(data.error || 'Помилка оформлення замовлення')
       }
 
@@ -745,7 +784,7 @@ export default function CheckoutPage() {
 
                     <div className="mt-4">
                       <label className="block text-[14px] text-[#666] mb-2">Телефон *</label>
-                      <PhoneInput value={phone} onChange={setPhone} required />
+                      <PhoneInput ref={phoneRef} value={phone} onChange={setPhone} required showError={phoneChecked} />
                     </div>
 
                     <RegisterOffer
@@ -1126,7 +1165,7 @@ export default function CheckoutPage() {
                       {paymentMethod === 'bank_transfer' && (
                         <div className="p-4 border border-[#DCD4F5] bg-[#F5F3FF] rounded-lg">
                           <label className="block text-[14px] text-[#666] mb-2">Номер телефону для звʼязку</label>
-                          <PhoneInput value={bankPhone} onChange={setBankPhone} required />
+                          <PhoneInput ref={bankPhoneRef} value={bankPhone} onChange={setBankPhone} required showError={bankPhoneChecked} />
                           <p className="mt-2 text-[13px] text-[#666]">
                             Ми зателефонуємо, уточнимо деталі замовлення та надішлемо реквізити для оплати.
                           </p>
@@ -1155,7 +1194,7 @@ export default function CheckoutPage() {
                       </button>
                       <button
                         onClick={handleSubmitOrder}
-                        disabled={loading || (paymentMethod === 'bank_transfer' && !bankPhoneValid)}
+                        disabled={loading}
                         className="flex-grow sm:flex-grow-0 px-12 py-4 bg-[#4348AE] text-white font-semibold rounded-lg hover:bg-[#373B8A] transition-colors disabled:opacity-50"
                       >
                         {loading

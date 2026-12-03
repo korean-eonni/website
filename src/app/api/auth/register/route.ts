@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { createUser, getUserByEmail, getUserByEmailOrPhone, createSession, mergeGuestCartToUser } from '@/lib/userStore'
+import { normalizePhone, phoneError } from '@/lib/phone'
 
 export const dynamic = 'force-dynamic'
 
@@ -9,8 +10,12 @@ export async function POST(request: Request) {
     const { email, password, firstName, lastName, phone } = await request.json()
 
     const emailNorm = typeof email === 'string' && email.trim() ? email.trim() : null
-    const phoneNorm = typeof phone === 'string' && phone.trim() ? phone.trim() : null
+    const phoneNorm = typeof phone === 'string' && phone.trim() ? normalizePhone(phone) || null : null
     const phoneDigits = (phoneNorm || '').replace(/\D/g, '')
+    const phoneProblem = phoneNorm ? phoneError(phoneNorm) : null
+    if (phoneProblem) {
+      return NextResponse.json({ error: phoneProblem }, { status: 400 })
+    }
 
     // Достатньо пошти АБО телефону — більшість покупців лишає лише номер.
     if ((!emailNorm && phoneDigits.length < 9) || !password) {
