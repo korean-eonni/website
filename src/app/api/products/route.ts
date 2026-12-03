@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { listProducts, CARD_COLUMNS, PRODUCT_COLUMNS } from '@/lib/productStore'
+import { listProducts, CARD_COLUMNS, PRODUCT_COLUMNS, PRIVATE_PRODUCT_COLUMNS } from '@/lib/productStore'
 
 export const dynamic = 'force-dynamic'
 
@@ -44,6 +44,7 @@ export async function GET(request: Request) {
           .split(',')
           .map((f) => f.trim())
           .filter((f) => (PRODUCT_COLUMNS as readonly string[]).includes(f))
+          .filter((f) => !(PRIVATE_PRODUCT_COLUMNS as readonly string[]).includes(f))
       : null
     // Порожній або цілком невалідний список полів — це помилка виклику, а не
     // привід віддати весь рядок.

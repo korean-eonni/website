@@ -132,15 +132,19 @@ export async function createOrderWithStock(args: {
 
     for (const line of lines) {
       await client.sql`
-        INSERT INTO order_items (id, order_id, product_id, product_name, product_image, quantity, price, created_at)
-        VALUES (${randomUUID()}, ${orderId}, ${line.productId}, ${line.productName}, ${line.productImage}, ${line.quantity}, ${line.price}, ${now})
+        INSERT INTO order_items (id, order_id, product_id, product_name, product_image, quantity, price, created_at, cost_price, original_price)
+        VALUES (${randomUUID()}, ${orderId}, ${line.productId}, ${line.productName}, ${line.productImage}, ${line.quantity}, ${line.price}, ${now},
+                (SELECT cost_price FROM products WHERE id = ${line.productId}),
+                (SELECT original_price FROM products WHERE id = ${line.productId}))
       `
     }
 
     for (const gift of gifts) {
       await client.sql`
-        INSERT INTO order_items (id, order_id, product_id, product_name, product_image, quantity, price, created_at)
-        VALUES (${randomUUID()}, ${orderId}, ${gift.productId}, ${'Подарунок — ' + gift.name}, ${gift.image}, ${1}, ${0}, ${now})
+        INSERT INTO order_items (id, order_id, product_id, product_name, product_image, quantity, price, created_at, cost_price, original_price)
+        VALUES (${randomUUID()}, ${orderId}, ${gift.productId}, ${'Подарунок — ' + gift.name}, ${gift.image}, ${1}, ${0}, ${now},
+                (SELECT cost_price FROM products WHERE id = ${gift.productId}),
+                (SELECT sale_price FROM products WHERE id = ${gift.productId}))
       `
     }
 

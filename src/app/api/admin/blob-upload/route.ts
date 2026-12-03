@@ -28,7 +28,8 @@ export async function POST(request: Request): Promise<NextResponse> {
         if (!isAuthedRequest(request)) {
           throw new Error('Доступ лише для адміністратора')
         }
-        if (!pathname.startsWith('products/')) {
+        // products/ — фото товарів; parcels/ — фото зібраних посилок до замовлень.
+        if (!pathname.startsWith('products/') && !pathname.startsWith('parcels/')) {
           throw new Error('Невірний шлях для фото')
         }
         return {

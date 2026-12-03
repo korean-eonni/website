@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { sql } from '@vercel/postgres'
 import { unstable_noStore as noStore } from 'next/cache'
 import { decodeRouteId } from '@/lib/routeParams'
+import { PRIVATE_PRODUCT_COLUMNS } from '@/lib/productStore'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -26,7 +27,9 @@ export async function GET(
       )
     }
 
-    const product = result.rows[0]
+    const product = { ...result.rows[0] }
+    // Собівартість і постачальник — лише для адмінки, не для публічного API.
+    for (const col of PRIVATE_PRODUCT_COLUMNS) delete product[col]
 
     return NextResponse.json(product, {
       headers: { 'Cache-Control': 'no-store, max-age=0, must-revalidate' },

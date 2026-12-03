@@ -286,6 +286,7 @@ export async function deleteOrder(id: string): Promise<'deleted' | 'not-found'> 
 
     await client.sql`DELETE FROM promo_redemptions WHERE order_id = ${id}`
     await client.sql`DELETE FROM order_items WHERE order_id = ${id}`
+    await client.sql`DELETE FROM order_parcel_photos WHERE order_id = ${id}`
     await client.sql`DELETE FROM orders WHERE id = ${id}`
 
     await client.sql`COMMIT`

@@ -63,6 +63,10 @@ export type Order = {
    *  Це ще НЕ підтвердження оплати (його дає лише callback Platon), але таке
    *  замовлення не скасовується автоматично й позначається в адмінці. */
   payment_returned_at?: string | null
+  /** Яка коробка пішла з посилкою (заповнює адмін на сторінці «Фото посилки»). */
+  parcel_box?: 'small' | 'large' | null
+  /** Що поклали в посилку в подарунок — довільний текст адміна. */
+  parcel_note?: string | null
 }
 
 export type OrderItem = {
@@ -74,7 +78,21 @@ export type OrderItem = {
   quantity: number
   price: number
   created_at: string
+  /** Snapshot at order time (null on rows saved before 03.12.2026 and not backfilled). */
+  cost_price?: number | null
+  original_price?: number | null
 }
+
+/** Order line + the product's CURRENT data, used as a fallback for old rows. */
+export type OrderItemDetailed = OrderItem & {
+  product_cost_now: number | null
+  product_original_now: number | null
+  product_sale_now: number | null
+  product_image_now: string | null
+}
+
+export type ParcelPhoto = { id: string; order_id: string; url: string; created_at: string }
+export type ParcelBox = 'small' | 'large'
 
 export type CartItem = {
   id: string
@@ -190,6 +208,26 @@ export async function ensureUserSchema() {
     sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS cart_session TEXT;`,
     sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS ad_attribution TEXT;`,
     sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_returned_at TEXT;`,
+    // Посилка: яка коробка пішла і що поклали в подарунок (для підрахунку витрат).
+    sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS parcel_box TEXT;`,
+    sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS parcel_note TEXT;`,
+    // Знімок цін на момент замовлення: собівартість і закреслена «повна» ціна.
+    sql`ALTER TABLE order_items ADD COLUMN IF NOT EXISTS cost_price DOUBLE PRECISION;`,
+    sql`ALTER TABLE order_items ADD COLUMN IF NOT EXISTS original_price DOUBLE PRECISION;`,
+    sql`
+      CREATE TABLE IF NOT EXISTS order_parcel_photos (
+        id TEXT PRIMARY KEY,
+        order_id TEXT NOT NULL,
+        url TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+    `,
+    sql`
+      CREATE TABLE IF NOT EXISTS admin_settings (
+        key TEXT PRIMARY KEY,
+        value TEXT
+      );
+    `,
     // Реєстрація лише за телефоном: пошта більше не обовʼязкова.
     sql`ALTER TABLE users ALTER COLUMN email DROP NOT NULL;`,
   ])
@@ -331,6 +369,7 @@ export async function updateOrderCustomer(
 export async function deleteOrderCascade(id: string): Promise<void> {
   await ensureUserSchema()
   await sql`DELETE FROM order_items WHERE order_id = ${id}`
+  await sql`DELETE FROM order_parcel_photos WHERE order_id = ${id}`
   await sql`DELETE FROM orders WHERE id = ${id}`
 }
 
@@ -488,6 +527,90 @@ export async function getOrderItems(orderId: string): Promise<OrderItem[]> {
   await ensureUserSchema()
   const { rows } = await sql<OrderItem>`SELECT * FROM order_items WHERE order_id = ${orderId}`
   return rows
+}
+
+export async function getOrderItemsDetailed(orderId: string): Promise<OrderItemDetailed[]> {
+  await ensureUserSchema()
+  const { rows } = await sql<OrderItemDetailed>`
+    SELECT oi.*,
+           p.cost_price     AS product_cost_now,
+           p.original_price AS product_original_now,
+           p.sale_price     AS product_sale_now,
+           p.image_url      AS product_image_now
+    FROM order_items oi
+    LEFT JOIN products p ON p.id = oi.product_id
+    WHERE oi.order_id = ${orderId}
+    ORDER BY oi.price DESC, oi.created_at ASC
+  `
+  return rows
+}
+
+// ---- Посилка (фото, коробка) -------------------------------------------------
+
+export async function getParcelPhotos(orderId: string): Promise<ParcelPhoto[]> {
+  await ensureUserSchema()
+  const { rows } = await sql<ParcelPhoto>`
+    SELECT * FROM order_parcel_photos WHERE order_id = ${orderId} ORDER BY created_at ASC
+  `
+  return rows
+}
+
+export async function addParcelPhoto(orderId: string, url: string): Promise<void> {
+  await ensureUserSchema()
+  await sql`
+    INSERT INTO order_parcel_photos (id, order_id, url, created_at)
+    VALUES (${randomUUID()}, ${orderId}, ${url}, ${new Date().toISOString()})
+  `
+}
+
+/** Removes the row and returns its URL (so the file can be deleted from storage). */
+export async function removeParcelPhoto(photoId: string, orderId: string): Promise<string | null> {
+  await ensureUserSchema()
+  const { rows } = await sql<{ url: string }>`
+    DELETE FROM order_parcel_photos WHERE id = ${photoId} AND order_id = ${orderId} RETURNING url
+  `
+  return rows[0]?.url ?? null
+}
+
+export async function updateParcelInfo(
+  orderId: string,
+  box: ParcelBox | null,
+  note: string | null,
+): Promise<void> {
+  await ensureUserSchema()
+  await sql`
+    UPDATE orders SET parcel_box = ${box}, parcel_note = ${note}, updated_at = ${new Date().toISOString()}
+    WHERE id = ${orderId}
+  `
+}
+
+export type BoxPrices = { small: number | null; large: number | null }
+
+export async function getBoxPrices(): Promise<BoxPrices> {
+  await ensureUserSchema()
+  const { rows } = await sql<{ key: string; value: string | null }>`
+    SELECT key, value FROM admin_settings WHERE key IN ('box_small_cost', 'box_large_cost')
+  `
+  const get = (k: string) => {
+    const v = rows.find((r) => r.key === k)?.value
+    const n = v === null || v === undefined || v === '' ? NaN : Number(v)
+    return Number.isFinite(n) ? n : null
+  }
+  return { small: get('box_small_cost'), large: get('box_large_cost') }
+}
+
+export async function setBoxPrices(prices: BoxPrices): Promise<void> {
+  await ensureUserSchema()
+  for (const [key, value] of [
+    ['box_small_cost', prices.small],
+    ['box_large_cost', prices.large],
+  ] as const) {
+    const v = value === null ? null : String(value)
+    await sql`
+      INSERT INTO admin_settings (key, value) VALUES (${key}, ${v})
+      ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value
+    `
+  }
 }
 
 export async function getAllOrders(limit = 100): Promise<Order[]> {

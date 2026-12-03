@@ -7,6 +7,20 @@
 import type { ProductRecord } from '@/lib/productStore'
 import { resolveComingSoon } from '@/lib/stock'
 
+/**
+ * Відсоток знижки на бейджі завжди рахується з цін, коли є закреслена ціна:
+ * раніше його вписували вручну, і він розходився з реальною різницею цін
+ * (напр. 790 замість 1000 показувало −10% замість −21%).
+ */
+function discountOf(formData: FormData): number | null {
+  const sale = numberOf(formData, 'sale_price')
+  const original = numberOf(formData, 'original_price')
+  if (sale !== null && original !== null && original > sale && sale > 0) {
+    return Math.round((1 - sale / original) * 100)
+  }
+  return numberOf(formData, 'discount_amount')
+}
+
 export type ProductFormOptions = {
   /** Existing record when editing — used for id/created_at and as fallback. */
   existing?: ProductRecord | null
@@ -72,7 +86,7 @@ export function productFromForm(
     cost_price: numberOf(formData, 'cost_price'),
     sale_price: numberOf(formData, 'sale_price'),
     original_price: numberOf(formData, 'original_price'),
-    discount_amount: numberOf(formData, 'discount_amount'),
+    discount_amount: discountOf(formData),
     stock_quantity: stockQuantity,
 
     category: textOf(formData, 'category', 80),

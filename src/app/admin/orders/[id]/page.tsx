@@ -3,7 +3,9 @@ import { redirect } from 'next/navigation'
 import { isAuthed } from '@/lib/adminAuth'
 import {
   getOrderById,
-  getOrderItems,
+  getOrderItemsDetailed,
+  getParcelPhotos,
+  getBoxPrices,
   getUserById,
   getUserOrders,
   getOrdersByPhone,
@@ -14,6 +16,7 @@ import {
 } from '@/lib/userStore'
 import { deleteOrder } from '@/lib/reservation'
 import DeleteOrderButton from '@/components/admin/DeleteOrderButton'
+import { computeOrderMoney } from '@/lib/orderProfit'
 
 export const dynamic = 'force-dynamic'
 
@@ -46,6 +49,11 @@ const SHIPPING_LABELS: Record<string, string> = {
 }
 
 const money = (n: number) => `₴${Math.round(Number(n) || 0)}`
+const signed = (n: number) => {
+  const r = Math.round(n)
+  return r > 0 ? `+₴${r}` : r < 0 ? `−₴${Math.abs(r)}` : '₴0'
+}
+const BOX_LABELS: Record<string, string> = { small: 'Маленька', large: 'Велика' }
 const normPhone = (p: string | null | undefined) => (p || '').replace(/\D/g, '')
 
 function formatDate(iso: string) {
@@ -124,7 +132,13 @@ export default async function AdminOrderDetailPage({ params }: { params: { id: s
     )
   }
 
-  const items = await getOrderItems(order.id)
+  const [items, parcelPhotos, boxPrices] = await Promise.all([
+    getOrderItemsDetailed(order.id),
+    getParcelPhotos(order.id),
+    getBoxPrices(),
+  ])
+  const m = computeOrderMoney(order, items, boxPrices)
+  const anyFromCard = m.lines.some((l) => l.fromCurrentCard)
 
   // The account owner (if the order is tied to a registered user).
   const owner = order.user_id ? await getUserById(order.user_id) : null
@@ -240,24 +254,149 @@ export default async function AdminOrderDetailPage({ params }: { params: { id: s
           )}
         </section>
 
-        {/* Items */}
+        {/* Items — with photo, prices, cost and the real plus per line */}
         <section className="bg-white rounded-2xl border border-[#E5E5E5] p-5 mt-4">
           <h2 className="text-[15px] font-semibold mb-3">Товари ({items.length})</h2>
           <div className="divide-y divide-[#F0F0F0]">
-            {items.map((it) => (
-              <div key={it.id} className="flex items-center justify-between gap-3 py-2.5">
-                <div className="min-w-0">
-                  <p className="text-[14px] text-black truncate">{it.product_name}</p>
-                  <p className="text-[13px] text-[#999]">{money(it.price)} × {it.quantity}</p>
+            {m.lines.map((l) => {
+              const it = l.item
+              const img = it.product_image || it.product_image_now
+              const qty = Number(it.quantity) || 0
+              return (
+                <div key={it.id} className="flex gap-3 py-3">
+                  <div className="w-[64px] h-[64px] shrink-0 rounded-lg bg-[#F8F7FB] border border-[#EEE] overflow-hidden">
+                    {img && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={img} alt="" className="w-full h-full object-cover" loading="lazy" />
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="text-[14px] text-black leading-snug">{it.product_name}</p>
+                      <p className="text-[14px] font-medium whitespace-nowrap">{qty} шт</p>
+                    </div>
+                    <div className="mt-2 grid grid-cols-2 sm:grid-cols-4 gap-x-3 gap-y-1.5 text-[13px]">
+                      <div>
+                        <p className="text-[#999] text-[11px]">Повна ціна</p>
+                        <p className={l.isGift ? 'text-[#999]' : 'text-[#444]'}>{money(l.fullPrice)}</p>
+                      </div>
+                      <div>
+                        <p className="text-[#999] text-[11px]">{l.isGift ? 'Ціна' : 'Ціна зі знижкою'}</p>
+                        <p className="text-black font-medium">{l.isGift ? 'подарунок' : money(l.paidPrice)}</p>
+                      </div>
+                      <div>
+                        <p className="text-[#999] text-[11px]">Собівартість</p>
+                        <p className="text-[#444]">{l.cost === null ? '—' : money(l.cost)}</p>
+                      </div>
+                      <div>
+                        <p className="text-[#999] text-[11px]">Плюс{qty > 1 ? ` (за ${qty} шт)` : ''}</p>
+                        <p
+                          className={`font-semibold ${
+                            l.profit === null ? 'text-[#999]' : l.profit >= 0 ? 'text-[#047857]' : 'text-[#DC2626]'
+                          }`}
+                        >
+                          {l.profit === null ? 'невідомо' : signed(l.profit)}
+                        </p>
+                      </div>
+                    </div>
+                    {!l.isGift && Math.round(l.paidPrice) !== Math.round(l.shelfPrice) && (
+                      <p className="mt-1 text-[11px] text-[#999]">
+                        Ціна на сайті {money(l.shelfPrice)}, з урахуванням знижки на замовлення — {money(l.paidPrice)}
+                      </p>
+                    )}
+                  </div>
                 </div>
-                <p className="text-[14px] font-medium whitespace-nowrap">{money(it.price * it.quantity)}</p>
-              </div>
-            ))}
+              )
+            })}
           </div>
-          <div className="flex justify-between items-center border-t border-[#EEE] mt-2 pt-3">
-            <span className="text-[14px] text-[#666]">Разом</span>
-            <span className="font-bebas text-[24px]">{money(order.total_amount)}</span>
+
+          {/* Money summary */}
+          <div className="border-t border-[#EEE] mt-2 pt-3 space-y-1.5 text-[14px]">
+            {m.orderDiscount > 0 && (
+              <>
+                <div className="flex justify-between text-[#666]">
+                  <span>Сума товарів за цінами сайту</span>
+                  <span>{money(m.itemsSubtotal)}</span>
+                </div>
+                <div className="flex justify-between text-[#666]">
+                  <span>Знижка на замовлення</span>
+                  <span>−{money(m.orderDiscount)}</span>
+                </div>
+              </>
+            )}
+            <div className="flex justify-between items-center">
+              <span className="text-[#666]">Разом заплатили</span>
+              <span className="font-bebas text-[24px]">{money(m.paidTotal)}</span>
+            </div>
+            <div className="flex justify-between text-[#666]">
+              <span>Собівартість товарів{m.lines.some((l) => l.isGift) ? ' (разом з подарунками)' : ''}</span>
+              <span>−{money(m.goodsCost)}</span>
+            </div>
+            <div className="flex justify-between text-[#666]">
+              <span>
+                Коробка
+                {order.parcel_box ? ` (${BOX_LABELS[order.parcel_box] || order.parcel_box})` : ''}
+              </span>
+              <span>
+                {!order.parcel_box
+                  ? 'не вказано'
+                  : m.boxCost === null
+                    ? 'ціну не вказано'
+                    : `−${money(m.boxCost)}`}
+              </span>
+            </div>
+            <div className="flex justify-between items-center border-t border-[#EEE] pt-2">
+              <span className="font-semibold">Чистий плюс із замовлення</span>
+              <span className={`font-bebas text-[26px] ${m.profit >= 0 ? 'text-[#047857]' : 'text-[#DC2626]'}`}>
+                {signed(m.profit)}
+              </span>
+            </div>
+            <p className="text-[11px] text-[#999]">
+              Без комісій Platon і Нової пошти та без витрат на рекламу.
+              {m.missingCost && ' У деяких товарів не вказана собівартість — їх не враховано.'}
+              {anyFromCard && ' Для старих позицій собівартість і повна ціна взяті з поточної картки товару.'}
+            </p>
           </div>
+        </section>
+
+        {/* Parcel: box + photos */}
+        <section className="bg-white rounded-2xl border border-[#E5E5E5] p-5 mt-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-[15px] font-semibold">Посилка</h2>
+              <p className="text-[13px] text-[#666] mt-0.5">
+                Коробка: {order.parcel_box ? BOX_LABELS[order.parcel_box] || order.parcel_box : 'не вказано'}
+                {' · '}Фото: {parcelPhotos.length}
+              </p>
+            </div>
+            <Link
+              href={`/admin/orders/${encodeURIComponent(order.id)}/parcel`}
+              className="h-10 px-4 inline-flex items-center bg-[#4348AE] text-white rounded-lg text-[14px] font-medium hover:bg-[#373B8A] transition-colors"
+            >
+              Прикріпити фото посилки
+            </Link>
+          </div>
+          {order.parcel_note && (
+            <p className="mt-2 text-[13px] text-[#444] whitespace-pre-wrap">
+              <span className="text-[#999]">Подарунки в посилці: </span>
+              {order.parcel_note}
+            </p>
+          )}
+          {parcelPhotos.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {parcelPhotos.map((ph) => (
+                <a key={ph.id} href={ph.url} target="_blank" rel="noreferrer" className="block">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={ph.url}
+                    alt="Фото посилки"
+                    className="w-[88px] h-[88px] object-cover rounded-lg border border-[#EEE]"
+                    loading="lazy"
+                  />
+                </a>
+              ))}
+            </div>
+          )}
         </section>
 
         {order.notes && (

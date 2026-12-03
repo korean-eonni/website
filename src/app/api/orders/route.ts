@@ -175,8 +175,16 @@ export async function POST(request: Request) {
     // є хоч одне, вона не застосовується.
     const firstOrder = DISCOUNT_FOR_EVERYONE || (userId ? !(await userHasOrders(userId)) : false)
     const memberDiscount = firstOrder ? memberDiscountForLines(lines) : 0
+    // SKINTEST10 діє лише на набір із тесту шкіри: щонайменше 3 різні товари
+    // з цього набору мають бути в замовленні (раніше вистачало самого коду).
+    const promoItemIds: string[] = Array.isArray(data.promoItems)
+      ? Array.from(new Set((data.promoItems as unknown[]).map((v) => String(v)).filter(Boolean)))
+      : []
+    const orderIds = new Set(lines.map((l) => l.productId))
+    const promoBundleOk =
+      promoItemIds.length >= 3 && promoItemIds.every((id) => orderIds.has(id))
     const promoDiscount =
-      promoCode === 'SKINTEST10' && totalAmount > 0 ? Math.round(totalAmount * 0.1) : 0
+      promoCode === 'SKINTEST10' && promoBundleOk && totalAmount > 0 ? Math.round(totalAmount * 0.1) : 0
 
     let promoNote = ''
     // Знижки СУМУЮТЬСЯ: skin-test (−10%) + перше замовлення зареєстрованого (−10%).

@@ -241,7 +241,7 @@ export default function CheckoutPage() {
   const promoDiscount = promoEligible ? Math.round(subtotal * 0.1) : 0
 
   // Registered-customer discount. Must mirror the order API exactly — that's what
-  // decides the amount actually charged. The two discounts never stack.
+  // decides the amount actually charged. It stacks with the skin-test −10%.
   const memberDiscount = discountEligible
     ? memberDiscountForLines(items.map(i => ({ price: i.product?.sale_price, quantity: i.quantity })))
     : 0
@@ -483,6 +483,8 @@ export default function CheckoutPage() {
             : address || null,
         paymentMethod,
         promoCode: promoActive ? 'SKINTEST10' : null,
+        // Набір із тесту шкіри — сервер перевіряє, що він справді весь у кошику.
+        promoItems: promoActive ? promoItems : [],
         giftPromoCode,
         notes,
         adAttribution: readAdAttribution(),
