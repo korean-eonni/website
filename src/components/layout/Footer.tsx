@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import Magnetic from '@/components/ui/Magnetic'
+import SnowDrift from '@/components/winter/SnowDrift'
 
 const catalogLinks = [
   { label: 'Весь асортимент', href: '/catalog' },
@@ -40,9 +41,10 @@ const paymentMethods = [
 export default function Footer() {
   return (
     <footer
-      className="bg-center bg-cover"
+      className="relative bg-center bg-cover"
       style={{ backgroundImage: "url('/promo-gradient.png')" }}
     >
+      <SnowDrift variant="hang" />
       <div className="max-w-[1440px] mx-auto px-6 sm:px-8 lg:px-[72px] xl:px-[100px] py-12 sm:py-16">
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-5">
           {/* Logo & Social */}

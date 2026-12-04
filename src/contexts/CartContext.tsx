@@ -6,6 +6,7 @@ import { metaTrack } from '@/lib/metaPixel'
 import { loadSession } from '@/lib/sessionBootstrap'
 import { PROMO_MIN_SUBTOTAL } from '@/lib/promoCodes'
 import { GLOBE_GIFT_KEY, globeGiftById, GlobeGift } from '@/lib/globeGift'
+import { CART_ADDED_EVENT } from '@/lib/winterDecor'
 
 const PROMO_KEY = 'eonni_gift_promo'
 
@@ -243,6 +244,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
         const newly = giftMasksForSubtotal(nextSubtotal).slice(prevN, nextN)
         setGiftFly({ id: Date.now(), masks: newly })
       }
+      // Новорічні сніжинки + звук (WinterCartBurst слухає цю подію)
+      window.dispatchEvent(new CustomEvent(CART_ADDED_EVENT))
       return true
     } catch {
       setCartError('Немає зв’язку з сервером. Перевірте інтернет і спробуйте ще раз.')

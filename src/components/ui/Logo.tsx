@@ -1,5 +1,6 @@
 import Image from 'next/image'
 import Link from 'next/link'
+import LogoSnow from '@/components/winter/LogoSnow'
 
 type LogoProps = {
   invert?: boolean
@@ -14,17 +15,21 @@ const SRC_H = 68
 export default function Logo({ invert = false }: LogoProps) {
   return (
     <Link href="/" className="flex items-center" aria-label="Eonni Home">
-      <span
-        className="block overflow-hidden h-[36px] sm:h-[50px] w-[108px] sm:w-[150px]"
-      >
-        <Image
-          src="/logo.svg"
-          alt="Eonni"
-          width={SRC_W}
-          height={SRC_H}
-          priority
-          className={`block w-full h-auto ${invert ? 'brightness-0 invert' : ''}`}
-        />
+      <span className="relative block">
+        <span
+          className="block overflow-hidden h-[36px] sm:h-[50px] w-[108px] sm:w-[150px]"
+        >
+          <Image
+            src="/logo.svg"
+            alt="Eonni"
+            width={SRC_W}
+            height={SRC_H}
+            priority
+            className={`block w-full h-auto ${invert ? 'brightness-0 invert' : ''}`}
+          />
+        </span>
+        {/* Новорічний сніг на літерах */}
+        {!invert && <LogoSnow src="/logo.svg" />}
       </span>
     </Link>
   )

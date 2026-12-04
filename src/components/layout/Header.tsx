@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { useRouter, usePathname } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
 import Logo from '@/components/ui/Logo'
+import HeaderGlaze from '@/components/winter/HeaderGlaze'
 import CartDropdown from '@/components/cart/CartDropdown'
 import Magnetic from '@/components/ui/Magnetic'
 import { brands } from '@/data/brands'
@@ -341,7 +342,7 @@ export default function Header() {
       >
         <div
           ref={innerRef}
-          className="bg-center bg-cover mx-auto"
+          className="relative bg-center bg-cover mx-auto"
           style={{
             backgroundImage: "url('/promo-gradient.png')",
             maxWidth: 1920,
@@ -598,6 +599,8 @@ export default function Header() {
         </div>
 
         <PromoStrip promoRef={promoRef} />
+        {/* Новорічна глазур-бурульки і гірлянда з капсул */}
+        <HeaderGlaze />
         </div>
       </header>
 

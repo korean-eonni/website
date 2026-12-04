@@ -16,6 +16,7 @@ import WishlistButton from '@/components/WishlistButton'
 import productColors from '@/lib/productColors.json'
 import { isUnavailable } from '@/lib/stock'
 import DiscountBadge from '@/components/DiscountBadge'
+import GiftIdeaTag from '@/components/winter/GiftIdeaTag'
 
 // Pre-computed dominant packaging colour per product id (see
 // scripts/compute-product-colors.mjs). Used for the default "by colour" order:
@@ -303,6 +304,8 @@ function ProductCard({ product, onAddToCart }: { product: Product; onAddToCart: 
               <DiscountBadge id={product.id} discount={product.discount_amount} />
             </div>
           )}
+
+          <GiftIdeaTag name={product.name} />
 
           {/* Wishlist heart */}
           <WishlistButton productId={product.id} variant="icon" className="absolute top-3 right-3 z-[5]" />

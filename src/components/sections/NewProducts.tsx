@@ -8,6 +8,7 @@ import FloatingIcons from '@/components/FloatingIcons'
 import Magnetic from '@/components/ui/Magnetic'
 import WishlistButton from '@/components/WishlistButton'
 import DiscountBadge from '@/components/DiscountBadge'
+import GiftIdeaTag from '@/components/winter/GiftIdeaTag'
 
 export interface Product {
   id: string
@@ -108,6 +109,8 @@ function ProductCard({ product, addingId, addedId, onAddToCart }: {
               <DiscountBadge id={product.id} discount={product.discount} />
             </div>
           )}
+
+          <GiftIdeaTag name={product.name} />
 
           {product.comingSoon ? (
             <span

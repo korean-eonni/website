@@ -8,6 +8,8 @@ import { MEMBER_DISCOUNT_LABEL, memberDiscountForLines, memberPrice } from '@/li
 import Image from 'next/image'
 import Link from 'next/link'
 import { motion, AnimatePresence } from 'framer-motion'
+import { WINTER_DECOR } from '@/lib/winterDecor'
+import '@/components/winter/winter.css'
 import Magnetic from '@/components/ui/Magnetic'
 import type { GiftLine } from '@/lib/giftMasks'
 import { PromoGiftRow, GlobeGiftRow, GlobeGiftWaiting } from '@/components/cart/PromoGift'
@@ -113,6 +115,17 @@ export default function CartDropdown() {
             <circle cx="20" cy="21" r="1" />
             <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
           </svg>
+          {WINTER_DECOR && (
+            // Новорічна в'язана шапочка з помпоном
+            <svg className="wd-hat" viewBox="0 0 44 34" aria-hidden="true">
+              <path fill="#B9A6EC" d="M5 27C5 15 12 8 21 8s16 7 16 19z" />
+              <path d="M11 13v14M16 10v17M21 8.5V27M26 10v17M31 13v14" stroke="#A08AE0" strokeWidth="2" strokeDasharray="2.2 1.6" />
+              <rect x="3" y="24" width="36" height="8.5" rx="4.25" fill="#F7C6DA" />
+              <path d="M7 26.5v4M11 26.5v4M15 26.5v4M19 26.5v4M23 26.5v4M27 26.5v4M31 26.5v4M35 26.5v4" stroke="#EAA9C4" strokeWidth="1.6" strokeLinecap="round" />
+              <circle cx="21" cy="6.5" r="5.5" fill="#fff" />
+              <circle cx="19.5" cy="5" r="2" fill="#EEF0FF" />
+            </svg>
+          )}
 
           <AnimatePresence mode="wait">
             {badgeCount > 0 && (

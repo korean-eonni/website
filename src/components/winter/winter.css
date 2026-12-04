@@ -1,0 +1,36 @@
+/* Новорічне оформлення «Крижана глазур». Вимикається WINTER_DECOR у src/lib/winterDecor.ts. */
+
+/* --- глазур і гірлянда під шапкою --- */
+.wd-glaze{position:absolute;left:0;top:calc(100% - 26px);width:100%;height:56px;pointer-events:none;overflow:visible;z-index:2}
+.wd-garland{position:absolute;left:3%;right:3%;bottom:-8px;height:18px;z-index:3;pointer-events:none}
+.wd-garland svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.wd-garland i{position:absolute;top:0;width:8px;height:14px;border-radius:5px;margin-left:-4px;transform-origin:50% 0;
+  background:radial-gradient(circle at 35% 28%,#fff 0 18%,var(--c) 60%);box-shadow:0 0 6px 1px var(--c);animation:wd-twk 2.8s ease-in-out infinite}
+@keyframes wd-twk{0%,100%{opacity:.55;box-shadow:0 0 2px 0 var(--c)}50%{opacity:1;box-shadow:0 0 10px 3px var(--c)}}
+
+/* --- сніг на лого --- */
+.wd-logosnow{position:absolute;left:0;pointer-events:none;filter:drop-shadow(0 1px .6px rgba(67,72,174,.35))}
+
+/* --- в'язана шапочка на кошику --- */
+.wd-hat{position:absolute;left:50%;top:-8px;width:28px;margin-left:-13px;pointer-events:none;z-index:2;
+  filter:drop-shadow(0 2px 1.5px rgba(0,0,0,.25));transform-origin:30% 100%;animation:wd-hat 3.4s ease-in-out infinite}
+@keyframes wd-hat{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(3deg)}}
+
+/* --- «сніг» з капсул на банері --- */
+.wd-snow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+
+/* --- сніжинки при додаванні в кошик --- */
+.wd-flake{position:fixed;z-index:200;width:14px;height:14px;margin:-7px 0 0 -7px;pointer-events:none;filter:drop-shadow(0 0 2px rgba(67,72,174,.55))}
+.wd-flyer{position:fixed;z-index:201;width:16px;height:26px;border-radius:9px;margin:-13px 0 0 -8px;pointer-events:none;
+  background:radial-gradient(circle at 35% 28%,#fff 0 18%,#C9B8FF 55%,#9FE6E0);box-shadow:0 0 12px 3px rgba(201,184,255,.8)}
+.wd-bump{animation:wd-bump .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes wd-bump{40%{transform:scale(1.22)}}
+
+/* --- позначка знижки: сніг зверху і бурульки знизу --- */
+.wd-badge{position:relative;overflow:visible}
+.wd-badge .wd-cap{position:absolute;left:3px;right:5px;top:-5px;height:8px;pointer-events:none;filter:drop-shadow(0 -.5px .8px rgba(67,110,200,.45))}
+.wd-badge .wd-drip{position:absolute;bottom:-5px;width:4px;height:6px;border-radius:0 0 3px 3px;background:#9FC0F7}
+
+/* --- снігові замети --- */
+.wd-drift{position:absolute;left:0;right:0;top:0;height:24px;pointer-events:none;z-index:6}
+.wd-drift svg{display:block;width:100%;height:100%}

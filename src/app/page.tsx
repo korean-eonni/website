@@ -9,6 +9,7 @@ import ReviewsSection from '@/components/sections/ReviewsSection'
 import SubscribeSection from '@/components/sections/SubscribeSection'
 import DeliverySection from '@/components/sections/DeliverySection'
 import Footer from '@/components/layout/Footer'
+import SnowDrift from '@/components/winter/SnowDrift'
 import { listProducts, CARD_COLUMNS } from '@/lib/productStore'
 import { isUnavailable } from '@/lib/stock'
 import { blackFridayPhase, BLACK_FRIDAY_IDS, mixBlackFriday } from '@/lib/promo'
@@ -126,6 +127,7 @@ export default async function Home() {
         className="relative z-10 bg-[#E2F9FF] rounded-t-[30px] sm:rounded-t-[40px] shadow-[0_-8px_30px_rgba(0,0,0,0.08)] overflow-hidden"
         style={{ transform: 'translate3d(0,0,0)', contain: 'paint' }}
       >
+        <SnowDrift />
         <HomeIntro />
         <FeaturedIn />
         {bfOn && <BlackFridayProducts products={bfProducts} />}

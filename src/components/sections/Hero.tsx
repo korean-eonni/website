@@ -6,6 +6,8 @@ import Link from 'next/link'
 import Magnetic from '@/components/ui/Magnetic'
 import BlackFridaySlide from '@/components/sections/BlackFridaySlide'
 import { blackFridayPhase } from '@/lib/promo'
+import CapsuleSnow from '@/components/winter/CapsuleSnow'
+import { WINTER_DECOR } from '@/lib/winterDecor'
 
 /** How long each slide stays before switching to the next one. */
 const AUTOPLAY_MS = 7000
@@ -65,6 +67,53 @@ function SkinProfileSlide() {
   )
 }
 
+function WinterGlowSlide() {
+  return (
+    <>
+      <div className="absolute inset-0">
+        <Image
+          src="/hero-image.png"
+          alt="Winter Glow"
+          fill
+          className="object-cover"
+          priority
+          sizes="100vw"
+          quality={82}
+        />
+        <div className="absolute inset-0 bg-black/5" />
+      </div>
+      <div className="relative h-full max-w-[1440px] mx-auto px-6 sm:px-8 lg:px-12 flex items-center">
+        <div className="max-w-[767px] text-white drop-shadow-md">
+          <h1 className="text-[44px] leading-[48px] sm:text-[72px] sm:leading-[80px] lg:text-[100px] lg:leading-[100px] font-bebas uppercase tracking-[0]">
+            Winter Glow
+          </h1>
+          <p className="mt-4 sm:mt-6 max-w-[520px] text-[15px] leading-[21px] sm:text-[18px] sm:leading-[24px] lg:text-[20px] lg:leading-[26px] font-gilroy">
+            Подаруй сяйво собі та тим, кого любиш.
+          </p>
+          <div className="mt-8 sm:mt-10 flex flex-wrap items-center gap-3 sm:gap-4">
+            <Magnetic strength={12}>
+              <Link
+                href="/catalog?concern=hydration"
+                className="inline-flex items-center justify-center bg-primary hover:bg-primary-light text-black uppercase transition-all duration-300 px-6 sm:px-8 h-[46px] sm:h-[50px] text-[15px] sm:text-[17px] font-semibold"
+              >
+                Зимова добірка
+              </Link>
+            </Magnetic>
+            <Magnetic strength={12}>
+              <Link
+                href="/catalog"
+                className="inline-flex items-center justify-center bg-black hover:bg-[#333333] text-white font-semibold text-[14px] sm:text-[15px] tracking-[0.05em] sm:tracking-[0.1em] px-8 sm:px-12 py-3 sm:py-4 transition-all duration-300 uppercase"
+              >
+                Каталог
+              </Link>
+            </Magnetic>
+          </div>
+        </div>
+      </div>
+    </>
+  )
+}
+
 export default function Hero({ bf = false }: { bf?: boolean }) {
   // `bf` comes from the server render (page is rebuilt every 5 min), so during
   // the promo the Black Friday poster is already the first slide in the HTML —
@@ -82,8 +131,12 @@ export default function Hero({ bf = false }: { bf?: boolean }) {
     if (on && new URLSearchParams(window.location.search).get('bf')) setPaused(true)
   }, [])
 
-  // Black Friday poster first, SKIN PROFILE second.
-  const slides: ('bf' | 'skin')[] = showBf ? ['bf', 'skin'] : ['skin']
+  // Black Friday poster first, SKIN PROFILE second. Узимку першим — WINTER GLOW.
+  const slides: ('bf' | 'winter' | 'skin')[] = [
+    ...(showBf ? (['bf'] as const) : []),
+    ...(WINTER_DECOR ? (['winter'] as const) : []),
+    'skin' as const,
+  ]
   const count = slides.length
   const go = useCallback((i: number) => setCurrentSlide(((i % count) + count) % count), [count])
 
@@ -124,9 +177,12 @@ export default function Hero({ bf = false }: { bf?: boolean }) {
           className={`absolute inset-0 transition-opacity duration-700 ${currentSlide === idx ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
           aria-hidden={currentSlide !== idx}
         >
-          {kind === 'bf' ? <BlackFridaySlide active={currentSlide === idx} /> : <SkinProfileSlide />}
+          {kind === 'bf' ? <BlackFridaySlide active={currentSlide === idx} /> : kind === 'winter' ? <WinterGlowSlide /> : <SkinProfileSlide />}
         </div>
       ))}
+
+      {/* Новорічний «сніг» з капсул */}
+      <CapsuleSnow />
 
       {/* Carousel Dots */}
       {count > 1 && (

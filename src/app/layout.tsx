@@ -7,6 +7,7 @@ import { WishlistProvider } from '@/contexts/WishlistContext'
 import Header from '@/components/layout/Header'
 import SupportFAB from '@/components/SupportFAB'
 import SnowGlobeGift from '@/components/snowGlobe/SnowGlobeGift'
+import WinterCartBurst from '@/components/winter/WinterCartBurst'
 import LenisProvider from '@/components/providers/LenisProvider'
 import MicrosoftClarity from '@/components/analytics/MicrosoftClarity'
 import GoogleTag from '@/components/analytics/GoogleTag'
@@ -210,6 +211,7 @@ export default function RootLayout({
               {children}
               <SupportFAB />
               <SnowGlobeGift />
+              <WinterCartBurst />
               <PendingPaymentWatcher />
             </WishlistProvider>
           </CartProvider>
