@@ -1,8 +1,9 @@
 "use client"
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import FloatingIcons from '@/components/FloatingIcons'
 import Magnetic from '@/components/ui/Magnetic'
+import EasyReviewForm, { SHOP_REVIEW_ID } from '@/components/reviews/EasyReviewForm'
 
 type Review = {
   id: string
@@ -12,9 +13,11 @@ type Review = {
   text: string
   // Pastel gradient for the avatar bubble
   avatarGradient: string
+  /** «Підтверджена покупка» — лише для перевірених відгуків. */
+  verified?: boolean
 }
 
-const reviews: Review[] = [
+const STATIC_REVIEWS: Review[] = [
   {
     id: '1',
     date: '29.08.2026',
@@ -22,6 +25,7 @@ const reviews: Review[] = [
     rating: 5,
     text: 'Замовляла тонер Torriden Dive-In та сироватку Medicube Hyaluronic Multi Peptide. Доставка швидка, все запаковано дуже акуратно. Продукти оригінальні, шкіра вже після тижня виглядає набагато краще!',
     avatarGradient: 'from-[#FFE8F0] to-[#FFC9DC]',
+    verified: true,
   },
   {
     id: '2',
@@ -30,6 +34,7 @@ const reviews: Review[] = [
     rating: 5,
     text: 'Нарешті знайшла магазин з адекватними цінами на корейську косметику! Консультант допомогла підібрати рутину для комбінованої шкіри. Дуже задоволена!',
     avatarGradient: 'from-[#EDE6FF] to-[#BCC2F4]',
+    verified: true,
   },
   {
     id: '3',
@@ -38,6 +43,7 @@ const reviews: Review[] = [
     rating: 5,
     text: 'Вже третє замовлення роблю в Eonni. Завжди все приходить вчасно, додають пробники та милі подарунки. Рекомендую всім, хто шукає якісний K-beauty!',
     avatarGradient: 'from-[#E2F9FF] to-[#BFEEFD]',
+    verified: true,
   },
 ]
 
@@ -60,15 +66,30 @@ function StarIcon({ filled }: { filled: boolean }) {
 
 export default function ReviewsSection() {
   const [showForm, setShowForm] = useState(false)
-  const [formData, setFormData] = useState({ name: '', email: '', text: '', rating: 5 })
-  const [submitted, setSubmitted] = useState(false)
+  // Схвалені в адмінці відгуки про магазин — першими, далі постійні.
+  const [shopReviews, setShopReviews] = useState<Review[]>([])
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    setSubmitted(true)
-    setShowForm(false)
-    setFormData({ name: '', email: '', text: '', rating: 5 })
-  }
+  useEffect(() => {
+    fetch(`/api/reviews?product_id=${SHOP_REVIEW_ID}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        const list = Array.isArray(d?.reviews) ? d.reviews : []
+        const gradients = STATIC_REVIEWS.map((r) => r.avatarGradient)
+        setShopReviews(
+          list.map((r: { id: string; created_at: string; author_name: string; rating: number; content: string }, i: number) => ({
+            id: r.id,
+            date: new Date(r.created_at).toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit', year: 'numeric' }),
+            name: r.author_name,
+            rating: r.rating,
+            text: r.content,
+            avatarGradient: gradients[i % gradients.length],
+          })),
+        )
+      })
+      .catch(() => {})
+  }, [])
+
+  const reviews = [...shopReviews, ...STATIC_REVIEWS].slice(0, 6)
 
   return (
     <section className="relative bg-[#E2F9FF] py-16 sm:py-20 lg:py-24 overflow-hidden">
@@ -89,7 +110,7 @@ export default function ReviewsSection() {
           </div>
           <Magnetic strength={12}>
             <button
-              onClick={() => setShowForm(!showForm)}
+              onClick={() => setShowForm(true)}
               className="inline-flex h-[52px] px-7 items-center justify-center gap-2 rounded-full bg-white border border-white text-black uppercase font-gilroy text-[13px] sm:text-[14px] font-semibold tracking-wider shadow-[0_6px_20px_rgba(96,70,163,0.08)] hover:bg-[#4348AE] hover:text-white hover:shadow-[0_10px_28px_rgba(96,70,163,0.32)] transition-colors duration-300 whitespace-nowrap"
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -100,110 +121,11 @@ export default function ReviewsSection() {
           </Magnetic>
         </div>
 
-        {/* Success Message */}
-        {submitted && (
-          <div className="mb-8 px-5 py-4 bg-white border border-[#4348AE]/15 rounded-2xl flex items-center gap-3 shadow-[0_6px_20px_rgba(96,70,163,0.08)]">
-            <span className="w-9 h-9 rounded-full bg-[#4348AE] text-white flex items-center justify-center flex-shrink-0">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M5 13l4 4L19 7" />
-              </svg>
-            </span>
-            <p className="font-gilroy text-[15px] text-black">Дякуємо за ваш відгук! Він буде опублікований після модерації.</p>
-          </div>
-        )}
-
-        {/* Review Form */}
-        {showForm && (
-          <div className="mb-10 p-6 sm:p-8 bg-white border border-white rounded-[24px] shadow-[0_8px_28px_rgba(96,70,163,0.08)]">
-            <h3 className="font-bebas uppercase text-[28px] text-black mb-6">Напишіть ваш відгук</h3>
-            <form onSubmit={handleSubmit} className="space-y-5">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block font-gilroy text-[13px] uppercase tracking-wider text-black/60 mb-2">Ваше ім&apos;я</label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="w-full h-[52px] px-5 bg-white rounded-full border border-[#E5E5E5] text-[15px] outline-none focus:border-[#4348AE] focus:shadow-[0_4px_18px_rgba(96,70,163,0.12)] transition-[border-color,box-shadow] duration-300"
-                    style={{ fontFamily: 'Gilroy, sans-serif' }}
-                    placeholder="Ваше ім'я"
-                  />
-                </div>
-                <div>
-                  <label className="block font-gilroy text-[13px] uppercase tracking-wider text-black/60 mb-2">Email</label>
-                  <input
-                    type="email"
-                    required
-                    value={formData.email}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className="w-full h-[52px] px-5 bg-white rounded-full border border-[#E5E5E5] text-[15px] outline-none focus:border-[#4348AE] focus:shadow-[0_4px_18px_rgba(96,70,163,0.12)] transition-[border-color,box-shadow] duration-300"
-                    style={{ fontFamily: 'Gilroy, sans-serif' }}
-                    placeholder="your@email.com"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="block font-gilroy text-[13px] uppercase tracking-wider text-black/60 mb-2">Оцінка</label>
-                <div className="flex gap-2">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <button
-                      key={star}
-                      type="button"
-                      onClick={() => setFormData({ ...formData, rating: star })}
-                      className={`w-11 h-11 rounded-full flex items-center justify-center transition-[background-color,border-color,box-shadow] duration-200 ${
-                        formData.rating >= star
-                          ? 'bg-[#4348AE] shadow-[0_4px_14px_rgba(96,70,163,0.32)]'
-                          : 'bg-white border border-[#E5E5E5] hover:border-[#4348AE]/40'
-                      }`}
-                      aria-label={`${star} зірок`}
-                    >
-                      <svg
-                        width="18"
-                        height="18"
-                        viewBox="0 0 24 24"
-                        fill={formData.rating >= star ? 'white' : 'none'}
-                        stroke={formData.rating >= star ? 'white' : '#C9C5DA'}
-                        strokeWidth="1.6"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="M12 2.5l2.95 5.97 6.6.96-4.78 4.66 1.13 6.57L12 17.55l-5.9 3.1 1.13-6.57L2.45 9.43l6.6-.96L12 2.5z" />
-                      </svg>
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div>
-                <label className="block font-gilroy text-[13px] uppercase tracking-wider text-black/60 mb-2">Ваш відгук</label>
-                <textarea
-                  required
-                  rows={4}
-                  value={formData.text}
-                  onChange={(e) => setFormData({ ...formData, text: e.target.value })}
-                  className="w-full px-5 py-4 bg-white border border-[#E5E5E5] rounded-[20px] text-[15px] outline-none focus:border-[#4348AE] focus:shadow-[0_4px_18px_rgba(96,70,163,0.12)] transition-[border-color,box-shadow] duration-300 resize-none"
-                  style={{ fontFamily: 'Gilroy, sans-serif' }}
-                  placeholder="Розкажіть про ваш досвід..."
-                />
-              </div>
-              <div className="flex flex-wrap gap-3">
-                <button
-                  type="submit"
-                  className="h-[50px] px-8 bg-black hover:bg-[#4348AE] hover:shadow-[0_8px_24px_rgba(96,70,163,0.32)] text-white rounded-full font-gilroy text-[14px] uppercase tracking-wider font-semibold transition-[background-color,box-shadow] duration-300"
-                >
-                  Надіслати відгук
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowForm(false)}
-                  className="h-[50px] px-8 bg-white border border-[#E5E5E5] text-black rounded-full font-gilroy text-[14px] uppercase tracking-wider font-medium hover:bg-[#F8F7FB] transition-colors duration-300"
-                >
-                  Скасувати
-                </button>
-              </div>
-            </form>
-          </div>
-        )}
+        <EasyReviewForm
+          isOpen={showForm}
+          onClose={() => setShowForm(false)}
+          productId={SHOP_REVIEW_ID}
+        />
 
         {/* Reviews Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
@@ -250,12 +172,14 @@ export default function ReviewsSection() {
                   <p className="font-gilroy text-[15px] font-semibold text-black truncate">
                     {review.name}
                   </p>
+                  {review.verified && (
                   <p className="font-gilroy text-[12px] text-[#4348AE]/80 flex items-center gap-1">
                     <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M5 13l4 4L19 7" />
                     </svg>
                     Підтверджена покупка
                   </p>
+                  )}
                 </div>
               </div>
             </article>

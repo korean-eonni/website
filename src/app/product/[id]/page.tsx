@@ -1,5 +1,6 @@
 'use client'
 
+import EasyReviewForm from '@/components/reviews/EasyReviewForm'
 import { useEffect, useRef, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Image from 'next/image'
@@ -739,236 +740,6 @@ type Review = {
   updated_at: string
 }
 
-// ============ REVIEW FORM MODAL ============
-function ReviewFormModal({ 
-  isOpen, 
-  onClose, 
-  productId,
-  productName,
-  onSubmitSuccess
-}: { 
-  isOpen: boolean
-  onClose: () => void
-  productId: string
-  productName: string
-  onSubmitSuccess: () => void
-}) {
-  const [rating, setRating] = useState(5)
-  const [hoverRating, setHoverRating] = useState(0)
-  const [authorName, setAuthorName] = useState('')
-  const [authorEmail, setAuthorEmail] = useState('')
-  const [title, setTitle] = useState('')
-  const [content, setContent] = useState('')
-  const [isSubmitting, setIsSubmitting] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [success, setSuccess] = useState(false)
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setError(null)
-    setIsSubmitting(true)
-
-    try {
-      const response = await fetch('/api/reviews', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          product_id: productId,
-          author_name: authorName,
-          author_email: authorEmail || undefined,
-          rating,
-          title: title || undefined,
-          content,
-        }),
-      })
-
-      const data = await response.json()
-
-      if (!response.ok) {
-        throw new Error(data.error || 'Помилка при відправці відгуку')
-      }
-
-      setSuccess(true)
-      setTimeout(() => {
-        onSubmitSuccess()
-        onClose()
-        // Reset form
-        setRating(5)
-        setAuthorName('')
-        setAuthorEmail('')
-        setTitle('')
-        setContent('')
-        setSuccess(false)
-      }, 2000)
-    } catch (err: any) {
-      setError(err.message)
-    } finally {
-      setIsSubmitting(false)
-    }
-  }
-
-  if (!isOpen) return null
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      {/* Backdrop */}
-      <div 
-        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-        onClick={onClose}
-      />
-      
-      {/* Modal */}
-      <div className="relative bg-[#E2F9FF] rounded-[20px] w-full max-w-[600px] max-h-[90vh] overflow-y-auto p-6 sm:p-8 shadow-2xl">
-        {/* Close button */}
-        <button
-          onClick={onClose}
-          className="absolute top-4 right-4 w-10 h-10 flex items-center justify-center text-gray-500 hover:text-black transition-colors"
-          aria-label="Закрити"
-        >
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M18 6L6 18M6 6l12 12" />
-          </svg>
-        </button>
-
-        <h3 className="font-bebas text-[32px] sm:text-[40px] leading-[1.1] text-black mb-2">
-          ЗАЛИШИТИ ВІДГУК
-        </h3>
-        <p className="text-[16px] text-gray-600 mb-6">
-          Про товар: {productName}
-        </p>
-
-        {success ? (
-          <div className="bg-green-50 border border-green-200 rounded-lg p-6 text-center">
-            <svg className="w-16 h-16 mx-auto text-green-500 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-            </svg>
-            <p className="text-[18px] font-semibold text-green-800 mb-2">Дякуємо за ваш відгук!</p>
-            <p className="text-[14px] text-green-600">Він з'явиться після модерації.</p>
-          </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="space-y-5">
-            {/* Rating */}
-            <div>
-              <label className="block text-[14px] font-semibold text-black mb-2">
-                Ваша оцінка *
-              </label>
-              <div className="flex gap-2">
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <button
-                    key={star}
-                    type="button"
-                    onClick={() => setRating(star)}
-                    onMouseEnter={() => setHoverRating(star)}
-                    onMouseLeave={() => setHoverRating(0)}
-                    className="p-1 transition-transform hover:scale-110"
-                  >
-                    <svg
-                      width="32"
-                      height="32"
-                      viewBox="0 0 24 24"
-                      fill={(hoverRating || rating) >= star ? '#E57373' : 'none'}
-                      stroke="#E57373"
-                      strokeWidth="1.5"
-                    >
-                      <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
-                    </svg>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Name */}
-            <div>
-              <label htmlFor="author_name" className="block text-[14px] font-semibold text-black mb-2">
-                Ваше ім'я *
-              </label>
-              <input
-                id="author_name"
-                type="text"
-                value={authorName}
-                onChange={(e) => setAuthorName(e.target.value)}
-                required
-                maxLength={50}
-                placeholder="Олена"
-                className="w-full h-[48px] px-4 border border-[#BBBBBB] rounded-lg text-[16px] focus:border-[#7C83C9] focus:outline-none transition-colors"
-              />
-            </div>
-
-            {/* Email (optional) */}
-            <div>
-              <label htmlFor="author_email" className="block text-[14px] font-semibold text-black mb-2">
-                Email <span className="font-normal text-gray-500">(необов'язково)</span>
-              </label>
-              <input
-                id="author_email"
-                type="email"
-                value={authorEmail}
-                onChange={(e) => setAuthorEmail(e.target.value)}
-                maxLength={100}
-                placeholder="email@example.com"
-                className="w-full h-[48px] px-4 border border-[#BBBBBB] rounded-lg text-[16px] focus:border-[#7C83C9] focus:outline-none transition-colors"
-              />
-            </div>
-
-            {/* Title (optional) */}
-            <div>
-              <label htmlFor="review_title" className="block text-[14px] font-semibold text-black mb-2">
-                Заголовок <span className="font-normal text-gray-500">(необов'язково)</span>
-              </label>
-              <input
-                id="review_title"
-                type="text"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                maxLength={100}
-                placeholder="Чудовий продукт!"
-                className="w-full h-[48px] px-4 border border-[#BBBBBB] rounded-lg text-[16px] focus:border-[#7C83C9] focus:outline-none transition-colors"
-              />
-            </div>
-
-            {/* Content */}
-            <div>
-              <label htmlFor="review_content" className="block text-[14px] font-semibold text-black mb-2">
-                Ваш відгук *
-              </label>
-              <textarea
-                id="review_content"
-                value={content}
-                onChange={(e) => setContent(e.target.value)}
-                required
-                minLength={10}
-                maxLength={2000}
-                rows={5}
-                placeholder="Поділіться своїм досвідом використання цього товару..."
-                className="w-full px-4 py-3 border border-[#BBBBBB] rounded-lg text-[16px] focus:border-[#7C83C9] focus:outline-none transition-colors resize-none"
-              />
-              <p className="mt-1 text-[12px] text-gray-500">
-                {content.length}/2000 символів (мінімум 10)
-              </p>
-            </div>
-
-            {/* Error */}
-            {error && (
-              <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-                <p className="text-[14px] text-red-600">{error}</p>
-              </div>
-            )}
-
-            {/* Submit */}
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="w-full h-[50px] bg-[#BCC2F4] text-black font-semibold text-[16px] uppercase tracking-wide hover:bg-[#A8AFEB] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {isSubmitting ? 'Відправляємо...' : 'Відправити відгук'}
-            </button>
-          </form>
-        )}
-      </div>
-    </div>
-  )
-}
-
 // ============ PRODUCT REVIEWS SECTION ============
 const REVIEW_BACKGROUNDS = ['#FFE8F0', '#FFFFD5', '#E2F9FF']
 
@@ -1133,12 +904,12 @@ function ProductReviewsSection({
         )}
 
         {/* Review Form Modal */}
-        <ReviewFormModal
+        <EasyReviewForm
           isOpen={isModalOpen}
           onClose={() => setIsModalOpen(false)}
           productId={productId}
           productName={productName}
-          onSubmitSuccess={onReviewSubmitted}
+          onSubmitted={onReviewSubmitted}
         />
       </div>
     </section>

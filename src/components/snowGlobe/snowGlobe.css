@@ -110,7 +110,7 @@
 /* flight + fx */
 .sgx #sgx-fx{position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:80;pointer-events:none;width:100vw;height:100vh}
 .sgx .flyer{position:fixed;z-index:81;pointer-events:none;will-change:transform;background:center/contain no-repeat;filter:drop-shadow(0 12px 18px rgba(10,10,50,.45))}
-.sgx .toast{position:fixed;z-index:90;left:50%;bottom:26px;transform:translate(-50%,30px);opacity:0;background:#111;color:#fff;padding:12px 18px 12px 12px;border-radius:14px;font-size:14px;display:flex;gap:12px;align-items:center;transition:.4s;max-width:92vw}
+.sgx .toast{position:fixed;z-index:90;pointer-events:none;left:50%;bottom:26px;transform:translate(-50%,30px);opacity:0;background:#111;color:#fff;padding:12px 18px 12px 12px;border-radius:14px;font-size:14px;display:flex;gap:12px;align-items:center;transition:.4s;max-width:92vw}
 .sgx .toast.on{opacity:1;transform:translate(-50%,0)}
 .sgx .toast .im{width:36px;height:46px;background:center/contain no-repeat;flex:none}
 @media (max-height:720px){.sgx{--G:min(54vh,84vw)}}

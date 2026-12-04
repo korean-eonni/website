@@ -232,6 +232,9 @@ function ReviewCard({
           </div>
 
           {/* Product link */}
+          {review.product_id === 'shop' && (
+            <p className="text-sm text-gray-500 mb-2">Відгук про магазин (блок «Відгуки наших клієнтів» на головній)</p>
+          )}
           {review.product_name && (
             <p className="text-sm text-gray-500 mb-2">
               Товар:{' '}

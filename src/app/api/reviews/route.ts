@@ -64,9 +64,9 @@ export async function POST(request: Request) {
       )
     }
 
-    if (content.length < 10) {
+    if (String(content).trim().length < 3) {
       return NextResponse.json(
-        { error: 'Review content must be at least 10 characters' },
+        { error: 'Review content must be at least 3 characters' },
         { status: 400 }
       )
     }
