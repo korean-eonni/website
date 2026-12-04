@@ -45,19 +45,27 @@ export default function SnowGlobeGift() {
     autoOpenedThisLoad = true
     setMounted(true)
     setOpen(true)
-    if (!engineRef.current && rootRef.current) {
-      const { createSnowGlobe } = await import('./engine')
-      if (!rootRef.current || engineRef.current) return
-      engineRef.current = createSnowGlobe(rootRef.current, {
-        gifts: GLOBE_GIFTS.map(({ productId, name, short }) => ({ productId, name, short })),
-        onPick: (id: string) => chooseRef.current(id),
-        onClose: () => setOpen(false),
-        getCart: findCart,
-        cartEmpty: () => cartEmptyRef.current,
+    try {
+      if (!engineRef.current && rootRef.current) {
+        const { createSnowGlobe } = await import('./engine')
+        if (!rootRef.current || engineRef.current) return
+        engineRef.current = createSnowGlobe(rootRef.current, {
+          gifts: GLOBE_GIFTS.map(({ productId, name, short }) => ({ productId, name, short })),
+          onPick: (id: string) => chooseRef.current(id),
+          onClose: () => setOpen(false),
+          getCart: findCart,
+          cartEmpty: () => cartEmptyRef.current,
+        })
+      }
+      // дати браузеру змонтувати розмітку, щоб спрацював плавний вхід
+      requestAnimationFrame(() => {
+        try { engineRef.current?.open() } catch (e) { console.error('snow globe open failed', e); setOpen(false) }
       })
+    } catch (e) {
+      // Куля не змогла запуститися на цьому пристрої — сайт працює далі як звичайно.
+      console.error('snow globe failed to start', e)
+      setOpen(false)
     }
-    // дати браузеру змонтувати розмітку, щоб спрацював плавний вхід
-    requestAnimationFrame(() => engineRef.current?.open())
   }, [])
 
   // Автовідкриття: при кожному відкритті сайту, якщо подарунок ще не обрано.

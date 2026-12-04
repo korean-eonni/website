@@ -52,7 +52,7 @@ export function PromoGiftRow({ compact = false }: { compact?: boolean }) {
 
 /** Рядок маски, обраної в новорічній сніжній кулі (0 ₴, одна на замовлення). */
 export function GlobeGiftRow({ compact = false }: { compact?: boolean }) {
-  const { globeGift, items } = useCart()
+  const { globeGift, items, clearGlobeGift } = useCart()
   if (!globeGift || items.length === 0) return null
   const box = compact ? 'w-[64px] h-[64px]' : 'w-[100px] h-[100px]'
   const href = `/product/${globeGift.productId}`
@@ -72,14 +72,24 @@ export function GlobeGiftRow({ compact = false }: { compact?: boolean }) {
           Подарунок зі сніжної кулі
         </span>
       </div>
-      <span className="font-semibold text-[#6A55B8]">₴0</span>
+      <div className="flex flex-col items-end gap-1.5">
+        <span className="font-semibold text-[#6A55B8]">₴0</span>
+        <button
+          type="button"
+          onClick={clearGlobeGift}
+          title="Прибрати маску й струснути кулю ще раз"
+          className="text-[12px] text-[#999] hover:text-[#DC2626] underline"
+        >
+          Прибрати
+        </button>
+      </div>
     </div>
   )
 }
 
 /** Порожній кошик, але маску в кулі вже обрано: показуємо, що подарунок чекає. */
 export function GlobeGiftWaiting({ compact = false }: { compact?: boolean }) {
-  const { globeGift, items } = useCart()
+  const { globeGift, items, clearGlobeGift } = useCart()
   if (!globeGift || items.length > 0) return null
   return (
     <div className={`mx-auto flex items-center gap-3 rounded-[16px] bg-[#F4F0FF] ring-1 ring-[#DCD3F7] text-left ${compact ? 'p-3 mt-4' : 'p-4 mb-8 max-w-md'}`}>
@@ -91,6 +101,9 @@ export function GlobeGiftWaiting({ compact = false }: { compact?: boolean }) {
         <p className={`text-[#555] ${compact ? 'text-[12px]' : 'text-[14px]'} leading-snug mt-0.5`}>
           {globeGift.short} · {globeGift.name}. Додай будь-який товар, і маска приїде разом із замовленням.
         </p>
+        <button type="button" onClick={clearGlobeGift} className="mt-1 text-[12px] text-[#999] hover:text-[#DC2626] underline">
+          Прибрати
+        </button>
       </div>
     </div>
   )
