@@ -7,6 +7,7 @@ import { createOrderWithStock } from '@/lib/orderTransaction'
 import { expireStaleReservations, releaseOwnPendingReservations } from '@/lib/reservation'
 import { DISCOUNT_FOR_EVERYONE, MEMBER_DISCOUNT_LABEL, memberDiscountForLines } from '@/lib/memberDiscount'
 import { giftMasksForSubtotal } from '@/lib/giftMasks'
+import { globeGiftById } from '@/lib/globeGift'
 import { giftProductIdFor, normalizePromoCode, promoGiftFor, PROMO_MIN_SUBTOTAL } from '@/lib/promoCodes'
 import { ensurePromoSchema } from '@/lib/promoStore'
 import { isOutOfStock } from '@/lib/stock'
@@ -164,6 +165,18 @@ export async function POST(request: Request) {
         }]
       : []
 
+    // Маска, обрана в новорічній сніжній кулі: лише одна і лише з фіксованого
+    // переліку (globeGift.ts). Як і інші подарунки — 0 ₴, без резерву залишку.
+    const globeGift = globeGiftById(data.globeGiftId)
+    const globeProduct = globeGift ? await getProduct(globeGift.productId).catch(() => null) : null
+    const globeGifts = globeGift
+      ? [{
+          productId: globeGift.productId,
+          name: `${globeProduct?.name ?? globeGift.name} (подарунок зі сніжної кулі)`,
+          image: (globeProduct?.image_url ?? globeProduct?.image_path ?? null) || globeGift.image,
+        }]
+      : []
+
     // Покупця вже визначено вище (cartSession / userId) — потрібен і для знижок:
     // бути залогіненим саме по собі дає знижку, тож від цього залежить сума.
 
@@ -232,6 +245,7 @@ export async function POST(request: Request) {
       gifts: [
         ...giftLines.map((g) => ({ productId: g.productId, name: g.name, image: g.image })),
         ...promoGifts,
+        ...globeGifts,
       ],
       promoCode: giftCodeName ? giftCode : null,
     })

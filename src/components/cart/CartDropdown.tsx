@@ -10,7 +10,7 @@ import Link from 'next/link'
 import { motion, AnimatePresence } from 'framer-motion'
 import Magnetic from '@/components/ui/Magnetic'
 import type { GiftLine } from '@/lib/giftMasks'
-import { PromoGiftRow } from '@/components/cart/PromoGift'
+import { PromoGiftRow, GlobeGiftRow } from '@/components/cart/PromoGift'
 import { maxOrderable } from '@/lib/stock'
 
 export default function CartDropdown() {
@@ -262,7 +262,7 @@ export default function CartDropdown() {
                   </div>
                 ))}
 
-                <div className="px-4"><PromoGiftRow compact /></div>
+                <div className="px-4"><PromoGiftRow compact /><GlobeGiftRow compact /></div>
 
                 {/* Gift masks — read-only, one free mask per 1000₴ */}
                 {giftMasks.map((g) => (

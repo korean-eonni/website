@@ -50,6 +50,33 @@ export function PromoGiftRow({ compact = false }: { compact?: boolean }) {
   )
 }
 
+/** Рядок маски, обраної в новорічній сніжній кулі (0 ₴, одна на замовлення). */
+export function GlobeGiftRow({ compact = false }: { compact?: boolean }) {
+  const { globeGift, items } = useCart()
+  if (!globeGift || items.length === 0) return null
+  const box = compact ? 'w-[64px] h-[64px]' : 'w-[100px] h-[100px]'
+  const href = `/product/${globeGift.productId}`
+  return (
+    <div className={`${compact ? 'py-3' : 'py-6'} flex items-center gap-4`}>
+      <Link href={href} className={`${box} relative rounded-lg bg-[#F4F0FF] ring-1 ring-[#DCD3F7] flex-shrink-0 overflow-hidden`}>
+        <Image src={globeGift.image} alt={globeGift.name} fill className="object-contain p-1.5" sizes="100px" />
+        <span className="absolute top-1 left-1 w-6 h-6 rounded-full bg-white/90 p-0.5 shadow-sm"><GiftIcon /></span>
+      </Link>
+      <div className="flex-1 min-w-0 flex flex-col gap-1.5">
+        <Link href={href}>
+          <p className={`font-gilroy ${compact ? 'text-[14px]' : 'text-[16px]'} text-black line-clamp-2 hover:text-[#4348AE]`}>
+            {globeGift.short} · {globeGift.name}
+          </p>
+        </Link>
+        <span className="inline-flex w-fit items-center rounded-full bg-[#EEE8FF] px-2.5 py-0.5 text-[12px] font-semibold text-[#6A55B8]">
+          Подарунок зі сніжної кулі
+        </span>
+      </div>
+      <span className="font-semibold text-[#6A55B8]">₴0</span>
+    </div>
+  )
+}
+
 /** Плашка «Ввести промокод» — лише коли товарів від 3000 ₴. */
 export default function PromoCodeBox() {
   const { subtotal, promoCode, promoGift, applyPromo, removePromo } = useCart()

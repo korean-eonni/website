@@ -1,0 +1,377 @@
+// @ts-nocheck
+/* Новорічна сніжна куля — рушій анімації та звуку.
+ * Перенесено майже без змін із затвердженої чернетки
+ * «Новорічний дизайн — чорновики/snow-globe-gift.html» (там його і варто правити/перевіряти).
+ * Розмітка — markup.ts, стилі — snowGlobe.css (усе під .sgx, id з префіксом sgx-). */
+import { GLOBE_MARKUP } from './markup'
+
+export type GlobeEngineGift = { productId: string; name: string; short: string }
+export type GlobeEngine = { open: () => void; close: () => void; destroy: () => void }
+
+export function createSnowGlobe(
+  root: HTMLElement,
+  opts: {
+    gifts: GlobeEngineGift[]
+    onPick: (productId: string) => void
+    onClose?: (picked: boolean) => void
+    getCart: () => HTMLElement | null
+  },
+): GlobeEngine {
+  const cleanups = []
+  root.innerHTML = GLOBE_MARKUP
+
+const reduce = false; // ефекти показуємо завжди (у Windows часто вимкнено «Показувати анімацію»)
+const $ = id => document.getElementById('sgx-'+id);
+const wait = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms));
+
+/* ---------- content ---------- */
+const GIFTS = opts.gifts.map((g,i)=>({...g, cls:'g'+(i+1)}));
+const PREDICTIONS = [
+  ['Рік сміливих рішень','Те, на що ти давно не наважувалась, нарешті вийде.'],
+  ['Рік приємних сюрпризів','Життя дивуватиме тебе частіше, ніж ти встигатимеш дивуватися.'],
+  ['Рік нових знайомств','Одна випадкова зустріч змінить дуже багато.'],
+  ['Рік легкості','Навіть складні справи вирішуватимуться ніби самі собою.'],
+  ['Рік мрій, що збуваються','Запиши бажання сьогодні, бо до грудня воно здійсниться.'],
+  ['Рік гарних новин','Телефон частіше приноситиме радість, ніж клопоти.'],
+  ['Рік тепла','Поруч будуть люди, з якими тепло навіть узимку.'],
+  ['Рік достатку','Гроші приходитимуть легко й залишатимуться надовго.'],
+  ['Рік турботи про себе','Ти нарешті ставитимеш себе на перше місце.'],
+  ['Рік гармонії','У голові, вдома і в серці буде лад.'],
+  ['Рік сонячних ранків','Прокидатимешся з гарним настроєм частіше, ніж зазвичай.'],
+  ['Рік подарунків','Отримуватимеш їх без приводу, і дарувати буде так само радісно.'],
+  ['Рік великих планів','І всі вони будуть тобі по силі.'],
+  ['Рік нових місць','Ти побуваєш там, де ще ніколи не була.'],
+  ['Рік підтримки','Поруч завжди буде той, хто скаже: «Ти впораєшся».'],
+  ['Рік смачних моментів','Попереду багато кави, десертів і довгих розмов.'],
+  ['Рік спокійного сну','Ти засинатимеш легко, а прокидатимешся відпочилою.'],
+  ['Рік добрих людей','Тобі щаститиме на тих, хто поруч щиро.'],
+  ['Рік яскравих фото','Галерея телефону заповниться найщасливішими кадрами.'],
+  ['Рік нових починань','Перша сторінка буде найкращою за багато років.'],
+  ['Рік впевненості','Ти точно знатимеш, чого хочеш, і отримуватимеш це.'],
+  ['Рік зустрічей','Ти нарешті побачишся з тими, за ким сумуєш.'],
+  ['Рік мрійниці','Найсміливіша мрія стане планом, а план стане реальністю.'],
+  ['Рік твого сяйва','Цього року тебе неможливо буде не помітити.'],
+];
+
+/* ---------- snow with depth (back = far & soft, front = near bokeh) + glitter ---------- */
+const SPR=(()=>{
+  function mk(sz,draw){const c=document.createElement('canvas');c.width=c.height=sz;draw(c.getContext('2d'),sz);return c;}
+  const soft=mk(64,(g,s)=>{const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.45,'rgba(252,248,255,.85)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,s,s);});
+  const crisp=mk(64,(g,s)=>{const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.6,'rgba(255,255,255,.9)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,s,s);});
+  const flake=mk(64,(g,s)=>{g.translate(32,32);g.shadowColor='rgba(200,190,255,.9)';g.shadowBlur=6;g.strokeStyle='#fff';g.lineWidth=2.6;g.lineCap='round';
+    for(let i=0;i<6;i++){g.rotate(Math.PI/3);g.beginPath();g.moveTo(0,0);g.lineTo(0,-22);g.moveTo(0,-12);g.lineTo(6,-18);g.moveTo(0,-12);g.lineTo(-6,-18);g.stroke();}});
+  const star=mk(64,(g,s)=>{g.translate(32,32);g.shadowColor='rgba(220,210,255,.95)';g.shadowBlur=8;g.fillStyle='#FFF8EC';g.beginPath();
+    g.moveTo(0,-24);g.quadraticCurveTo(0,0,24,0);g.quadraticCurveTo(0,0,0,24);g.quadraticCurveTo(0,0,-24,0);g.quadraticCurveTo(0,0,0,-24);g.fill();});
+  return {soft,crisp,flake,star};
+})();
+function makeSnow(cv, layer){
+  const ctx=cv.getContext('2d'), dpr=Math.min(2,devicePixelRatio||1); let W,H,P=[];
+  function size(){const r=cv.getBoundingClientRect(); W=r.width; H=r.height; cv.width=W*dpr; cv.height=H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); seed();}
+  function seed(){
+    P=[]; const n = layer==='back'?170:46;
+    for(let i=0;i<n;i++){
+      const z = layer==='back' ? Math.random()*.6 : .6+Math.random()*.4;   // depth 0 far … 1 near
+      P.push({x:Math.random()*W,y:Math.random()*H,z,r:(layer==='back'?.6+z*2.2:2.5+z*5)*(W/500),
+        vy:(.15+z*.45)*(W/500),ph:Math.random()*6.28,glit:Math.random()<(layer==='back'?.18:.1),tw:Math.random()*6.28});
+    }
+  }
+  let swirl=0, S=[];
+  function storm(){ // dense blizzard that hides everything, then settles
+    const n = layer==='back'?420:300;
+    for(let i=0;i<n;i++){
+      const a=Math.random()*6.28, d=Math.sqrt(Math.random())*W*.46, z=Math.random();
+      S.push({x:W/2+Math.cos(a)*d,y:H/2+Math.sin(a)*d,a,d,z,r:(layer==='back'?1+z*3:2.5+z*6)*(W/500),
+        sp:(.04+Math.random()*.06)*(Math.random()<.5?1:1.15),hold:70+Math.random()*50,life:1,vy:0});
+    }
+  }
+  function drawStorm(){
+    const cx=W/2, cy=H/2;
+    for(const q of S){
+      if(q.hold>0){ q.hold--; q.a+=q.sp*(1+q.z); q.d+= (Math.random()-.5)*3; q.d=Math.max(5,Math.min(W*.47,q.d));
+        q.x=cx+Math.cos(q.a)*q.d; q.y=cy+Math.sin(q.a)*q.d*.92 - 2; }
+      else { q.vy+= .03*(.5+q.z); q.y+=q.vy; q.x+=Math.sin(q.a+=.05)*.4; q.life-=.012; }
+      ctx.globalAlpha=Math.max(0,Math.min(1,q.life))*(layer==='front'?.85:.95);
+      ctx.drawImage(SPR.soft,q.x-q.r,q.y-q.r,q.r*2,q.r*2);
+    }
+    ctx.globalAlpha=1;
+    S=S.filter(q=>q.life>0 && q.y<H*.9);
+  }
+  function frame(t){
+    ctx.clearRect(0,0,W,H);
+    const cx=W/2, cy=H*.52, floor=H*.83;
+    for(const p of P){
+      p.ph+=.012+p.z*.01;
+      if(swirl>.02){const dx=p.x-cx,dy=p.y-cy,a=Math.atan2(dy,dx)+.05*swirl*(.5+p.z),d=Math.hypot(dx,dy);
+        p.x=cx+Math.cos(a)*d; p.y=cy+Math.sin(a)*d-swirl*1.3*(.4+p.z);}
+      p.y+=p.vy*(1+swirl*.6); p.x+=Math.sin(p.ph)*.35*(.5+p.z);
+      if(p.y>floor+p.z*20){p.y=-10;p.x=Math.random()*W}
+      if(p.y<-12)p.y=floor;
+      // keep inside circle
+      const dx=p.x-W/2, dy=p.y-H/2, R=W/2-4; if(dx*dx+dy*dy>R*R){p.x=W/2+dx*.96;p.y=H/2+dy*.96}
+      if(p.glit){ // twinkling glitter
+        p.tw+=.08+Math.random()*.05; const a=Math.max(0,Math.sin(p.tw)); if(a<.05) continue;
+        const s=p.r*1.8*a; ctx.globalAlpha=a; ctx.fillStyle='#fff';
+        ctx.beginPath(); ctx.moveTo(p.x,p.y-s*2); ctx.quadraticCurveTo(p.x,p.y,p.x+s*2,p.y); ctx.quadraticCurveTo(p.x,p.y,p.x,p.y+s*2); ctx.quadraticCurveTo(p.x,p.y,p.x-s*2,p.y); ctx.quadraticCurveTo(p.x,p.y,p.x,p.y-s*2); ctx.fill();
+        ctx.globalAlpha=a*.5; ctx.fillStyle='#FFF1C9'; ctx.beginPath(); ctx.arc(p.x,p.y,s*.7,0,6.28); ctx.fill();
+        continue;
+      }
+      ctx.globalAlpha = layer==='front' ? .55 : .35+p.z*.5;
+      ctx.drawImage(layer==='front'?SPR.soft:SPR.crisp,p.x-p.r,p.y-p.r,p.r*2,p.r*2);
+    }
+    ctx.globalAlpha=1; if(S.length) drawStorm(); swirl*=.978;
+    if(loop) requestAnimationFrame(frame); else ctx.clearRect(0,0,W,H);
+  }
+  let loop=false; size(); addEventListener('resize',size); cleanups.push(()=>removeEventListener('resize',size));
+  return {stir(){swirl=2.4; storm();}, size, start(){ if(!loop){ loop=true; requestAnimationFrame(frame);} }, stop(){ loop=false; }};
+}
+const back=makeSnow($('snowBack'),'back'), front=makeSnow($('snowFront'),'front');
+
+/* ---------- game ---------- */
+let shakes=0, busy=false, order=[], pred=null;
+const ov=$('ov'), slotsEl=$('slots'), slots=[...slotsEl.children], inside=$('inside');
+
+function render(pre, centerHtml){
+  inside.innerHTML = `<div class="pred">${pre||''}</div><div class="center">${centerHtml||''}</div>`;
+}
+function btnHtml(label, sub){ return `<button class="glassbtn mat" id="sgx-sbtn">${label}${sub?` <small>${sub}</small>`:''}</button>`; }
+function predHtml(anim){ return `<div class="${anim?'mat':''}" style="display:flex;flex-direction:column;align-items:center"><div class="k">Твоє передбачення на 2027</div><h3>${pred[0]}</h3><p>${pred[1]}</p></div>`; }
+
+function openGlobe(){
+  shakes=0; busy=false; order=[...GIFTS].sort(()=>Math.random()-.5);
+  pred=PREDICTIONS[Math.floor(Math.random()*PREDICTIONS.length)];
+  slots.forEach(s=>s.innerHTML=''); slotsEl.classList.remove('choose','picked');
+  render(`<div class="mat" style="display:flex;flex-direction:column;align-items:center"><div class="k">Новорічна куля <span style="text-transform:none;letter-spacing:.06em">eonni</span></div><h3>Що чекає тебе<br>у 2027?</h3><p>Трошки новорічного дива від <span style="text-transform:none">eonni</span>: у кулі на тебе чекають передбачення і подарунок до замовлення<svg viewBox="0 0 24 24" aria-hidden="true" style="display:inline-block;width:.95em;height:.95em;vertical-align:-.14em;margin-left:.3em;overflow:visible" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></p></div>`, btnHtml('Струсни кулю'));
+  ov.classList.add('on'); back.start(); front.start(); setTimeout(()=>{back.size();front.size();},80);
+}
+function closeGlobe(){ if(!ov.classList.contains('on')) return; ov.classList.remove('on'); setTimeout(()=>{ if(!ov.classList.contains('on')){ back.stop(); front.stop(); } },900); opts.onClose && opts.onClose(picked); }
+let picked=false;
+
+async function doShake(){
+  if(busy||shakes>=3||slotsEl.classList.contains('choose')) return; busy=true;
+  const i=shakes; shakes++;
+  const keepPred = i>0 ? predHtml(false) : '';
+  render(keepPred,'');                                   // button disappears, prediction stays
+  const gw=$('gw'); gw.classList.remove('shake'); void gw.offsetWidth; gw.classList.add('shake');
+  back.stir(); front.stir(); SFX.shake();
+  const bz=$('bliz'); bz.classList.remove('on'); void bz.offsetWidth; bz.classList.add('on');
+  if(navigator.vibrate) try{navigator.vibrate([40,40,60])}catch(e){}
+  await wait(1650);
+  // prediction + mask materialise INSIDE the globe
+  render(i===0 ? predHtml(true) : keepPred, `<div class="inmask mat ${order[i].cls}" id="sgx-inmask"></div>`);
+  const m=$('inmask'), mr=m.getBoundingClientRect(); sparkle(mr.left+mr.width/2, mr.top+mr.height/2, 28, .7); SFX.appear(i);
+  await wait(1700);
+  // mask flies out of the globe and lands above it
+  await flyOut(m, slots[i], order[i]);
+  if(shakes<3){
+    render(predHtml(false), btnHtml('Струсни ще раз', `${shakes}/3`));
+    busy=false;
+  } else {
+    render(predHtml(false), `<div class="choose-txt mat">Обери свій подарунок<br>над кулею</div>`);
+    slotsEl.classList.add('choose'); busy=false;
+  }
+}
+
+// sample a quadratic curve into keyframes; the browser then animates it on the GPU (no stutter)
+function pathFrames(sx,sy,cx,cy,ex,ey,ease,scale0,scale1,rot,n=48){
+  const fr=[];
+  for(let i=0;i<=n;i++){const t=i/n, e=ease(t);
+    const x=(1-e)*(1-e)*sx+2*(1-e)*e*cx+e*e*ex, y=(1-e)*(1-e)*sy+2*(1-e)*e*cy+e*e*ey;
+    fr.push({transform:`translate(${(x-sx).toFixed(2)}px,${(y-sy).toFixed(2)}px) scale(${(scale0+(scale1-scale0)*e).toFixed(4)}) rotate(${(Math.sin(e*Math.PI)*rot).toFixed(2)}deg)`});}
+  return fr;
+}
+const easeInOut=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+function trailAlong(sx,sy,cx,cy,ex,ey,ease,T,k){
+  const t0=performance.now(); let last={x:sx,y:sy};
+  (function step(now){const t=Math.min(1,(now-t0)/T), e=ease(t);
+    const x=(1-e)*(1-e)*sx+2*(1-e)*e*cx+e*e*ex, y=(1-e)*(1-e)*sy+2*(1-e)*e*cy+e*e*ey;
+    trail(x,y,last.x,last.y,k); last={x,y}; if(t<1) requestAnimationFrame(step);})(t0);
+}
+
+function flyOut(m, slot, g){
+  return new Promise(res=>{
+    const from=m.getBoundingClientRect();
+    const el=document.createElement('div'); el.className='gift '+g.cls; slot.appendChild(el);
+    const to=el.getBoundingClientRect();
+    if(reduce){m.style.visibility='hidden';addCap(slot,g);res();return}
+    el.style.visibility='hidden';
+    const f=document.createElement('div'); f.className='flyer '+g.cls;
+    Object.assign(f.style,{left:from.left+'px',top:from.top+'px',width:from.width+'px',height:from.height+'px'});
+    root.appendChild(f); m.style.visibility='hidden';
+    const sx=from.left+from.width/2, sy=from.top+from.height/2, ex=to.left+to.width/2, ey=to.top+to.height/2, sc=to.width/from.width;
+    const cx=sx+(ex-sx)*.25, cy=Math.min(sy,ey)-90;          // rises up first, then glides over
+    const T=1350;
+    const a=f.animate(pathFrames(sx,sy,cx,cy,ex,ey,easeInOut,1,sc,6),{duration:T,easing:'linear',fill:'forwards'});
+    trailAlong(sx,sy,cx,cy,ex,ey,easeInOut,T,.5); SFX.whoosh(1.35,.6);
+    a.onfinish=()=>{ el.style.visibility=''; f.remove();
+      el.animate([{transform:'translateY(-6px) scale(1.04)'},{transform:'translateY(2px) scale(.99)'},{transform:'none'}],{duration:450,easing:'ease-out'});
+      addCap(slot,g); sparkle(ex,ey,18,.6); res(); };
+  });
+}
+
+function addCap(slot,g){const c=document.createElement('div');c.className='cap';c.textContent=g.short;slot.appendChild(c);requestAnimationFrame(()=>c.classList.add('on'));}
+
+/* choose → fly to cart */
+slotsEl.addEventListener('click',e=>{
+  const g=e.target.closest('.gift'); if(!g||!slotsEl.classList.contains('choose')||slotsEl.classList.contains('picked')) return;
+  const gift=order[slots.indexOf(g.parentElement)];
+  slotsEl.classList.add('picked'); picked=true;
+  try{ opts.onPick(gift.productId); }catch(e){}
+  const from=g.getBoundingClientRect();
+  const f=document.createElement('div'); f.className='flyer '+gift.cls;
+  Object.assign(f.style,{left:from.left+'px',top:from.top+'px',width:from.width+'px',height:from.height+'px'}); root.appendChild(f);
+  g.style.visibility='hidden';
+  setTimeout(closeGlobe,250);
+  const cartEl=opts.getCart(); const cart=cartEl?cartEl.getBoundingClientRect():{left:innerWidth-60,top:20,width:40,height:40};
+  const sx=from.left+from.width/2, sy=from.top+from.height/2, ex=cart.left+cart.width/2, ey=cart.top+cart.height/2;
+  const cx=(sx+ex)/2-160, cy=Math.min(sy,ey)-60;
+  if(reduce){land(f,gift);return}
+  const T=1600;
+  const a=f.animate(pathFrames(sx,sy,cx,cy,ex,ey,easeInOut,1,.18,-14),{duration:T,easing:'linear',fill:'forwards'});
+  trailAlong(sx,sy,cx,cy,ex,ey,easeInOut,T,1); SFX.flurry(1.6);
+  a.onfinish=()=>land(f,gift);
+});
+function land(f,gift){
+  f.remove(); SFX.land(); const c=opts.getCart(); if(c){ const r=c.getBoundingClientRect(); sparkle(r.left+r.width/2,r.top+r.height/2,36,1);
+  c.classList.remove('sgx-cart-bump'); void c.offsetWidth; c.classList.add('sgx-cart-bump'); setTimeout(()=>c.classList.remove('sgx-cart-bump'),700); }
+  $('toastIm').className='im '+gift.cls;
+  $('toastTxt').innerHTML=`<b>${gift.short}</b> · ${gift.name}<br>Подарунок у кошику · 0 ₴`;
+  $('toast').classList.add('on'); setTimeout(()=>$('toast').classList.remove('on'),3800);
+}
+
+/* ---------- fx: wind + snowflake trail, sparkles ---------- */
+const fx=$('fx'), fctx=fx.getContext('2d'), fdpr=Math.min(2,devicePixelRatio||1); let P=[], running=false;
+function fsize(){fx.width=innerWidth*fdpr; fx.height=innerHeight*fdpr; fctx.setTransform(fdpr,0,0,fdpr,0,0)}
+fsize(); addEventListener('resize',fsize); cleanups.push(()=>removeEventListener('resize',fsize));
+function flake(x,y,r,a){fctx.save();fctx.translate(x,y);fctx.rotate(a);fctx.strokeStyle='#fff';fctx.lineWidth=Math.max(.8,r/5);fctx.lineCap='round';
+  for(let i=0;i<6;i++){fctx.rotate(Math.PI/3);fctx.beginPath();fctx.moveTo(0,0);fctx.lineTo(0,-r);fctx.moveTo(0,-r*.55);fctx.lineTo(r*.26,-r*.8);fctx.moveTo(0,-r*.55);fctx.lineTo(-r*.26,-r*.8);fctx.stroke();}
+  fctx.restore();}
+function trail(x,y,px,py,k){
+  if(reduce) return;
+  const dx=x-px, dy=y-py, len=Math.hypot(dx,dy)||1, nx=-dy/len, ny=dx/len;
+  for(let i=0;i<Math.round(3*k);i++){const off=(Math.random()-.5)*50*k;
+    P.push({k:Math.random()<.5?'flake':'dot',x:x+nx*off,y:y+ny*off,vx:-dx*.07+(Math.random()-.5)*.7,vy:-dy*.07+(Math.random()-.5)*.7+.35,
+      r:Math.random()<.5?3+Math.random()*6:1+Math.random()*2.4,a:Math.random()*6,va:(Math.random()-.5)*.12,life:1,dec:.011+Math.random()*.012});}
+  if(k>=1 || Math.random()<.5) P.push({k:'wind',x:px,y:py,x2:x,y2:y,off:(Math.random()-.5)*34*k,life:1,dec:.028});
+  run();
+}
+function sparkle(x,y,n,k){
+  if(reduce) return;
+  for(let i=0;i<n;i++){const a=Math.random()*6.28, s=(1.2+Math.random()*3.6)*k;
+    P.push({k:Math.random()<.45?'flake':'star',x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-.6,r:Math.random()<.5?3+Math.random()*4:2+Math.random()*3,a:Math.random()*6,va:(Math.random()-.5)*.2,life:1,dec:.016+Math.random()*.016,glow:true});}
+  run();
+}
+function run(){ if(running) return; running=true; requestAnimationFrame(tick); }
+function tick(){
+  fctx.clearRect(0,0,innerWidth,innerHeight); P=P.filter(p=>p.life>0);
+  for(const p of P){
+    p.life-=p.dec; fctx.globalAlpha=Math.max(0,p.life);
+    if(p.k==='wind'){
+      const dx=p.x2-p.x, dy=p.y2-p.y, l=Math.hypot(dx,dy)||1, nx=-dy/l, ny=dx/l;
+      const grad=fctx.createLinearGradient(p.x-dx*2,p.y-dy*2,p.x2,p.y2); grad.addColorStop(0,'rgba(255,255,255,0)'); grad.addColorStop(1,'rgba(255,255,255,.85)');
+      fctx.strokeStyle=grad; fctx.lineWidth=1.6; fctx.lineCap='round';
+      fctx.beginPath(); fctx.moveTo(p.x+nx*p.off-dx*2,p.y+ny*p.off-dy*2); fctx.quadraticCurveTo(p.x+nx*(p.off+10),p.y+ny*(p.off+10),p.x2+nx*p.off,p.y2+ny*p.off); fctx.stroke();
+      continue;
+    }
+    p.x+=p.vx; p.y+=p.vy; p.vx*=.96; p.vy=p.vy*.96+.035; p.a+=p.va;
+    if(p.k==='flake'||p.k==='star'){const img=p.k==='flake'?SPR.flake:SPR.star, sz=p.r*(p.k==='flake'?2.9:2.4);
+      fctx.setTransform(fdpr*Math.cos(p.a),fdpr*Math.sin(p.a),-fdpr*Math.sin(p.a),fdpr*Math.cos(p.a),fdpr*p.x,fdpr*p.y);
+      fctx.drawImage(img,-sz/2,-sz/2,sz,sz); fctx.setTransform(fdpr,0,0,fdpr,0,0);}
+    else fctx.drawImage(SPR.soft,p.x-p.r*1.4,p.y-p.r*1.4,p.r*2.8,p.r*2.8);
+  }
+  fctx.globalAlpha=1;
+  if(P.length) requestAnimationFrame(tick); else { running=false; fctx.clearRect(0,0,innerWidth,innerHeight); }
+}
+
+/* ---------- sound (Web Audio, no files): modern & soft — airy textures, warm pad, gentle pop. No bells. ---------- */
+const SFX=(()=>{
+  let ac=null, out=null, space=null, muted=false, noiseBuf=null;
+  function init(){
+    if(ac) { if(ac.state==='suspended') ac.resume(); return true; }
+    const C=window.AudioContext||window.webkitAudioContext; if(!C) return false;
+    ac=new C();
+    const comp=ac.createDynamicsCompressor(); comp.threshold.value=-20; comp.ratio.value=3;
+    const warm=ac.createBiquadFilter(); warm.type='lowpass'; warm.frequency.value=6000; warm.Q.value=.2;
+    out=ac.createGain(); out.gain.value=.7; out.connect(warm); warm.connect(comp); comp.connect(ac.destination);
+    // soft "space": short diffuse reverb from a generated impulse
+    space=ac.createConvolver(); const len=ac.sampleRate*2.2, ir=ac.createBuffer(2,len,ac.sampleRate);
+    for(let c=0;c<2;c++){const d=ir.getChannelData(c); for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.2);}
+    space.buffer=ir; const sg=ac.createGain(); sg.gain.value=.35; space.connect(sg); sg.connect(out);
+    noiseBuf=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate); const ch=noiseBuf.getChannelData(0);
+    let l=0; for(let i=0;i<ch.length;i++){ const w=Math.random()*2-1; l=l*.7+w*.3; ch[i]=l; } // soft pink-ish noise
+    return true;
+  }
+  const ok=()=>ac && !muted;
+  // airy texture: filtered noise with a smooth swell (snow / air)
+  function air(t,dur,{f0=600,f1=3000,q=.5,vol=.18,peak=.4,type='bandpass'}={}){
+    const s=ac.createBufferSource();s.buffer=noiseBuf;s.loop=true;
+    const f=ac.createBiquadFilter();f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+dur*peak);f.frequency.exponentialRampToValueAtTime(Math.max(200,f0*.8),t+dur);
+    const g=ac.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+dur*peak);g.gain.linearRampToValueAtTime(0,t+dur);
+    const pan=ac.createStereoPanner?ac.createStereoPanner():null;
+    s.connect(f);f.connect(g); if(pan){pan.pan.setValueAtTime(-.4,t);pan.pan.linearRampToValueAtTime(.4,t+dur);g.connect(pan);pan.connect(out);pan.connect(space);} else {g.connect(out);g.connect(space);}
+    s.start(t,Math.random()*2);s.stop(t+dur+.05);
+  }
+  // warm pad: detuned soft tones through a low-pass, slow attack — modern, not "ringy"
+  function pad(t,notes,dur=2.2,vol=.05){
+    const f=ac.createBiquadFilter();f.type='lowpass';f.Q.value=.4;f.frequency.setValueAtTime(500,t);f.frequency.linearRampToValueAtTime(1600,t+dur*.4);f.frequency.linearRampToValueAtTime(600,t+dur);
+    const g=ac.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+dur*.35);g.gain.linearRampToValueAtTime(0,t+dur);
+    f.connect(g);g.connect(out);g.connect(space);
+    notes.forEach(n=>[-6,6].forEach(cents=>{const o=ac.createOscillator();o.type='triangle';o.frequency.value=n;o.detune.value=cents;o.connect(f);o.start(t);o.stop(t+dur+.05);}));
+  }
+  // flight: one soft tone gliding up (from the "Тепла хвиля" sound set)
+  function glide(t,f0,f1,dur,vol=.04){const o=ac.createOscillator(),g=ac.createGain(),lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1500;o.type='triangle';
+    o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+dur*.5);g.gain.linearRampToValueAtTime(0,t+dur);
+    o.connect(lp);lp.connect(g);g.connect(out);g.connect(space);o.start(t);o.stop(t+dur+.05);}
+  // mask appears — "Світло": a warm light major chord glows softly, with a few barely-audible sparkles on top
+  function tw(t,f,vol=.016,dec=.8,pan=0){const o=ac.createOscillator(),g=ac.createGain(),p=ac.createStereoPanner();o.type='sine';o.frequency.value=f;p.pan.value=pan;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.018);g.gain.exponentialRampToValueAtTime(.0001,t+dec);
+    o.connect(g);g.connect(p);p.connect(out);p.connect(space);o.start(t);o.stop(t+dec+.05);}
+  function glow(t,notes,dur=2.4,vol=.016){notes.forEach(n=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=n;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+dur*.35);g.gain.linearRampToValueAtTime(0,t+dur);o.connect(g);g.connect(out);g.connect(space);o.start(t);o.stop(t+dur+.05);});}
+  // own chord for each of the 3 masks (C, D, E major)
+  const LIGHT=[[523.3,659.3,784],[587.3,740,880],[659.3,830.6,987.8]];
+  // gentle "pop" / soft tap (like modern app UI)
+  function pop(t,f=520,vol=.16){
+    const o=ac.createOscillator(),g=ac.createGain();o.type='sine';
+    o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.45,t+.12);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+.22);
+    o.connect(g);g.connect(out);g.connect(space);o.start(t);o.stop(t+.3);
+  }
+  return {
+    unlock:init,
+    toggle(){muted=!muted; return muted;},
+    shake(){ if(!init()||muted) return; const t=ac.currentTime;
+      pop(t,180,.12);                                                   // soft low touch of the glass
+      air(t,1.9,{f0:500,f1:2400,q:.6,vol:.2,peak:.3});                  // snow swirling
+      air(t+.15,1.6,{f0:1200,f1:4200,q:1.2,vol:.06,peak:.35});          // airy shimmer on top
+    },
+    appear(i=0){ if(!ok()) return; const t=ac.currentTime;
+      const ch=LIGHT[i%3]; glow(t,ch.map(f=>f/2),2.4,.02);        // own light chord per mask
+      [0,1,2].forEach(k=>tw(t+.25+k*.18,ch[k]*2,.02,.8,(k-1)*.3));
+    },
+    whoosh(len=1.3,k=1){ if(!ok()) return; const t=ac.currentTime;
+      glide(t,330,660,len,.04);                                         // "Тепла хвиля" flight
+    },
+    // to the cart: a light flurry of tiny soft "snowflakes" drifting across (left → right, towards the cart)
+    flurry(len=1.6){ if(!ok()) return; const t=ac.currentTime;
+      const F=[1318.5,1568,1760,2093,2349.3,2637,3136];
+      const n=16;
+      for(let k=0;k<n;k++){ const x=k/(n-1), when=t+x*len*.92+Math.random()*.06;
+        const f=F[Math.floor(Math.random()*F.length)]*(Math.random()<.3?.5:1);
+        tw(when,f,.011*(1-x*.45),.35+Math.random()*.25,-.7+x*1.5); }
+    },
+    land(){ if(!ok()) return; const t=ac.currentTime;
+      pop(t,700,.065); pop(t+.09,940,.04);                               // two soft pops
+      pad(t+.02,[392,587.3,740],1.6,.018);                               // light warm tail
+    }
+  };
+})();
+
+/* ---------- wiring ---------- */
+$('globe').addEventListener('click',doShake);         // the button sits inside the globe, so a click anywhere shakes
+$('close').addEventListener('click',closeGlobe);
+$('snd').addEventListener('click',()=>{const m=SFX.toggle();$('snd').classList.toggle('off',m);$('snd').setAttribute('aria-label',m?'Увімкнути звук':'Вимкнути звук');});
+ov.addEventListener('click',e=>{ if(e.target===ov) closeGlobe(); });
+const onKey=e=>{ if(e.key==='Escape') closeGlobe(); }; addEventListener('keydown',onKey); cleanups.push(()=>removeEventListener('keydown',onKey));
+return { open: openGlobe, close: closeGlobe, destroy(){ back.stop(); front.stop(); cleanups.forEach(fn=>fn()); root.innerHTML=''; } };
+
+}

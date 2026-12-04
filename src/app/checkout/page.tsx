@@ -1,6 +1,6 @@
 'use client'
 
-import { PromoGiftRow } from '@/components/cart/PromoGift'
+import { PromoGiftRow, GlobeGiftRow } from '@/components/cart/PromoGift'
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { useCart } from '@/contexts/CartContext'
@@ -77,7 +77,7 @@ function StepIndicator({ currentStep }: { currentStep: number }) {
 
 export default function CheckoutPage() {
   const router = useRouter()
-  const { items, subtotal, clearCart, giftMasks, loading: cartLoading, refreshCart, promoCode: giftPromoCode, removePromo } = useCart()
+  const { items, subtotal, clearCart, giftMasks, loading: cartLoading, refreshCart, promoCode: giftPromoCode, removePromo, globeGift, clearGlobeGift } = useCart()
   // Піксель Meta: «Почав оформлення» — один раз, коли кошик уже завантажився.
   const [checkoutTracked, setCheckoutTracked] = useState(false)
   useEffect(() => {
@@ -486,6 +486,8 @@ export default function CheckoutPage() {
         // Набір із тесту шкіри — сервер перевіряє, що він справді весь у кошику.
         promoItems: promoActive ? promoItems : [],
         giftPromoCode,
+        // Маска зі сніжної кулі — сервер приймає лише id з переліку globeGift.ts.
+        globeGiftId: globeGift?.productId ?? null,
         notes,
         adAttribution: readAdAttribution(),
         // Send ONLY product id + quantity. Server re-fetches prices and
@@ -523,6 +525,8 @@ export default function CheckoutPage() {
       const { orderId } = await res.json()
 
       if (giftPromoCode) removePromo()
+      // Одна гра = одне замовлення: наступного разу кулю можна трусити знову.
+      if (globeGift) clearGlobeGift()
 
       // Promo is single-use — clear it so it doesn't apply to a later order.
       if (promoActive) {
@@ -1256,6 +1260,7 @@ export default function CheckoutPage() {
                   ))}
 
                   <PromoGiftRow compact />
+                  <GlobeGiftRow compact />
                 </div>
 
                 {/* Totals */}

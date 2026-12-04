@@ -5,6 +5,7 @@ import { giftCountForSubtotal, giftMasksForSubtotal, GiftLine } from '@/lib/gift
 import { metaTrack } from '@/lib/metaPixel'
 import { loadSession } from '@/lib/sessionBootstrap'
 import { PROMO_MIN_SUBTOTAL } from '@/lib/promoCodes'
+import { GLOBE_GIFT_KEY, globeGiftById, GlobeGift } from '@/lib/globeGift'
 
 const PROMO_KEY = 'eonni_gift_promo'
 
@@ -52,6 +53,11 @@ type CartContextType = {
   /** Перевіряє код; повертає текст помилки або null, якщо застосовано. */
   applyPromo: (code: string) => Promise<string | null>
   removePromo: () => void
+  /** Маска, обрана в новорічній сніжній кулі (одна на замовлення), або null. */
+  globeGift: GlobeGift | null
+  chooseGlobeGift: (productId: string) => void
+  /** Після оформлення замовлення — щоб наступного разу кулю можна було трусити знову. */
+  clearGlobeGift: () => void
   /** Повертає true лише тоді, коли сервер підтвердив додавання. */
   addToCart: (productId: string, quantity?: number) => Promise<boolean>
   updateQuantity: (itemId: string, quantity: number) => Promise<void>
@@ -127,6 +133,24 @@ export function CartProvider({ children }: { children: ReactNode }) {
     try { localStorage.removeItem(PROMO_KEY) } catch { /* ignore */ }
   }, [])
   const promoOn = !!promo && subtotal >= PROMO_MIN_SUBTOTAL
+
+  const [globeGiftId, setGlobeGiftId] = useState<string | null>(null)
+  useEffect(() => {
+    try {
+      const id = localStorage.getItem(GLOBE_GIFT_KEY)
+      if (id && globeGiftById(id)) setGlobeGiftId(id)
+    } catch { /* ignore */ }
+  }, [])
+  const chooseGlobeGift = useCallback((productId: string) => {
+    if (!globeGiftById(productId)) return
+    setGlobeGiftId(productId)
+    try { localStorage.setItem(GLOBE_GIFT_KEY, productId) } catch { /* ignore */ }
+  }, [])
+  const clearGlobeGift = useCallback(() => {
+    setGlobeGiftId(null)
+    try { localStorage.removeItem(GLOBE_GIFT_KEY) } catch { /* ignore */ }
+  }, [])
+  const globeGift = useMemo(() => globeGiftById(globeGiftId), [globeGiftId])
 
   // Informational only — clear it on its own so messages can't pile up.
   useEffect(() => {
@@ -330,6 +354,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
         promoGiftImage: promoOn && promo ? promo.image ?? null : null,
         applyPromo,
         removePromo,
+        globeGift,
+        chooseGlobeGift,
+        clearGlobeGift,
         addToCart,
         updateQuantity,
         removeItem,
