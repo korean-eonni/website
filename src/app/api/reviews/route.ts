@@ -21,8 +21,12 @@ export async function GET(request: Request) {
       getProductRating(productId),
     ])
 
+    // Email автора відгуку відвідувачам не віддаємо — лише ім'я.
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const publicReviews = reviews.map(({ author_email, ...rest }) => rest)
+
     return NextResponse.json({
-      reviews,
+      reviews: publicReviews,
       rating: rating.average,
       reviewCount: rating.count,
     })
