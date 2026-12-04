@@ -22,8 +22,11 @@ export async function GET(request: Request) {
     ])
 
     // Email автора відгуку відвідувачам не віддаємо — лише ім'я.
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const publicReviews = reviews.map(({ author_email, ...rest }) => rest)
+    const publicReviews = reviews.map((r) => {
+      const rest: Partial<typeof r> = { ...r }
+      delete rest.author_email
+      return rest
+    })
 
     return NextResponse.json({
       reviews: publicReviews,
