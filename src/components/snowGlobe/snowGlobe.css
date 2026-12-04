@@ -100,7 +100,7 @@
 /* base: polished silver + gold inserts; the globe sits inside it */
 .sgx .base{position:relative;z-index:9;width:88%;margin:calc(var(--G)*-.235) auto 0;aspect-ratio:400/150;pointer-events:none}
 .sgx .base svg{position:absolute;top:0;right:0;bottom:0;left:0;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 22px 22px rgba(20,0,50,.45))}
-.sgx .base .lg2{overflow:hidden !important;position:absolute;left:50%;top:60%;transform:translate(-50%,-50%);width:31%;height:auto;filter:drop-shadow(0 1px 0 rgba(255,255,255,.75)) drop-shadow(0 -1px 0 rgba(60,45,20,.25))}
+.sgx .base .lg2{overflow:hidden !important;position:absolute;left:50%;top:63%;transform:translate(-50%,-50%);width:31%;height:auto;filter:drop-shadow(0 1px 0 rgba(255,255,255,.75)) drop-shadow(0 -1px 0 rgba(60,45,20,.25))}
 .sgx .globe-wrap::after{bottom:-34px !important}
 .sgx .globe-wrap.shake .globe{animation:sgx-shake 1s cubic-bezier(.36,.07,.19,.97)}
 .sgx .globe-wrap.shake .base{animation:sgx-shake2 1s cubic-bezier(.36,.07,.19,.97)}
@@ -163,3 +163,5 @@
 @keyframes sgphone{0%,55%,100%{transform:rotate(0)}8%{transform:rotate(-14deg)}16%{transform:rotate(12deg)}24%{transform:rotate(-10deg)}32%{transform:rotate(8deg)}40%{transform:rotate(-4deg)}48%{transform:rotate(0)}}
 @keyframes sgwaves{0%,52%,100%{opacity:0}10%,42%{opacity:.9}}
 .sgx .shake-row{display:flex;align-items:center;gap:.35em}
+
+.sgx .k-logo{display:inline-block;height:1.09em;width:3.33em;vertical-align:-.11em;margin-left:.25em;overflow:hidden}

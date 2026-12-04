@@ -131,6 +131,7 @@ const back=makeSnow($('snowBack'),'back'), front=makeSnow($('snowFront'),'front'
 let shakes=0, busy=false, order=[], pred=null;
 const ov=$('ov'), slotsEl=$('slots'), slots=[...slotsEl.children], inside=$('inside');
 
+const LOGO_D = (document.querySelector('.lg2 path')||{getAttribute:()=>''}).getAttribute('d') || '';
 function render(pre, centerHtml){
   inside.innerHTML = `<div class="pred">${pre||''}</div><div class="center">${centerHtml||''}</div>`;
 }
@@ -149,7 +150,7 @@ function openGlobe(){
   shakes=0; busy=false; order=[...GIFTS].sort(()=>Math.random()-.5);
   pred=PREDICTIONS[Math.floor(Math.random()*PREDICTIONS.length)];
   slots.forEach(s=>s.innerHTML=''); slotsEl.classList.remove('choose','picked');
-  render(`<div class="mat" style="display:flex;flex-direction:column;align-items:center"><div class="k">Новорічна куля <span style="text-transform:none;letter-spacing:.06em">eonni</span></div><h3>Що чекає тебе<br>у 2027?</h3><p>Трошки новорічного дива від <span style="text-transform:none">eonni</span>: у кулі на тебе чекають передбачення і подарунок до замовлення<svg viewBox="0 0 24 24" aria-hidden="true" style="display:inline-block;width:.95em;height:.95em;vertical-align:-.14em;margin-left:.3em;overflow:visible" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></p></div>`, btnHtml('first'));
+  render(`<div class="mat" style="display:flex;flex-direction:column;align-items:center"><div class="k">Новорічна куля <svg class="k-logo" viewBox="0 0 139 45.5" aria-label="eonni" role="img"><path fill="currentColor" d="${LOGO_D}"/></svg></div><h3>Що чекає тебе<br>у 2027?</h3><p>Трошки новорічного дива від <span style="text-transform:none">eonni</span>: у кулі на тебе чекають передбачення і подарунок до замовлення<svg viewBox="0 0 24 24" aria-hidden="true" style="display:inline-block;width:.95em;height:.95em;vertical-align:-.14em;margin-left:.3em;overflow:visible" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></p></div>`, btnHtml('first'));
   ov.classList.add('on'); back.start(); front.start(); setTimeout(()=>{back.size();front.size();},80);
 }
 function closeGlobe(){ if(!ov.classList.contains('on')) return; ov.classList.remove('on'); setTimeout(()=>{ if(!ov.classList.contains('on')){ back.stop(); front.stop(); } },900); opts.onClose && opts.onClose(picked); }
