@@ -134,8 +134,15 @@ const ov=$('ov'), slotsEl=$('slots'), slots=[...slotsEl.children], inside=$('ins
 function render(pre, centerHtml){
   inside.innerHTML = `<div class="pred">${pre||''}</div><div class="center">${centerHtml||''}</div>`;
 }
-function btnHtml(kind, sub){ const label = kind==='first' ? (motionReady?'Потруси телефон':'Струсни кулю') : (motionReady?'Потруси ще раз':'Струсни ще раз');
-  return `<button class="glassbtn mat" id="sgx-sbtn" data-kind="${kind}">${label}${sub?` <small>${sub}</small>`:''}</button>`+(motionReady?`<div class="tap-hint mat">або торкнись кулі</div>`:''); }
+function btnHtml(kind, sub){
+  if(motionReady){ // phone: an animated "shake the phone" cue; the tap button is almost invisible
+    const txt = kind==='first' ? 'Потруси телефон' : 'Потруси ще раз';
+    return `<div class="shake-cue mat"><div class="shake-row"><svg class="ph" viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="13" y="6" width="14" height="26" rx="3.2"/><path d="M18.5 28.5h3"/><path class="mv" d="M7 14c-1.6 2.6-1.6 6.4 0 9M33 14c1.6 2.6 1.6 6.4 0 9"/></svg>`+
+      `<div class="shake-txt">${txt}${sub?` <small>${sub}</small>`:''}</div></div>`+
+      `<button class="ghostbtn" id="sgx-sbtn" data-kind="${kind}" data-sub="${sub||''}">або торкнись кулі</button></div>`;
+  }
+  const label = kind==='first' ? 'Струсни кулю' : 'Струсни ще раз';
+  return `<button class="glassbtn mat" id="sgx-sbtn" data-kind="${kind}" data-sub="${sub||''}">${label}${sub?` <small>${sub}</small>`:''}</button>`; }
 function predHtml(anim){ return `<div class="${anim?'mat':''}" style="display:flex;flex-direction:column;align-items:center"><div class="k">Твоє передбачення на 2027</div><h3>${pred[0]}</h3><p>${pred[1]}</p></div>`; }
 
 function openGlobe(){
@@ -381,10 +388,8 @@ function onMotion(e){
   if(hit && now-lastShake>1400 && ov.classList.contains('on')){ lastShake=now; SFX.unlock(); doShake(); }
 }
 function attachMotion(){ if(motionOn) return; motionOn=true; addEventListener('devicemotion',onMotion); cleanups.push(()=>removeEventListener('devicemotion',onMotion)); }
-function refreshBtn(){ const b=$('sbtn'); if(!b) return; const sub=b.querySelector('small');
-  const tmp=document.createElement('div'); tmp.innerHTML=btnHtml(b.dataset.kind||'first', sub?sub.textContent:'');
-  const nb=tmp.querySelector('button'); nb.classList.remove('mat'); b.replaceWith(nb);
-  const hint=tmp.querySelector('.tap-hint'), c=nb.parentNode; if(hint && c && !c.querySelector('.tap-hint')) c.appendChild(hint); }
+function refreshBtn(){ const b=$('sbtn'); if(!b) return; const c=b.closest('.center'); if(!c) return;
+  c.innerHTML=btnHtml(b.dataset.kind||'first', b.dataset.sub||''); }
 const needsPerm = typeof DeviceMotionEvent!=='undefined' && typeof DeviceMotionEvent.requestPermission==='function';
 if(typeof DeviceMotionEvent!=='undefined' && !needsPerm) attachMotion();       // Android: works right away
 function askMotion(){ // iPhone: allowed only after a tap — ask once, on the first tap
