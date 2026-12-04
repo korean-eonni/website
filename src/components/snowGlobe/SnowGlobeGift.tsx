@@ -9,8 +9,12 @@ import type { GlobeEngine } from './engine'
 
 /** Сторінки, де куля не з'являється (оформлення, оплата, адмінка). */
 const HIDDEN_PREFIXES = ['/admin', '/checkout', '/orders', '/account']
-/** Сам відкривається один раз за сеанс браузера (далі — кнопкою). */
-const SEEN_KEY = 'eonni_globe_seen'
+/**
+ * Сама відкривається при кожному відкритті сайту (повне завантаження сторінки),
+ * поки подарунок не обрано. Під час переходів між сторінками всередині сайту — ні:
+ * прапорець живе в пам'яті сторінки і скидається лише при новому відкритті сайту.
+ */
+let autoOpenedThisLoad = false
 const AUTO_OPEN_MS = 2500
 
 /** Видима іконка кошика в хедері (на мобільному та десктопі різні екземпляри). */
@@ -38,7 +42,7 @@ export default function SnowGlobeGift() {
   const canPlay = GLOBE_ENABLED && !globeGift && !hiddenHere
 
   const openGlobe = useCallback(async () => {
-    try { sessionStorage.setItem(SEEN_KEY, '1') } catch { /* ignore */ }
+    autoOpenedThisLoad = true
     setMounted(true)
     setOpen(true)
     if (!engineRef.current && rootRef.current) {
@@ -56,14 +60,25 @@ export default function SnowGlobeGift() {
     requestAnimationFrame(() => engineRef.current?.open())
   }, [])
 
-  // Автовідкриття: один раз за сеанс, якщо подарунок ще не обрано.
+  // Автовідкриття: при кожному відкритті сайту, якщо подарунок ще не обрано.
   useEffect(() => {
     if (!canPlay) return
-    let seen = false
-    try { seen = sessionStorage.getItem(SEEN_KEY) === '1' } catch { /* ignore */ }
-    if (seen) return
+    if (autoOpenedThisLoad) return
     const t = setTimeout(openGlobe, AUTO_OPEN_MS)
     return () => clearTimeout(t)
+  }, [canPlay, openGlobe])
+
+  // Браузер відновив сторінку з кешу (кнопка «назад», повернення до вкладки на телефоні) —
+  // це теж нове відкриття сайту.
+  useEffect(() => {
+    if (!canPlay) return
+    const onShow = (e: PageTransitionEvent) => {
+      if (!e.persisted) return
+      autoOpenedThisLoad = false
+      setTimeout(openGlobe, AUTO_OPEN_MS)
+    }
+    window.addEventListener('pageshow', onShow)
+    return () => window.removeEventListener('pageshow', onShow)
   }, [canPlay, openGlobe])
 
   // Перехід на сторінку оформлення тощо — закриваємо кулю.
