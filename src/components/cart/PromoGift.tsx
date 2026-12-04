@@ -77,6 +77,25 @@ export function GlobeGiftRow({ compact = false }: { compact?: boolean }) {
   )
 }
 
+/** Порожній кошик, але маску в кулі вже обрано: показуємо, що подарунок чекає. */
+export function GlobeGiftWaiting({ compact = false }: { compact?: boolean }) {
+  const { globeGift, items } = useCart()
+  if (!globeGift || items.length > 0) return null
+  return (
+    <div className={`mx-auto flex items-center gap-3 rounded-[16px] bg-[#F4F0FF] ring-1 ring-[#DCD3F7] text-left ${compact ? 'p-3 mt-4' : 'p-4 mb-8 max-w-md'}`}>
+      <div className={`${compact ? 'w-[52px] h-[52px]' : 'w-[72px] h-[72px]'} relative flex-shrink-0`}>
+        <Image src={globeGift.image} alt={globeGift.name} fill className="object-contain" sizes="72px" />
+      </div>
+      <div className="min-w-0">
+        <p className={`font-semibold text-[#6A55B8] ${compact ? 'text-[13px]' : 'text-[15px]'}`}>Твій подарунок зі сніжної кулі чекає тут</p>
+        <p className={`text-[#555] ${compact ? 'text-[12px]' : 'text-[14px]'} leading-snug mt-0.5`}>
+          {globeGift.short} · {globeGift.name}. Додай будь-який товар, і маска приїде разом із замовленням.
+        </p>
+      </div>
+    </div>
+  )
+}
+
 /** Плашка «Ввести промокод» — лише коли товарів від 3000 ₴. */
 export default function PromoCodeBox() {
   const { subtotal, promoCode, promoGift, applyPromo, removePromo } = useCart()

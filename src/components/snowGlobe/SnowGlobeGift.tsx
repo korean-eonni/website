@@ -24,7 +24,9 @@ function findCart(): HTMLElement | null {
 
 export default function SnowGlobeGift() {
   const pathname = usePathname() || '/'
-  const { globeGift, chooseGlobeGift } = useCart()
+  const { globeGift, chooseGlobeGift, items } = useCart()
+  const cartEmptyRef = useRef(true)
+  cartEmptyRef.current = items.length === 0
   const rootRef = useRef<HTMLDivElement>(null)
   const engineRef = useRef<GlobeEngine | null>(null)
   const [mounted, setMounted] = useState(false) // розмітку створюємо лише при першому відкритті
@@ -47,6 +49,7 @@ export default function SnowGlobeGift() {
         onPick: (id: string) => chooseRef.current(id),
         onClose: () => setOpen(false),
         getCart: findCart,
+        cartEmpty: () => cartEmptyRef.current,
       })
     }
     // дати браузеру змонтувати розмітку, щоб спрацював плавний вхід

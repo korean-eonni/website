@@ -10,7 +10,7 @@ import Link from 'next/link'
 import { motion, AnimatePresence } from 'framer-motion'
 import Magnetic from '@/components/ui/Magnetic'
 import type { GiftLine } from '@/lib/giftMasks'
-import { PromoGiftRow, GlobeGiftRow } from '@/components/cart/PromoGift'
+import { PromoGiftRow, GlobeGiftRow, GlobeGiftWaiting } from '@/components/cart/PromoGift'
 import { maxOrderable } from '@/lib/stock'
 
 export default function CartDropdown() {
@@ -173,6 +173,7 @@ export default function CartDropdown() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
               </svg>
               <p className="text-[#666] text-[14px]">Кошик порожній</p>
+              <GlobeGiftWaiting compact />
               <Link
                 href="/catalog"
                 onClick={() => setIsOpen(false)}

@@ -15,6 +15,7 @@ export function createSnowGlobe(
     onPick: (productId: string) => void
     onClose?: (picked: boolean) => void
     getCart: () => HTMLElement | null
+    cartEmpty?: () => boolean
   },
 ): GlobeEngine {
   const cleanups = []
@@ -133,14 +134,15 @@ const ov=$('ov'), slotsEl=$('slots'), slots=[...slotsEl.children], inside=$('ins
 function render(pre, centerHtml){
   inside.innerHTML = `<div class="pred">${pre||''}</div><div class="center">${centerHtml||''}</div>`;
 }
-function btnHtml(label, sub){ return `<button class="glassbtn mat" id="sgx-sbtn">${label}${sub?` <small>${sub}</small>`:''}</button>`; }
+function btnHtml(kind, sub){ const label = kind==='first' ? (motionReady?'Потруси телефон':'Струсни кулю') : (motionReady?'Потруси ще раз':'Струсни ще раз');
+  return `<button class="glassbtn mat" id="sgx-sbtn" data-kind="${kind}">${label}${sub?` <small>${sub}</small>`:''}</button>`+(motionReady?`<div class="tap-hint mat">або торкнись кулі</div>`:''); }
 function predHtml(anim){ return `<div class="${anim?'mat':''}" style="display:flex;flex-direction:column;align-items:center"><div class="k">Твоє передбачення на 2027</div><h3>${pred[0]}</h3><p>${pred[1]}</p></div>`; }
 
 function openGlobe(){
   shakes=0; busy=false; order=[...GIFTS].sort(()=>Math.random()-.5);
   pred=PREDICTIONS[Math.floor(Math.random()*PREDICTIONS.length)];
   slots.forEach(s=>s.innerHTML=''); slotsEl.classList.remove('choose','picked');
-  render(`<div class="mat" style="display:flex;flex-direction:column;align-items:center"><div class="k">Новорічна куля <span style="text-transform:none;letter-spacing:.06em">eonni</span></div><h3>Що чекає тебе<br>у 2027?</h3><p>Трошки новорічного дива від <span style="text-transform:none">eonni</span>: у кулі на тебе чекають передбачення і подарунок до замовлення<svg viewBox="0 0 24 24" aria-hidden="true" style="display:inline-block;width:.95em;height:.95em;vertical-align:-.14em;margin-left:.3em;overflow:visible" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></p></div>`, btnHtml('Струсни кулю'));
+  render(`<div class="mat" style="display:flex;flex-direction:column;align-items:center"><div class="k">Новорічна куля <span style="text-transform:none;letter-spacing:.06em">eonni</span></div><h3>Що чекає тебе<br>у 2027?</h3><p>Трошки новорічного дива від <span style="text-transform:none">eonni</span>: у кулі на тебе чекають передбачення і подарунок до замовлення<svg viewBox="0 0 24 24" aria-hidden="true" style="display:inline-block;width:.95em;height:.95em;vertical-align:-.14em;margin-left:.3em;overflow:visible" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></p></div>`, btnHtml('first'));
   ov.classList.add('on'); back.start(); front.start(); setTimeout(()=>{back.size();front.size();},80);
 }
 function closeGlobe(){ if(!ov.classList.contains('on')) return; ov.classList.remove('on'); setTimeout(()=>{ if(!ov.classList.contains('on')){ back.stop(); front.stop(); } },900); opts.onClose && opts.onClose(picked); }
@@ -163,7 +165,7 @@ async function doShake(){
   // mask flies out of the globe and lands above it
   await flyOut(m, slots[i], order[i]);
   if(shakes<3){
-    render(predHtml(false), btnHtml('Струсни ще раз', `${shakes}/3`));
+    render(predHtml(false), btnHtml('again', `${shakes}/3`));
     busy=false;
   } else {
     render(predHtml(false), `<div class="choose-txt mat">Обери свій подарунок<br>над кулею</div>`);
@@ -234,7 +236,7 @@ function land(f,gift){
   f.remove(); SFX.land(); const c=opts.getCart(); if(c){ const r=c.getBoundingClientRect(); sparkle(r.left+r.width/2,r.top+r.height/2,36,1);
   c.classList.remove('sgx-cart-bump'); void c.offsetWidth; c.classList.add('sgx-cart-bump'); setTimeout(()=>c.classList.remove('sgx-cart-bump'),700); }
   $('toastIm').className='im '+gift.cls;
-  $('toastTxt').innerHTML=`<b>${gift.short}</b> · ${gift.name}<br>Подарунок у кошику · 0 ₴`;
+  $('toastTxt').innerHTML=`<b>${gift.short}</b> · ${gift.name}<br>`+(opts.cartEmpty&&opts.cartEmpty()?'Подарунок чекає в кошику: додай будь-який товар':'Подарунок у кошику · 0 ₴');
   $('toast').classList.add('on'); setTimeout(()=>$('toast').classList.remove('on'),3800);
 }
 
@@ -367,7 +369,29 @@ const SFX=(()=>{
 })();
 
 /* ---------- wiring ---------- */
-$('globe').addEventListener('click',doShake);         // the button sits inside the globe, so a click anywhere shakes
+/* ---------- shake the PHONE to shake the globe (tap still works as a backup) ---------- */
+let motionReady=false, motionOn=false, askedMotion=false, lastShake=0, lastG=null;
+function onMotion(e){
+  const a=e.acceleration, g=e.accelerationIncludingGravity;
+  let hit=false;
+  if(a && a.x!=null){ hit = Math.hypot(a.x||0,a.y||0,a.z||0) > 13; }
+  else if(g && g.x!=null){ if(lastG){ hit = Math.abs(g.x-lastG.x)+Math.abs(g.y-lastG.y)+Math.abs(g.z-lastG.z) > 22; } lastG={x:g.x,y:g.y,z:g.z}; }
+  if((a&&a.x!=null)||(g&&g.x!=null)){ if(!motionReady && matchMedia('(pointer:coarse)').matches){ motionReady=true; refreshBtn(); } }
+  const now=performance.now();
+  if(hit && now-lastShake>1400 && ov.classList.contains('on')){ lastShake=now; SFX.unlock(); doShake(); }
+}
+function attachMotion(){ if(motionOn) return; motionOn=true; addEventListener('devicemotion',onMotion); cleanups.push(()=>removeEventListener('devicemotion',onMotion)); }
+function refreshBtn(){ const b=$('sbtn'); if(!b) return; const sub=b.querySelector('small');
+  const tmp=document.createElement('div'); tmp.innerHTML=btnHtml(b.dataset.kind||'first', sub?sub.textContent:'');
+  const nb=tmp.querySelector('button'); nb.classList.remove('mat'); b.replaceWith(nb);
+  const hint=tmp.querySelector('.tap-hint'), c=nb.parentNode; if(hint && c && !c.querySelector('.tap-hint')) c.appendChild(hint); }
+const needsPerm = typeof DeviceMotionEvent!=='undefined' && typeof DeviceMotionEvent.requestPermission==='function';
+if(typeof DeviceMotionEvent!=='undefined' && !needsPerm) attachMotion();       // Android: works right away
+function askMotion(){ // iPhone: allowed only after a tap — ask once, on the first tap
+  if(!needsPerm || askedMotion) return; askedMotion=true;
+  try{ DeviceMotionEvent.requestPermission().then(st=>{ if(st==='granted') attachMotion(); }).catch(()=>{}); }catch(e){}
+}
+$('globe').addEventListener('click',()=>{ askMotion(); doShake(); });         // the button sits inside the globe, so a click anywhere shakes
 $('close').addEventListener('click',closeGlobe);
 $('snd').addEventListener('click',()=>{const m=SFX.toggle();$('snd').classList.toggle('off',m);$('snd').setAttribute('aria-label',m?'Увімкнути звук':'Вимкнути звук');});
 ov.addEventListener('click',e=>{ if(e.target===ov) closeGlobe(); });

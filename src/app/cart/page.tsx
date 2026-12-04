@@ -9,7 +9,7 @@ import Footer from '@/components/layout/Footer'
 import Image from 'next/image'
 import Link from 'next/link'
 import { isUnavailable, maxOrderable } from '@/lib/stock'
-import PromoCodeBox, { PromoGiftRow, GlobeGiftRow } from '@/components/cart/PromoGift'
+import PromoCodeBox, { PromoGiftRow, GlobeGiftRow, GlobeGiftWaiting } from '@/components/cart/PromoGift'
 
 export default function CartPage() {
   const { items, itemCount, subtotal, loading, updateQuantity, removeItem, clearCart, giftMasks } = useCart()
@@ -105,6 +105,7 @@ export default function CartPage() {
               <p className="text-[#666] mb-8 max-w-md mx-auto">
                 Схоже, ви ще нічого не додали до кошика. Перегляньте наш каталог та знайдіть ідеальні засоби для вашої шкіри!
               </p>
+              <GlobeGiftWaiting />
               <Link
                 href="/catalog"
                 className="inline-block px-10 py-4 bg-[#4348AE] text-white font-semibold rounded-lg hover:bg-[#373B8A] transition-colors"
