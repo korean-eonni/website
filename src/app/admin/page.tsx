@@ -26,6 +26,7 @@ import ProductSearchBox from '@/components/admin/ProductSearchBox'
 import TaxonomyFields from '@/components/admin/TaxonomyFields'
 import ProductPhotos from '@/components/admin/ProductPhotos'
 import { getProductTaxonomy } from '@/lib/taxonomy'
+import { getPendingReviewsCount } from '@/lib/reviewStore'
 
 type ProductRow = {
   id: string
@@ -196,6 +197,7 @@ export default async function AdminPage({
   // The table below renders nine fields — fetching the full record (including
   // every description and section) would move ~1 MB instead of ~45 KB.
   const taxonomy = await getProductTaxonomy()
+  const pendingReviews = await getPendingReviewsCount().catch(() => 0)
   const products = (await listProducts(undefined, [
     'id',
     'name',
@@ -260,6 +262,17 @@ export default async function AdminPage({
               className="h-10 px-4 rounded-lg border border-[#4348AE] text-[#4348AE] uppercase text-[14px] flex items-center hover:bg-[#F5F3FF] transition-colors"
             >
               Запити на товар
+            </a>
+            <a
+              href="/admin/reviews"
+              className="h-10 px-4 rounded-lg border border-[#4348AE] text-[#4348AE] uppercase text-[14px] flex items-center gap-2 hover:bg-[#F5F3FF] transition-colors"
+            >
+              Відгуки
+              {pendingReviews > 0 && (
+                <span className="min-w-[22px] h-[22px] px-1.5 rounded-full bg-[#E5484D] text-white text-[12px] font-semibold flex items-center justify-center">
+                  {pendingReviews}
+                </span>
+              )}
             </a>
             <a
               href="/admin/google-ads"
