@@ -842,28 +842,6 @@ export default function CheckoutPage() {
                         </span>
                       </label>
 
-                      {/* Ukrposhta */}
-                      <label className={`flex items-center gap-4 p-4 border rounded-lg cursor-pointer transition-colors ${
-                        shippingMethod === 'ukrposhta' ? 'border-[#4348AE] bg-[#F5F3FF]' : 'border-[#E5E5E5] hover:border-[#BBBBBB]'
-                      }`}>
-                        <input
-                          type="radio"
-                          name="shipping"
-                          checked={shippingMethod === 'ukrposhta'}
-                          onChange={() => {
-                            setShippingMethod('ukrposhta')
-                            setSelectedWarehouse(null)
-                          }}
-                          className="w-5 h-5 accent-[#4348AE]"
-                        />
-                        <Image src="/icons/ukrposhta.svg" alt="Укрпошта" width={136} height={24} unoptimized className="flex-shrink-0 h-6 w-auto" />
-                        <div className="flex-grow">
-                          <p className="text-[13px] text-[#666]">Відділення</p>
-                        </div>
-                        <span className="text-[14px] text-[#666]">
-                          {hasFreeShipping(subtotal) ? 'Безкоштовно' : 'За тарифами перевізника'}
-                        </span>
-                      </label>
                     </div>
 
                     {/* City & Warehouse/Address Selection */}

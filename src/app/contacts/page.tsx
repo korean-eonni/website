@@ -79,7 +79,7 @@ const faqItems = [
   },
   {
     question: 'Чи є у вас фізичний магазин?',
-    answer: 'Наразі ми працюємо онлайн з доставкою по всій Україні Новою Поштою та Укрпоштою.',
+    answer: 'Наразі ми працюємо онлайн з доставкою по всій Україні Новою Поштою.',
   },
   {
     question: 'Як відстежити замовлення?',
@@ -207,7 +207,7 @@ export default function ContactsPage() {
                 </div>
                 <div className="p-4 rounded-[12px] bg-[#E2F9FF] border border-[#E2F9FF]">
                   <p className="text-[14px] text-[#444444]">
-                    <strong>Доставка:</strong> Новою Поштою та Укрпоштою по всій Україні.
+                    <strong>Доставка:</strong> Новою Поштою по всій Україні.
                     При замовленні від {FREE_SHIPPING_THRESHOLD}&nbsp;₴ доставка безкоштовна.
                   </p>
                 </div>

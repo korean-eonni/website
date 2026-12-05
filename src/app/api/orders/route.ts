@@ -49,6 +49,10 @@ export async function POST(request: Request) {
     if (phoneProblem) {
       return NextResponse.json({ error: phoneProblem, field: 'phone' }, { status: 400 })
     }
+    // Доставка лише Новою Поштою (Укрпошту прибрано 05.12).
+    if (shippingMethod !== 'nova_poshta') {
+      return NextResponse.json({ error: 'Доставка доступна лише Новою Поштою' }, { status: 400 })
+    }
     if (!Array.isArray(items) || items.length === 0) {
       return NextResponse.json({ error: 'Кошик порожній' }, { status: 400 })
     }
