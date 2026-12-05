@@ -93,7 +93,7 @@ function WinterGlowSlide() {
           <div className="mt-8 sm:mt-10 flex flex-wrap items-center gap-3 sm:gap-4">
             <Magnetic strength={12}>
               <Link
-                href="/catalog?concern=hydration"
+                href="/catalog?winter=1"
                 className="inline-flex items-center justify-center bg-primary hover:bg-primary-light text-black uppercase transition-all duration-300 px-6 sm:px-8 h-[46px] sm:h-[50px] text-[15px] sm:text-[17px] font-semibold"
               >
                 Зимова добірка

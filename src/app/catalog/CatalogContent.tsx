@@ -17,6 +17,7 @@ import productColors from '@/lib/productColors.json'
 import { isUnavailable } from '@/lib/stock'
 import DiscountBadge from '@/components/DiscountBadge'
 import GiftIdeaTag from '@/components/winter/GiftIdeaTag'
+import { WINTER_SELECTION_IDS } from '@/lib/winterSelection'
 
 // Pre-computed dominant packaging colour per product id (see
 // scripts/compute-product-colors.mjs). Used for the default "by colour" order:
@@ -470,6 +471,8 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
   const concernParam = searchParams.get('concern')
   const saleParam = searchParams.get('sale')
   const tagParam = searchParams.get('tag')
+  // «Зимова добірка» (?winter=1) — відкривається лише кнопкою на головному постері
+  const winterParam = searchParams.get('winter')
   const { addToCart } = useCart()
   
   const [products, setProducts] = useState<Product[]>(initialProducts || [])
@@ -606,7 +609,7 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
   // Reset display count when filters change
   useEffect(() => {
     setDisplayCount(PRODUCTS_PER_PAGE)
-  }, [categoryParam, searchParam, newParam, exclusiveParam, concernParam, saleParam, tagParam, priceRange, selectedSkinTypes, selectedBrands, selectedVolumes, selectedIngredients, selectedCategories, selectedSubcategories, onSaleOnly, minRating, sortBy, stockTab])
+  }, [categoryParam, searchParam, newParam, exclusiveParam, concernParam, saleParam, tagParam, winterParam, priceRange, selectedSkinTypes, selectedBrands, selectedVolumes, selectedIngredients, selectedCategories, selectedSubcategories, onSaleOnly, minRating, sortBy, stockTab])
 
   // Sync subcategory URL param → selectedSubcategories. When the user lands here from
   // a navbar link like /catalog?category=face&subcategory=Тонери, the matching checkbox
@@ -748,6 +751,11 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
       result = result.filter(p => p.is_exclusive === 1)
     }
 
+    // «Зимова добірка» (?winter=1) — фіксований список з lib/winterSelection
+    if (winterParam === '1') {
+      result = result.filter(p => WINTER_SELECTION_IDS.has(p.id))
+    }
+
     // "Знижки" button (?sale=true) — only products with an active discount
     if (saleParam === 'true') {
       result = result.filter(p => p.discount_amount != null && p.discount_amount > 0)
@@ -845,7 +853,7 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
     }
 
     return result
-  }, [products, searchParam, categoryParam, newParam, exclusiveParam, concernParam, saleParam, tagParam, priceRange, selectedSkinTypes, selectedBrands, selectedVolumes, selectedIngredients, selectedCategories, selectedSubcategories, onSaleOnly, minRating, ingredientsById])
+  }, [products, searchParam, categoryParam, newParam, exclusiveParam, concernParam, saleParam, tagParam, winterParam, priceRange, selectedSkinTypes, selectedBrands, selectedVolumes, selectedIngredients, selectedCategories, selectedSubcategories, onSaleOnly, minRating, ingredientsById])
 
   // How many of the current selection sit in each stock tab. Drives both hiding
   // empty tabs and stepping back from one that would show nothing.
@@ -1051,6 +1059,7 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
     if (brandParam) return brandParam
     if (newParam === 'true') return 'Новинки'
     if (exclusiveParam === 'true') return 'Ексклюзив'
+    if (winterParam === '1') return 'Зимова добірка'
     if (saleParam === 'true') return 'Знижки'
     if (tagParam) return tagParam
     if (subcategoryParam && !categoryParam) return subcategoryParam
@@ -1071,7 +1080,7 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
       return categoryMap[categoryParam.toLowerCase()] || categoryParam
     }
     return 'Каталог'
-  }, [categoryParam, subcategoryParam, searchParam, brandParam, stockParam, newParam, exclusiveParam, concernParam, saleParam, tagParam])
+  }, [categoryParam, subcategoryParam, searchParam, brandParam, stockParam, newParam, exclusiveParam, concernParam, saleParam, tagParam, winterParam])
 
   const visibleBrands = showAllBrands ? filterOptions.brands : filterOptions.brands.slice(0, 8)
   // Use real values from data when they exist; otherwise the fixed 5-type list.
