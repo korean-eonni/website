@@ -1,5 +1,6 @@
 'use client'
 
+import { subcategoriesOf } from '@/lib/subcategories'
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import ExclusiveProducts from '@/components/sections/ExclusiveProducts'
 import ReviewsSection from '@/components/sections/ReviewsSection'
@@ -110,6 +111,10 @@ type Product = {
   subcategory_2: string | null
   /** Optional third subcategory. */
   subcategory_3: string | null
+  subcategory_4?: string | null
+  subcategory_5?: string | null
+  subcategory_6?: string | null
+  subcategory_7?: string | null
   brand: string | null
   tags: string | null
   volume_options: string | null
@@ -651,9 +656,7 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
       const norm = normalizeCategory(p.category)
       if (norm) categories.add(norm)
       const inTargetBucket = !targetBucket || norm === targetBucket
-      if (p.subcategory && inTargetBucket) subcategories.add(p.subcategory)
-      if (p.subcategory_2 && inTargetBucket) subcategories.add(p.subcategory_2)
-      if (p.subcategory_3 && inTargetBucket) subcategories.add(p.subcategory_3)
+      if (inTargetBucket) subcategoriesOf(p).forEach((s) => subcategories.add(s))
       if (p.skin_type) {
         p.skin_type.split(',').forEach(st => {
           const trimmed = st.trim()
@@ -712,9 +715,7 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
             p.brand,
             p.tags,
             p.category,
-            p.subcategory,
-            p.subcategory_2,
-            p.subcategory_3,
+            ...subcategoriesOf(p),
             ingredientsById[p.id],
           ]
             .filter(Boolean)
@@ -734,9 +735,7 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
         // Unknown slug — fall back to substring match for backwards compat
         result = result.filter(p =>
           p.category?.toLowerCase().includes(categoryParam.toLowerCase()) ||
-          p.subcategory?.toLowerCase().includes(categoryParam.toLowerCase()) ||
-          p.subcategory_2?.toLowerCase().includes(categoryParam.toLowerCase()) ||
-          p.subcategory_3?.toLowerCase().includes(categoryParam.toLowerCase())
+          subcategoriesOf(p).some((s) => s.toLowerCase().includes(categoryParam.toLowerCase()))
         )
       }
     }
@@ -793,9 +792,7 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
       // belong to two of them (sheet column «Субкатегрія 2») show up under both.
       result = result.filter(
         p =>
-          selectedSubcategories.includes(p.subcategory || '') ||
-          selectedSubcategories.includes(p.subcategory_2 || '') ||
-          selectedSubcategories.includes(p.subcategory_3 || '')
+          subcategoriesOf(p).some((s) => selectedSubcategories.includes(s))
       )
     }
 
@@ -824,7 +821,7 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
           const productTypes = p.skin_type.split(',').map(s => s.trim())
           if (selectedSkinTypes.some(st => productTypes.some(pt => pt.includes(st)))) return true
         }
-        const hay = [p.name, p.tags, ingredientsById[p.id], p.subcategory, p.subcategory_2, p.subcategory_3]
+        const hay = [p.name, p.tags, ingredientsById[p.id], ...subcategoriesOf(p)]
           .filter(Boolean).join(' ').toLowerCase()
         return selectedSkinTypes.some(label => (SKIN_TYPE_KEYWORDS[label] ?? []).some(k => hay.includes(k)))
       })

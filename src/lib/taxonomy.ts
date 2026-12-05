@@ -9,6 +9,7 @@
  */
 import { sql } from '@vercel/postgres'
 import { getDb } from '@/lib/db'
+import { SUBCATEGORY_KEYS } from '@/lib/subcategories'
 
 export type ProductTaxonomy = {
   categories: string[]
@@ -41,7 +42,7 @@ function build(rows: Array<Record<string, unknown>>): ProductTaxonomy {
     }
     if (supplier) suppliers.add(supplier)
 
-    for (const key of ['subcategory', 'subcategory_2', 'subcategory_3'] as const) {
+    for (const key of SUBCATEGORY_KEYS) {
       const sub = clean(row[key])
       if (!sub) continue
       allSubcategories.add(sub)
@@ -64,9 +65,9 @@ function build(rows: Array<Record<string, unknown>>): ProductTaxonomy {
 export async function getProductTaxonomy(): Promise<ProductTaxonomy> {
   if (usePostgres) {
     const result = await sql.query(
-      `SELECT category, subcategory, subcategory_2, subcategory_3, supplier
+      `SELECT category, ${SUBCATEGORY_KEYS.join(', ')}, supplier
        FROM products
-       GROUP BY category, subcategory, subcategory_2, subcategory_3, supplier`
+       GROUP BY category, ${SUBCATEGORY_KEYS.join(', ')}, supplier`
     )
     return build(result.rows as Array<Record<string, unknown>>)
   }

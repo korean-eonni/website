@@ -223,6 +223,10 @@ export default async function AdminEditPage({
                 subcategory: product.subcategory,
                 subcategory_2: product.subcategory_2,
                 subcategory_3: product.subcategory_3,
+                subcategory_4: product.subcategory_4,
+                subcategory_5: product.subcategory_5,
+                subcategory_6: product.subcategory_6,
+                subcategory_7: product.subcategory_7,
               }}
             />
             <Field label="Бренд">

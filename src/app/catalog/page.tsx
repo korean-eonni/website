@@ -78,6 +78,10 @@ type CatalogProduct = {
   subcategory: string | null
   subcategory_2: string | null
   subcategory_3: string | null
+  subcategory_4: string | null
+  subcategory_5: string | null
+  subcategory_6: string | null
+  subcategory_7: string | null
   brand: string | null
   tags: string | null
   volume_options: string | null
@@ -106,6 +110,10 @@ export default async function CatalogPage() {
       subcategory: p.subcategory,
       subcategory_2: p.subcategory_2 ?? null,
       subcategory_3: p.subcategory_3 ?? null,
+      subcategory_4: p.subcategory_4 ?? null,
+      subcategory_5: p.subcategory_5 ?? null,
+      subcategory_6: p.subcategory_6 ?? null,
+      subcategory_7: p.subcategory_7 ?? null,
       brand: p.brand,
       tags: p.tags,
       volume_options: p.volume_options,

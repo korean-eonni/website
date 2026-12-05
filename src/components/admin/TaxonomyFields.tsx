@@ -2,16 +2,14 @@
 
 import { useMemo, useState } from 'react'
 import type { ProductTaxonomy } from '@/lib/taxonomy'
+import { SUBCATEGORY_KEYS, type WithSubcategories } from '@/lib/subcategories'
 
 type Props = {
   taxonomy: ProductTaxonomy
   defaults?: {
     supplier?: string | null
     category?: string | null
-    subcategory?: string | null
-    subcategory_2?: string | null
-    subcategory_3?: string | null
-  }
+  } & WithSubcategories
 }
 
 const labelCls = 'block text-sm mb-2'
@@ -102,12 +100,8 @@ function PickOrAdd({
 export default function TaxonomyFields({ taxonomy, defaults }: Props) {
   const [supplier, setSupplier] = useState(defaults?.supplier ?? '')
   const [category, setCategory] = useState(defaults?.category ?? '')
-  // Three optional subcategory slots — a product can sit in up to three of them.
-  const [subs, setSubs] = useState<string[]>([
-    defaults?.subcategory ?? '',
-    defaults?.subcategory_2 ?? '',
-    defaults?.subcategory_3 ?? '',
-  ])
+  // Слоти субкатегорій — товар може бути одразу в кількох (до 7).
+  const [subs, setSubs] = useState<string[]>(SUBCATEGORY_KEYS.map((k) => defaults?.[k] ?? ''))
 
   const setSub = (i: number, v: string) =>
     setSubs((prev) => prev.map((s, idx) => (idx === i ? v : s)))
@@ -120,11 +114,10 @@ export default function TaxonomyFields({ taxonomy, defaults }: Props) {
     return taxonomy.subcategoriesByCategory[category] ?? []
   }, [category, taxonomy])
 
-  const SUB_FIELDS = [
-    { name: 'subcategory', label: 'Субкатегорія' },
-    { name: 'subcategory_2', label: 'Субкатегорія 2' },
-    { name: 'subcategory_3', label: 'Субкатегорія 3' },
-  ]
+  const SUB_FIELDS = SUBCATEGORY_KEYS.map((name, i) => ({
+    name,
+    label: i === 0 ? 'Субкатегорія' : `Субкатегорія ${i + 1}`,
+  }))
 
   return (
     <>

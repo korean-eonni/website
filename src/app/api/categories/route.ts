@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { listProducts } from '@/lib/productStore'
+import { subcategoriesOf } from '@/lib/subcategories'
 
 export const dynamic = 'force-dynamic'
 
@@ -44,11 +45,9 @@ export async function GET() {
       const bucket = bucketOf(p.category)
       if (!bucket) continue
       bucketHasProducts.add(bucket)
-      // Count both subcategories — a product listed under two of them should make
+      // Count every subcategory — a product listed under several of them should make
       // each one appear in the menu.
-      const subs = [p.subcategory, p.subcategory_2, p.subcategory_3]
-        .map((s) => (s ?? '').trim())
-        .filter(Boolean)
+      const subs = subcategoriesOf(p)
       if (subs.length === 0) continue
       if (!counts.has(bucket)) counts.set(bucket, new Map())
       const m = counts.get(bucket)!
