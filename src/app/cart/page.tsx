@@ -9,7 +9,7 @@ import Footer from '@/components/layout/Footer'
 import Image from 'next/image'
 import Link from 'next/link'
 import { isUnavailable, maxOrderable } from '@/lib/stock'
-import PromoCodeBox, { PromoGiftRow, GlobeGiftRow, GlobeGiftWaiting } from '@/components/cart/PromoGift'
+import PromoCodeBox, { PromoGiftRow, GlobeGiftRow, GlobeGiftWaiting, GlobeGiftInvite } from '@/components/cart/PromoGift'
 
 export default function CartPage() {
   const { items, itemCount, subtotal, loading, updateQuantity, removeItem, clearCart, giftMasks } = useCart()
@@ -257,6 +257,7 @@ export default function CartPage() {
 
                   <PromoGiftRow />
                   <GlobeGiftRow />
+                  <GlobeGiftInvite />
                 </div>
 
                 {/* Clear Cart */}

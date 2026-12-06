@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation'
 import { useCart } from '@/contexts/CartContext'
 import { GLOBE_ENABLED, GLOBE_GIFTS } from '@/lib/globeGift'
 import type { GlobeEngine } from './engine'
+import { OPEN_GLOBE_EVENT } from '@/components/cart/PromoGift'
 
 /** Сторінки, де куля не з'являється (оформлення, оплата, адмінка). */
 const HIDDEN_PREFIXES = ['/admin', '/checkout', '/orders', '/account']
@@ -87,6 +88,14 @@ export default function SnowGlobeGift() {
     }
     window.addEventListener('pageshow', onShow)
     return () => window.removeEventListener('pageshow', onShow)
+  }, [canPlay, openGlobe])
+
+  // Кнопка «Струснути кулю» в кошику — відкриваємо кулю на вимогу.
+  useEffect(() => {
+    if (!canPlay) return
+    const onOpen = () => { openGlobe() }
+    window.addEventListener(OPEN_GLOBE_EVENT, onOpen)
+    return () => window.removeEventListener(OPEN_GLOBE_EVENT, onOpen)
   }, [canPlay, openGlobe])
 
   // Перехід на сторінку оформлення тощо — закриваємо кулю.
