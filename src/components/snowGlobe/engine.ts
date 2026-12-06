@@ -135,22 +135,23 @@ const LOGO_D = (document.querySelector('.lg2 path')||{getAttribute:()=>''}).getA
 function render(pre, centerHtml){
   inside.innerHTML = `<div class="pred">${pre||''}</div><div class="center">${centerHtml||''}</div>`;
 }
-function btnHtml(kind, sub){
-  if(motionReady){ // phone: an animated "shake the phone" cue; the tap button is almost invisible
-    const txt = kind==='first' ? 'Потруси телефон' : 'Потруси ще раз';
-    return `<div class="shake-cue mat"><div class="shake-row"><svg class="ph" viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="13" y="6" width="14" height="26" rx="3.2"/><path d="M18.5 28.5h3"/><path class="mv" d="M7 14c-1.6 2.6-1.6 6.4 0 9M33 14c1.6 2.6 1.6 6.4 0 9"/></svg>`+
-      `<div class="shake-txt">${txt}${sub?` <small>${sub}</small>`:''}</div></div>`+
-      `<button class="ghostbtn" id="sgx-sbtn" data-kind="${kind}" data-sub="${sub||''}">або торкнись кулі</button></div>`;
-  }
-  const label = kind==='first' ? 'Струсни кулю' : 'Струсни ще раз';
-  return `<button class="glassbtn mat" id="sgx-sbtn" data-kind="${kind}" data-sub="${sub||''}">${label}${sub?` <small>${sub}</small>`:''}</button>`; }
-function predHtml(anim){ return `<div class="${anim?'mat':''}" style="display:flex;flex-direction:column;align-items:center"><div class="k">Твоє передбачення на 2027</div><h3>${pred[0]}</h3><p>${pred[1]}</p></div>`; }
+// Велика кнопка + анімований палець, що натискає. Після 1-го струсу — крапки прогресу (3 струси).
+// На телефоні з датчиком струс телефону теж працює (без окремого напису — менше тексту).
+const FINGER = `<svg class="finger" viewBox="0 0 24 24" aria-hidden="true" fill="#fff" stroke="#3b2d86" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13v-8.5a1.5 1.5 0 0 1 3 0v7.5M11 11.5v-2a1.5 1.5 0 1 1 3 0v2.5M14 10.5a1.5 1.5 0 0 1 3 0v1.5M17 11.5a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1 -6 6h-2h.208a6 6 0 0 1 -5.012 -2.7a69.74 69.74 0 0 1 -.196 -.3c-.312 -.479 -1.407 -2.388 -3.286 -5.728a1.5 1.5 0 0 1 .536 -2.022a1.867 1.867 0 0 1 2.28 .28l1.47 1.47"/></svg>`;
+// 2-й і 3-й струс: «Струсни кулю» + анімований телефон, що трясеться, + крапки прогресу.
+const PHONE = `<svg class="ph2" viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="13" y="6" width="14" height="26" rx="3.2"/><path d="M18.5 28.5h3"/><path class="mv" d="M7 14c-1.6 2.6-1.6 6.4 0 9M33 14c1.6 2.6 1.6 6.4 0 9"/></svg>`;
+function btnHtml(kind, n){
+  n = +n || 0;
+  if(kind==='first') return `<div class="cta mat"><button class="bigbtn" id="sgx-sbtn" data-kind="first" data-sub="0">Струсни кулю${FINGER}</button></div>`;
+  const dots = `<span class="dots" aria-label="${n} з 3">${[0,1,2].map(k=>`<i class="${k<n?'on':''}"></i>`).join('')}</span>`;
+  return `<div class="cta mat"><button class="bigbtn again" id="sgx-sbtn" data-kind="again" data-sub="${n}">${PHONE}Струсни кулю${dots}</button></div>`; }
+function predHtml(anim){ return `<div class="plate ${anim?'mat':''}"><div class="k">Твоє передбачення на 2027</div><h3>${pred[0]}</h3><p>${pred[1]}</p></div>`; }
 
 function openGlobe(){
   shakes=0; busy=false; order=[...GIFTS].sort(()=>Math.random()-.5);
   pred=PREDICTIONS[Math.floor(Math.random()*PREDICTIONS.length)];
-  slots.forEach(s=>s.innerHTML=''); slotsEl.classList.remove('choose','picked');
-  render(`<div class="mat" style="display:flex;flex-direction:column;align-items:center"><div class="k">Новорічна куля <svg class="k-logo" viewBox="0 0 139 45.5" aria-label="eonni" role="img"><path fill="currentColor" d="${LOGO_D}"/></svg></div><h3>Що чекає тебе<br>у 2027?</h3><p>Трошки новорічного дива від <span style="text-transform:none">eonni</span>: у кулі на тебе чекають передбачення і подарунок до замовлення<svg viewBox="0 0 24 24" aria-hidden="true" style="display:inline-block;width:.95em;height:.95em;vertical-align:-.14em;margin-left:.3em;overflow:visible" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></p></div>`, btnHtml('first'));
+  slots.forEach(s=>s.innerHTML=''); slotsEl.classList.remove('choose','picked'); $('pickTitle').classList.remove('on');
+  render(`<div class="plate start mat"><h3>Твій подарунок<br>у кулі</h3></div>`, btnHtml('first'));
   ov.classList.add('on'); back.start(); front.start(); setTimeout(()=>{back.size();front.size();},80);
 }
 function closeGlobe(){ if(!ov.classList.contains('on')) return; ov.classList.remove('on'); setTimeout(()=>{ if(!ov.classList.contains('on')){ back.stop(); front.stop(); } },900); opts.onClose && opts.onClose(picked); }
@@ -173,11 +174,11 @@ async function doShake(){
   // mask flies out of the globe and lands above it
   await flyOut(m, slots[i], order[i]);
   if(shakes<3){
-    render(predHtml(false), btnHtml('again', `${shakes}/3`));
+    render(predHtml(false), btnHtml('again', shakes));
     busy=false;
   } else {
-    render(predHtml(false), `<div class="choose-txt mat">Обери свій подарунок<br>над кулею</div>`);
-    slotsEl.classList.add('choose'); busy=false;
+    render(predHtml(false), `<div class="choose-pill mat">Натисни на маску вгорі ↑</div>`);
+    slotsEl.classList.add('choose'); $('pickTitle').classList.add('on'); busy=false;
   }
 }
 
@@ -222,7 +223,9 @@ function addCap(slot,g){const c=document.createElement('div');c.className='cap';
 
 /* choose → fly to cart */
 slotsEl.addEventListener('click',e=>{
-  const g=e.target.closest('.gift'); if(!g||!slotsEl.classList.contains('choose')||slotsEl.classList.contains('picked')) return;
+  const sl=e.target.closest('.slot'), g=sl&&sl.querySelector('.gift'); // маска або кнопка «Обрати» під нею
+  if(!g||!slotsEl.classList.contains('choose')||slotsEl.classList.contains('picked')) return;
+  $('pickTitle').classList.remove('on');
   const gift=order[slots.indexOf(g.parentElement)];
   slotsEl.classList.add('picked'); picked=true;
   try{ opts.onPick(gift.productId); }catch(e){}
