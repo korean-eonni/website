@@ -156,7 +156,7 @@ function openGlobe(){
   render(`<div class="plate start mat"><h3>Твій подарунок<br>у кулі</h3></div>`, btnHtml('first'));
   ov.classList.add('on'); back.start(); front.start(); setTimeout(()=>{back.size();front.size();},80);
 }
-function closeGlobe(){ if(!ov.classList.contains('on')) return; ov.classList.remove('on'); setTimeout(()=>{ if(!ov.classList.contains('on')){ back.stop(); front.stop(); } },900); opts.onClose && opts.onClose(picked); }
+function closeGlobe(){ if(!ov.classList.contains('on')) return; ov.classList.remove('on'); setTimeout(()=>SFX.sleep(),2500); setTimeout(()=>{ if(!ov.classList.contains('on')){ back.stop(); front.stop(); } },900); opts.onClose && opts.onClose(picked); }
 let picked=false;
 
 async function doShake(){
@@ -297,7 +297,17 @@ function tick(){
 /* ---------- sound (Web Audio, no files): modern & soft — airy textures, warm pad, gentle pop. No bells. ---------- */
 const SFX=(()=>{
   let ac=null, out=null, space=null, muted=false, noiseBuf=null;
+  // iPhone у беззвучному режимі глушить Web Audio, але не звичайне аудіо. Щоб звуки кулі
+  // було чути, як і звук виграшу: просимо «режим відтворення» (iOS 17+) і тримаємо
+  // увімкненим тихий аудіофайл — тоді iPhone пропускає й звуки кулі.
+  let keep=null;
+  function keepAlive(){
+    try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){}
+    try{ if(!keep){ keep=new Audio('/snow-globe/silence.mp3'); keep.loop=true; keep.volume=0.01; keep.setAttribute('playsinline',''); }
+      if(keep.paused) keep.play().catch(()=>{}); }catch(e){}
+  }
   function init(){
+    keepAlive();
     if(ac) { if(ac.state==='suspended') ac.resume(); return true; }
     const C=window.AudioContext||window.webkitAudioContext; if(!C) return false;
     ac=new C();
@@ -350,6 +360,7 @@ const SFX=(()=>{
   }
   return {
     unlock:init,
+    sleep(){ try{ keep && keep.pause(); }catch(e){} },
     toggle(){muted=!muted; return muted;},
     shake(){ if(!init()||muted) return; const t=ac.currentTime;
       pop(t,180,.12);                                                   // soft low touch of the glass
@@ -405,7 +416,7 @@ $('snd').addEventListener('click',()=>{const m=SFX.toggle();$('snd').classList.t
 ov.addEventListener('click',e=>{ if(e.target===ov) closeGlobe(); });
 // Браузер вмикає звук лише після дотику/кліку. Тому «будимо» звук при будь-якому дотику до сайту,
 // інакше, якщо кулю струснули телефоном (без дотику), звуків кулі не чути.
-const wakeSound=()=>{ try{ SFX.unlock(); }catch(e){} };
+const wakeSound=()=>{ if(!ov.classList.contains('on')) return; try{ SFX.unlock(); }catch(e){} };
 ['touchend','pointerdown','click','keydown'].forEach(t=>{ addEventListener(t,wakeSound,{capture:true,passive:true}); cleanups.push(()=>removeEventListener(t,wakeSound,{capture:true})); });
 const onKey=e=>{ if(e.key==='Escape') closeGlobe(); }; addEventListener('keydown',onKey); cleanups.push(()=>removeEventListener('keydown',onKey));
 return { open: openGlobe, close: closeGlobe, destroy(){ back.stop(); front.stop(); cleanups.forEach(fn=>fn()); root.innerHTML=''; } };
