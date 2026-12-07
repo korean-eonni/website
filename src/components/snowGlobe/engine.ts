@@ -158,28 +158,24 @@ function closeGlobe(){ if(!ov.classList.contains('on')) return; ov.classList.rem
 let picked=false;
 
 async function doShake(){
-  if(busy||shakes>=3||slotsEl.classList.contains('choose')) return; busy=true;
-  const i=shakes; shakes++;
-  const keepPred = i>0 ? predHtml(false) : '';
-  render(keepPred,'');                                   // button disappears, prediction stays
+  // Один струс: у кулі з'являються одразу три маски, разом вилітають нагору — і людина обирає одну.
+  if(busy||shakes>=1||slotsEl.classList.contains('choose')) return; busy=true;
+  shakes=1;
+  render('','');                                         // кнопка зникає
   const gw=$('gw'); gw.classList.remove('shake'); void gw.offsetWidth; gw.classList.add('shake');
   back.stir(); front.stir(); SFX.shake();
   const bz=$('bliz'); bz.classList.remove('on'); void bz.offsetWidth; bz.classList.add('on');
   if(navigator.vibrate) try{navigator.vibrate([40,40,60])}catch(e){}
   await wait(1050);
-  // prediction + mask materialise INSIDE the globe
-  render(i===0 ? predHtml(true) : keepPred, `<div class="inmask mat ${order[i].cls}" id="sgx-inmask"></div>`);
-  const m=$('inmask'), mr=m.getBoundingClientRect(); sparkle(mr.left+mr.width/2, mr.top+mr.height/2, 28, .7); SFX.appear(i);
-  await wait(1350);
-  // mask flies out of the globe and lands above it
-  await flyOut(m, slots[i], order[i]);
-  if(shakes<3){
-    render(predHtml(false), btnHtml('again', shakes));
-    busy=false;
-  } else {
-    render(predHtml(false), `<div class="choose-pill mat">Натисни на маску вгорі ↑</div>`);
-    slotsEl.classList.add('choose'); $('pickTitle').classList.add('on'); busy=false;
-  }
+  // передбачення + три маски проявляються В КУЛІ
+  const three=order.slice(0,3);
+  render(predHtml(true), `<div class="inmasks">${three.map((g,k)=>`<div class="inmask mat ${g.cls}" id="sgx-inmask${k}" style="animation-delay:${k*.12}s"></div>`).join('')}</div>`);
+  three.forEach((g,k)=>{ const m=$('inmask'+k); if(!m) return; setTimeout(()=>{ const r=m.getBoundingClientRect(); sparkle(r.left+r.width/2, r.top+r.height/2, 22, .7); SFX.appear(k); }, k*120+250); });
+  await wait(1500);
+  // усі три вилітають з кулі нагору, з невеликим зсувом у часі
+  await Promise.all(three.map((g,k)=>wait(k*140).then(()=>{ const m=$('inmask'+k); return m ? flyOut(m, slots[k], g) : null; })));
+  render(predHtml(false), `<div class="choose-pill mat">Обери одну маску вгорі ↑</div>`);
+  slotsEl.classList.add('choose'); $('pickTitle').classList.add('on'); busy=false;
 }
 
 // sample a quadratic curve into keyframes; the browser then animates it on the GPU (no stutter)
@@ -396,19 +392,14 @@ function refreshBtn(){ const b=$('sbtn'); if(!b) return; const c=b.closest('.cen
   c.innerHTML=btnHtml(b.dataset.kind||'first', b.dataset.sub||''); }
 const needsPerm = typeof DeviceMotionEvent!=='undefined' && typeof DeviceMotionEvent.requestPermission==='function';
 if(typeof DeviceMotionEvent!=='undefined' && !needsPerm) attachMotion();       // Android: works right away
-function askMotion(){ // iPhone: дозвіл дають лише після справжнього дотику (не прокрутки) — пробуємо при кожному дотику, доки не дозволять
-  if(!needsPerm || askedMotion || motionOn) return; askedMotion=true;
-  try{ DeviceMotionEvent.requestPermission().then(st=>{ if(st==='granted') attachMotion(); else if(st!=='denied') askedMotion=false; })
-    .catch(()=>{ askedMotion=false; }); }catch(e){ askedMotion=false; }
+function askMotion(){ // iPhone: датчик руху дозволяють лише після дотику — питаємо один раз
+  if(!needsPerm || askedMotion) return; askedMotion=true;
+  try{ DeviceMotionEvent.requestPermission().then(st=>{ if(st==='granted') attachMotion(); }).catch(()=>{}); }catch(e){}
 }
 $('globe').addEventListener('click',()=>{ askMotion(); doShake(); });         // the button sits inside the globe, so a click anywhere shakes
 $('close').addEventListener('click',closeGlobe);
 $('snd').addEventListener('click',()=>{const m=SFX.toggle();$('snd').classList.toggle('off',m);$('snd').setAttribute('aria-label',m?'Увімкнути звук':'Вимкнути звук');});
 ov.addEventListener('click',e=>{ if(e.target===ov) closeGlobe(); });
-// iPhone дозволяє датчик руху лише після дотику — питаємо при першому ж дотику будь-де на сайті,
-// щоб далі кулю можна було просто трусити телефоном.
-const onFirstTouch=()=>askMotion();
-['touchend','click'].forEach(t=>{ addEventListener(t,onFirstTouch,{capture:true}); cleanups.push(()=>removeEventListener(t,onFirstTouch,{capture:true})); });
 const onKey=e=>{ if(e.key==='Escape') closeGlobe(); }; addEventListener('keydown',onKey); cleanups.push(()=>removeEventListener('keydown',onKey));
 return { open: openGlobe, close: closeGlobe, destroy(){ back.stop(); front.stop(); cleanups.forEach(fn=>fn()); root.innerHTML=''; } };
 

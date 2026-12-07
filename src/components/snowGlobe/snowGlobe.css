@@ -261,3 +261,7 @@
 .sgx .globe-wrap.shake .globe,.sgx .globe-wrap.shake::before{animation-duration:.8s}
 .sgx .globe-wrap.shake .base{animation-duration:.8s}
 .sgx .blizzard.on{animation-duration:1.6s}
+
+/* один струс — три маски в кулі поруч */
+.sgx .inmasks{display:flex;justify-content:center;align-items:flex-start;gap:4%;width:100%}
+.sgx .inmasks .inmask{width:26%;height:calc(var(--G)*.26*.7*4/3)}
