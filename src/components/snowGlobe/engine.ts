@@ -166,11 +166,11 @@ async function doShake(){
   back.stir(); front.stir(); SFX.shake();
   const bz=$('bliz'); bz.classList.remove('on'); void bz.offsetWidth; bz.classList.add('on');
   if(navigator.vibrate) try{navigator.vibrate([40,40,60])}catch(e){}
-  await wait(1650);
+  await wait(1050);
   // prediction + mask materialise INSIDE the globe
   render(i===0 ? predHtml(true) : keepPred, `<div class="inmask mat ${order[i].cls}" id="sgx-inmask"></div>`);
   const m=$('inmask'), mr=m.getBoundingClientRect(); sparkle(mr.left+mr.width/2, mr.top+mr.height/2, 28, .7); SFX.appear(i);
-  await wait(1700);
+  await wait(1350);
   // mask flies out of the globe and lands above it
   await flyOut(m, slots[i], order[i]);
   if(shakes<3){
