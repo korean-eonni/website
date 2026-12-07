@@ -177,7 +177,7 @@
 .sgx .plate h3{color:#3b2d86;text-shadow:none !important;font-size:calc(var(--G)*.075);margin:.15em 0 .12em}
 .sgx .plate p{color:#3b2d86;text-shadow:none !important;font-size:calc(var(--G)*.037);font-weight:600;line-height:1.3}
 .sgx .plate.start{margin-top:calc(var(--G)*.06)}
-.sgx .plate.start h3{font-size:calc(var(--G)*.1);margin:0}
+.sgx .plate.start h3{font-size:calc(var(--G)*.062);line-height:1.25;margin:0}
 
 .sgx .cta{display:flex;flex-direction:column;align-items:center;margin-top:calc(var(--G)*.045)}
 .sgx .bigbtn{pointer-events:auto;position:relative;display:inline-flex;align-items:center;gap:.6em;background:#5b45c2;color:#fff;border:0;border-radius:999px;
