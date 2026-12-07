@@ -153,7 +153,7 @@ function openGlobe(){
   shakes=0; busy=false; order=[...GIFTS].sort(()=>Math.random()-.5);
   pred=PREDICTIONS[Math.floor(Math.random()*PREDICTIONS.length)];
   slots.forEach(s=>s.innerHTML=''); slotsEl.classList.remove('choose','picked'); $('pickTitle').classList.remove('on');
-  render(`<div class="plate start mat"><h3>Струсни кулю, щоб отримати подарунок до новорічних свят від <span style="font-family:Gilroy,system-ui,sans-serif;font-weight:600;font-size:.8em;text-transform:none">eonni</span>&nbsp;♡</h3></div>`, btnHtml('first'));
+  render(`<div class="plate start mat"><h3>Струсни кулю, щоб отримати подарунок до новорічних свят від <img src="/logo.svg" alt="eonni" style="height:1.15em;width:auto;vertical-align:-.12em;display:inline-block">&nbsp;♡</h3></div>`, btnHtml('first'));
   ov.classList.add('on'); back.start(); front.start(); setTimeout(()=>{back.size();front.size();},80);
 }
 function closeGlobe(){ if(!ov.classList.contains('on')) return; ov.classList.remove('on'); setTimeout(()=>SFX.sleep(),2500); setTimeout(()=>{ if(!ov.classList.contains('on')){ back.stop(); front.stop(); } },900); opts.onClose && opts.onClose(picked); }
