@@ -892,8 +892,9 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
         // Default: new arrivals first, then discounted products, then group by
         // packaging colour (rainbow), vivid to pale within a family.
         sorted.sort((a, b) => {
-          const na = a.is_new === 1 ? 0 : 1
-          const nb = b.is_new === 1 ? 0 : 1
+          // Набори вгорі лише в «Новинках»; деінде — перемішані з усіма товарами.
+          const na = a.is_new === 1 && (newParam || !isBundle(a)) ? 0 : 1
+          const nb = b.is_new === 1 && (newParam || !isBundle(b)) ? 0 : 1
           if (na !== nb) return na - nb
           const da = (a.discount_amount ?? 0) > 0 ? 0 : 1
           const db = (b.discount_amount ?? 0) > 0 ? 0 : 1
@@ -918,7 +919,8 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
     //   • "скоро в наявності" (out of stock) always LAST — even if it's a bundle,
     //     since an unavailable item shouldn't sit at the top.
     // Array.sort is stable, so order within each group follows the chosen sort.
-    const rank = (p: Product) => (isComingSoon(p) ? 2 : isBundle(p) ? 0 : 1)
+    // Набори першими — лише в «Новинках» (?new=…); в інших списках вони перемішані.
+    const rank = (p: Product) => (isComingSoon(p) ? 2 : newParam && isBundle(p) ? 0 : 1)
     sorted.sort((a, b) => rank(a) - rank(b))
 
     // «Чорна п'ятниця»: товари акції (у наявності) — на самому початку списку,

@@ -29,15 +29,15 @@ export const GLOBE_GIFTS: GlobeGift[] = [
     image: '/snow-globe/mask1.png',
   },
   {
-    productId: 'medicube-pdrn-pink-vita-coating-mask-тка-91',
-    name: 'Medicube PDRN Pink Vita Coating Mask',
-    short: 'Маска для зволоження',
+    productId: 'medicube-collagen-lifting-mask-тканинна--26',
+    name: 'Medicube Collagen Lifting Mask',
+    short: 'Маска для пружності',
     image: '/snow-globe/mask2.png',
   },
   {
-    productId: 'medicube-deep-vita-c-glutathione-brighte-85',
-    name: 'Medicube Deep Vita C Glutathione Mask',
-    short: 'Маска для сяйва',
+    productId: 'medicube-zero-pore-cooling-mask-зеро-пор-19',
+    name: 'Medicube Zero Pore Cooling Mask',
+    short: 'Маска для звуження пор',
     image: '/snow-globe/mask3.png',
   },
 ]
