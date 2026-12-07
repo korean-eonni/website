@@ -391,7 +391,7 @@ const SFX=(()=>{
 
 /* ---------- wiring ---------- */
 /* ---------- shake the PHONE to shake the globe (tap still works as a backup) ---------- */
-let motionReady=false, motionOn=false, askedMotion=false, lastShake=0, lastG=null;
+let motionReady=false, motionOn=false, lastShake=0, lastG=null;
 function onMotion(e){
   const a=e.acceleration, g=e.accelerationIncludingGravity;
   let hit=false;
@@ -406,11 +406,8 @@ function refreshBtn(){ const b=$('sbtn'); if(!b) return; const c=b.closest('.cen
   c.innerHTML=btnHtml(b.dataset.kind||'first', b.dataset.sub||''); }
 const needsPerm = typeof DeviceMotionEvent!=='undefined' && typeof DeviceMotionEvent.requestPermission==='function';
 if(typeof DeviceMotionEvent!=='undefined' && !needsPerm) attachMotion();       // Android: works right away
-function askMotion(){ // iPhone: датчик руху дозволяють лише після дотику — питаємо один раз
-  if(!needsPerm || askedMotion) return; askedMotion=true;
-  try{ DeviceMotionEvent.requestPermission().then(st=>{ if(st==='granted') attachMotion(); }).catch(()=>{}); }catch(e){}
-}
-$('globe').addEventListener('click',()=>{ askMotion(); doShake(); });         // the button sits inside the globe, so a click anywhere shakes
+// iPhone: доступ до руху більше не просимо — кулю трусять один раз, дотиком
+$('globe').addEventListener('click',()=>{ doShake(); });         // the button sits inside the globe, so a click anywhere shakes
 $('close').addEventListener('click',closeGlobe);
 $('snd').addEventListener('click',()=>{const m=SFX.toggle();$('snd').classList.toggle('off',m);$('snd').setAttribute('aria-label',m?'Увімкнути звук':'Вимкнути звук');});
 ov.addEventListener('click',e=>{ if(e.target===ov) closeGlobe(); });
