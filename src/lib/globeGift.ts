@@ -40,6 +40,12 @@ export const GLOBE_GIFTS: GlobeGift[] = [
     short: 'Маска для звуження пор',
     image: '/snow-globe/mask3.png',
   },
+  {
+    productId: 'medicube-pdrn-pink-vita-coating-mask-тка-91',
+    name: 'Medicube PDRN Pink Vita Coating Mask',
+    short: 'Маска для зволоження',
+    image: '/snow-globe/mask4.png',
+  },
 ]
 
 export function globeGiftById(id: unknown): GlobeGift | null {
