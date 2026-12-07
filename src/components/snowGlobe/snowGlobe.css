@@ -265,3 +265,13 @@
 /* один струс — три маски в кулі поруч */
 .sgx .inmasks{display:flex;justify-content:center;align-items:flex-start;gap:4%;width:100%}
 .sgx .inmasks .inmask{width:26%;height:calc(var(--G)*.26*.7*4/3)}
+
+/* вікно «Твій подарунок збережено» */
+.sgx-saved{animation:sgx-saved-in .3s ease both}
+.sgx-saved-card{animation:sgx-saved-card .5s cubic-bezier(.2,.9,.25,1.15) both}
+.sgx-saved-mask{animation:sgx-saved-mask .8s .15s cubic-bezier(.2,.9,.25,1.2) both}
+.sgx-saved-star{font-size:22px;animation:sgx-saved-tw 2s ease-in-out infinite}
+@keyframes sgx-saved-in{from{opacity:0}}
+@keyframes sgx-saved-card{from{opacity:0;transform:translateY(24px) scale(.94)}}
+@keyframes sgx-saved-mask{from{opacity:0;transform:scale(.6) rotate(-6deg)}}
+@keyframes sgx-saved-tw{50%{opacity:.35;transform:scale(.7)}}

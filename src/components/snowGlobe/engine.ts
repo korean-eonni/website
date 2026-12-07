@@ -16,6 +16,8 @@ export function createSnowGlobe(
     onClose?: (picked: boolean) => void
     getCart: () => HTMLElement | null
     cartEmpty?: () => boolean
+    /** Маска долетіла до кошика — сайт показує своє вікно «Подарунок збережено». */
+    onLanded?: (productId: string) => void
   },
 ): GlobeEngine {
   const cleanups = []
@@ -242,6 +244,7 @@ slotsEl.addEventListener('click',e=>{
 function land(f,gift){
   f.remove(); SFX.land(); const c=opts.getCart(); if(c){ const r=c.getBoundingClientRect(); sparkle(r.left+r.width/2,r.top+r.height/2,36,1);
   c.classList.remove('sgx-cart-bump'); void c.offsetWidth; c.classList.add('sgx-cart-bump'); setTimeout(()=>c.classList.remove('sgx-cart-bump'),700); }
+  if(opts.onLanded){ try{ opts.onLanded(gift.productId); }catch(e){} return; }
   $('toastIm').className='im '+gift.cls;
   $('toastTxt').innerHTML=`<b>${gift.short}</b> · ${gift.name}<br>`+(opts.cartEmpty&&opts.cartEmpty()?'Подарунок чекає в кошику: додай будь-який товар':'Подарунок у кошику · 0 ₴');
   $('toast').classList.add('on'); setTimeout(()=>$('toast').classList.remove('on'),3800);
