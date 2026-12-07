@@ -385,8 +385,8 @@ let motionReady=false, motionOn=false, askedMotion=false, lastShake=0, lastG=nul
 function onMotion(e){
   const a=e.acceleration, g=e.accelerationIncludingGravity;
   let hit=false;
-  if(a && a.x!=null){ hit = Math.hypot(a.x||0,a.y||0,a.z||0) > 13; }
-  else if(g && g.x!=null){ if(lastG){ hit = Math.abs(g.x-lastG.x)+Math.abs(g.y-lastG.y)+Math.abs(g.z-lastG.z) > 22; } lastG={x:g.x,y:g.y,z:g.z}; }
+  if(a && a.x!=null){ hit = Math.hypot(a.x||0,a.y||0,a.z||0) > 10; }
+  else if(g && g.x!=null){ if(lastG){ hit = Math.abs(g.x-lastG.x)+Math.abs(g.y-lastG.y)+Math.abs(g.z-lastG.z) > 16; } lastG={x:g.x,y:g.y,z:g.z}; }
   if((a&&a.x!=null)||(g&&g.x!=null)){ if(!motionReady && matchMedia('(pointer:coarse)').matches){ motionReady=true; refreshBtn(); } }
   const now=performance.now();
   if(hit && now-lastShake>1400 && ov.classList.contains('on')){ lastShake=now; SFX.unlock(); doShake(); }
@@ -404,6 +404,10 @@ $('globe').addEventListener('click',()=>{ askMotion(); doShake(); });         //
 $('close').addEventListener('click',closeGlobe);
 $('snd').addEventListener('click',()=>{const m=SFX.toggle();$('snd').classList.toggle('off',m);$('snd').setAttribute('aria-label',m?'Увімкнути звук':'Вимкнути звук');});
 ov.addEventListener('click',e=>{ if(e.target===ov) closeGlobe(); });
+// iPhone дозволяє датчик руху лише після дотику — питаємо при першому ж дотику будь-де на сайті,
+// щоб далі кулю можна було просто трусити телефоном.
+const onFirstTouch=()=>askMotion();
+['touchend','click'].forEach(t=>{ addEventListener(t,onFirstTouch,{once:true,capture:true}); cleanups.push(()=>removeEventListener(t,onFirstTouch,{capture:true})); });
 const onKey=e=>{ if(e.key==='Escape') closeGlobe(); }; addEventListener('keydown',onKey); cleanups.push(()=>removeEventListener('keydown',onKey));
 return { open: openGlobe, close: closeGlobe, destroy(){ back.stop(); front.stop(); cleanups.forEach(fn=>fn()); root.innerHTML=''; } };
 
