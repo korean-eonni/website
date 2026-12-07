@@ -30,7 +30,7 @@ function findCart(): HTMLElement | null {
 
 export default function SnowGlobeGift() {
   const pathname = usePathname() || '/'
-  const { globeGift, chooseGlobeGift, clearGlobeGift, items } = useCart()
+  const { globeGift, chooseGlobeGift, items } = useCart()
   const [savedId, setSavedId] = useState<string | null>(null)
   const cartEmptyRef = useRef(true)
   cartEmptyRef.current = items.length === 0
@@ -120,11 +120,6 @@ export default function SnowGlobeGift() {
   if (!GLOBE_ENABLED) return null
 
   const saved = savedId ? GLOBE_GIFTS.find((g) => g.productId === savedId) ?? null : null
-  const changeMask = () => {
-    setSavedId(null)
-    clearGlobeGift()
-    openGlobe()
-  }
 
   return (
     <>
@@ -134,7 +129,6 @@ export default function SnowGlobeGift() {
           gift={saved}
           cartEmpty={items.length === 0}
           onClose={() => setSavedId(null)}
-          onChange={changeMask}
         />
       )}
       {canPlay && !open && (
@@ -161,12 +155,10 @@ function GiftSavedModal({
   gift,
   cartEmpty,
   onClose,
-  onChange,
 }: {
   gift: { name: string; short: string; image: string }
   cartEmpty: boolean
   onClose: () => void
-  onChange: () => void
 }) {
   // Звук виграшу (Mixkit «Ethereal fairy win», вкорочений до 1,3 с).
   useEffect(() => {
@@ -221,9 +213,6 @@ function GiftSavedModal({
         >
           {cartEmpty ? 'Обрати товари' : 'Продовжити покупки'}
         </Link>
-        <button type="button" onClick={onChange} className="mt-4 font-gilroy text-[16px] font-medium text-[#5B45C2] underline underline-offset-4 hover:text-[#3E2F8F]">
-          Змінити маску
-        </button>
       </div>
     </div>
   )
