@@ -164,7 +164,7 @@ function GiftSavedModal({
   useEffect(() => {
     try {
       const a = new Audio('/snow-globe/gift-saved.mp3')
-      a.volume = 0.8
+      a.volume = 0.6
       a.play().catch(() => {})
     } catch { /* ignore */ }
   }, [])

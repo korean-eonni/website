@@ -302,8 +302,8 @@ const SFX=(()=>{
     const C=window.AudioContext||window.webkitAudioContext; if(!C) return false;
     ac=new C();
     const comp=ac.createDynamicsCompressor(); comp.threshold.value=-20; comp.ratio.value=3;
-    const warm=ac.createBiquadFilter(); warm.type='lowpass'; warm.frequency.value=6000; warm.Q.value=.2;
-    out=ac.createGain(); out.gain.value=.7; out.connect(warm); warm.connect(comp); comp.connect(ac.destination);
+    const warm=ac.createBiquadFilter(); warm.type='lowpass'; warm.frequency.value=4200; warm.Q.value=.2;
+    out=ac.createGain(); out.gain.value=.6; out.connect(warm); warm.connect(comp); comp.connect(ac.destination);
     // soft "space": short diffuse reverb from a generated impulse
     space=ac.createConvolver(); const len=ac.sampleRate*2.2, ir=ac.createBuffer(2,len,ac.sampleRate);
     for(let c=0;c<2;c++){const d=ir.getChannelData(c); for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.2);}
@@ -403,6 +403,10 @@ $('globe').addEventListener('click',()=>{ askMotion(); doShake(); });         //
 $('close').addEventListener('click',closeGlobe);
 $('snd').addEventListener('click',()=>{const m=SFX.toggle();$('snd').classList.toggle('off',m);$('snd').setAttribute('aria-label',m?'Увімкнути звук':'Вимкнути звук');});
 ov.addEventListener('click',e=>{ if(e.target===ov) closeGlobe(); });
+// Браузер вмикає звук лише після дотику/кліку. Тому «будимо» звук при будь-якому дотику до сайту,
+// інакше, якщо кулю струснули телефоном (без дотику), звуків кулі не чути.
+const wakeSound=()=>{ try{ SFX.unlock(); }catch(e){} };
+['touchend','pointerdown','click','keydown'].forEach(t=>{ addEventListener(t,wakeSound,{capture:true,passive:true}); cleanups.push(()=>removeEventListener(t,wakeSound,{capture:true})); });
 const onKey=e=>{ if(e.key==='Escape') closeGlobe(); }; addEventListener('keydown',onKey); cleanups.push(()=>removeEventListener('keydown',onKey));
 return { open: openGlobe, close: closeGlobe, destroy(){ back.stop(); front.stop(); cleanups.forEach(fn=>fn()); root.innerHTML=''; } };
 
