@@ -168,6 +168,15 @@ function GiftSavedModal({
   onClose: () => void
   onChange: () => void
 }) {
+  // Звук виграшу (Mixkit «Ethereal fairy win», вкорочений до 1,3 с).
+  useEffect(() => {
+    try {
+      const a = new Audio('/snow-globe/gift-saved.mp3')
+      a.volume = 0.8
+      a.play().catch(() => {})
+    } catch { /* ignore */ }
+  }, [])
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', onKey)
