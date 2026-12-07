@@ -396,9 +396,10 @@ function refreshBtn(){ const b=$('sbtn'); if(!b) return; const c=b.closest('.cen
   c.innerHTML=btnHtml(b.dataset.kind||'first', b.dataset.sub||''); }
 const needsPerm = typeof DeviceMotionEvent!=='undefined' && typeof DeviceMotionEvent.requestPermission==='function';
 if(typeof DeviceMotionEvent!=='undefined' && !needsPerm) attachMotion();       // Android: works right away
-function askMotion(){ // iPhone: allowed only after a tap — ask once, on the first tap
-  if(!needsPerm || askedMotion) return; askedMotion=true;
-  try{ DeviceMotionEvent.requestPermission().then(st=>{ if(st==='granted') attachMotion(); }).catch(()=>{}); }catch(e){}
+function askMotion(){ // iPhone: дозвіл дають лише після справжнього дотику (не прокрутки) — пробуємо при кожному дотику, доки не дозволять
+  if(!needsPerm || askedMotion || motionOn) return; askedMotion=true;
+  try{ DeviceMotionEvent.requestPermission().then(st=>{ if(st==='granted') attachMotion(); else if(st!=='denied') askedMotion=false; })
+    .catch(()=>{ askedMotion=false; }); }catch(e){ askedMotion=false; }
 }
 $('globe').addEventListener('click',()=>{ askMotion(); doShake(); });         // the button sits inside the globe, so a click anywhere shakes
 $('close').addEventListener('click',closeGlobe);
@@ -407,7 +408,7 @@ ov.addEventListener('click',e=>{ if(e.target===ov) closeGlobe(); });
 // iPhone дозволяє датчик руху лише після дотику — питаємо при першому ж дотику будь-де на сайті,
 // щоб далі кулю можна було просто трусити телефоном.
 const onFirstTouch=()=>askMotion();
-['touchend','click'].forEach(t=>{ addEventListener(t,onFirstTouch,{once:true,capture:true}); cleanups.push(()=>removeEventListener(t,onFirstTouch,{capture:true})); });
+['touchend','click'].forEach(t=>{ addEventListener(t,onFirstTouch,{capture:true}); cleanups.push(()=>removeEventListener(t,onFirstTouch,{capture:true})); });
 const onKey=e=>{ if(e.key==='Escape') closeGlobe(); }; addEventListener('keydown',onKey); cleanups.push(()=>removeEventListener('keydown',onKey));
 return { open: openGlobe, close: closeGlobe, destroy(){ back.stop(); front.stop(); cleanups.forEach(fn=>fn()); root.innerHTML=''; } };
 
