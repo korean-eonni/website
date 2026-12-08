@@ -151,11 +151,13 @@ function btnHtml(kind, n){
 function predHtml(anim){ return `<div class="plate ${anim?'mat':''}"><div class="k">Твоє передбачення на 2027</div><h3>${pred[0]}</h3><p>${pred[1]}</p></div>`; }
 
 function openGlobe(){
+  // маски декодуємо заздалегідь, щоб не підвисало, коли вони з'являються
+  [1,2,3,4].forEach(n=>{ try{ const im=new Image(); im.src='/snow-globe/mask'+n+'.png'; im.decode&&im.decode().catch(()=>{}); }catch(e){} });
   shakes=0; busy=false; order=[...GIFTS].sort(()=>Math.random()-.5);
   pred=PREDICTIONS[Math.floor(Math.random()*PREDICTIONS.length)];
   slots.forEach(s=>s.innerHTML=''); slotsEl.classList.remove('choose','picked'); $('pickTitle').classList.remove('on');
   render(`<div class="plate start mat"><h3>Струсни кулю, щоб отримати подарунок до новорічних свят від <span role="img" aria-label="eonni" style="display:inline-block;width:3.45em;height:1.15em;vertical-align:-.12em;background:currentColor;-webkit-mask:url(/logo.svg) no-repeat top left/100% auto;mask:url(/logo.svg) no-repeat top left/100% auto"></span>&nbsp;♡</h3></div>`, btnHtml('first'));
-  ov.classList.add('on'); back.start(); front.start(); setTimeout(()=>{back.size();front.size();},80);
+  ov.classList.add('on'); back.start(); front.start(); setTimeout(()=>{ const w=()=>{ try{SFX.warm()}catch(e){} }; (window.requestIdleCallback||setTimeout)(w,{timeout:1500}); },900); setTimeout(()=>{back.size();front.size();},80);
 }
 function closeGlobe(){ if(!ov.classList.contains('on')) return; ov.classList.remove('on'); setTimeout(()=>SFX.sleep(),2500); setTimeout(()=>{ if(!ov.classList.contains('on')){ back.stop(); front.stop(); } },900); opts.onClose && opts.onClose(picked); }
 let picked=false;
@@ -308,20 +310,27 @@ const SFX=(()=>{
     try{ if(!keep){ keep=new Audio('/snow-globe/silence.mp3'); keep.loop=true; keep.volume=0.01; keep.setAttribute('playsinline',''); }
       if(keep.paused) keep.play().catch(()=>{}); }catch(e){}
   }
-  function init(){
-    keepAlive();
-    if(ac) { if(ac.state==='suspended') ac.resume(); return true; }
+  // Готуємо звук заздалегідь, поки куля просто стоїть (без звуку, контекст «заснулий»).
+  // Раніше все це рахувалося в момент натискання «Струсни кулю» — і куля підвисала на пів секунди.
+  function build(){
+    if(ac) return true;
     const C=window.AudioContext||window.webkitAudioContext; if(!C) return false;
-    ac=new C();
+    try{ ac=new C(); }catch(e){ return false; }
     const comp=ac.createDynamicsCompressor(); comp.threshold.value=-20; comp.ratio.value=3;
     const warm=ac.createBiquadFilter(); warm.type='lowpass'; warm.frequency.value=4200; warm.Q.value=.2;
     out=ac.createGain(); out.gain.value=.6; out.connect(warm); warm.connect(comp); comp.connect(ac.destination);
     // soft "space": short diffuse reverb from a generated impulse
     space=ac.createConvolver(); const len=ac.sampleRate*2.2, ir=ac.createBuffer(2,len,ac.sampleRate);
-    for(let c=0;c<2;c++){const d=ir.getChannelData(c); for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.2);}
+    for(let c=0;c<2;c++){const d=ir.getChannelData(c); for(let i=0;i<len;i++){const e=1-i/len; d[i]=(Math.random()*2-1)*e*e*e;}}
     space.buffer=ir; const sg=ac.createGain(); sg.gain.value=.35; space.connect(sg); sg.connect(out);
     noiseBuf=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate); const ch=noiseBuf.getChannelData(0);
     let l=0; for(let i=0;i<ch.length;i++){ const w=Math.random()*2-1; l=l*.7+w*.3; ch[i]=l; } // soft pink-ish noise
+    return true;
+  }
+  function init(){
+    keepAlive();
+    if(!build()) return false;
+    if(ac.state==='suspended') ac.resume();
     return true;
   }
   const ok=()=>ac && !muted;
@@ -364,6 +373,7 @@ const SFX=(()=>{
     unlock:init,
     sleep(){ try{ keep && keep.pause(); }catch(e){} },
     toggle(){muted=!muted; return muted;},
+    warm(){ build(); },
     shake(){ if(!init()||muted) return; const t=ac.currentTime;
       pop(t,180,.12);                                                   // soft low touch of the glass
       air(t,1.9,{f0:500,f1:2400,q:.6,vol:.2,peak:.3});                  // snow swirling
