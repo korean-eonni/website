@@ -314,6 +314,10 @@ function UserDashboard({ user, onLogout }: { user: User; onLogout: () => void })
   const initialTab = searchParams.get('tab') as 'orders' | 'wishlist' | 'settings' | null
   
   const [activeTab, setActiveTab] = useState<'orders' | 'wishlist' | 'settings'>(initialTab || 'orders')
+  // Посилання з меню (?tab=…) перемикають вкладку, навіть коли кабінет уже відкритий
+  useEffect(() => {
+    if (initialTab === 'orders' || initialTab === 'wishlist' || initialTab === 'settings') setActiveTab(initialTab)
+  }, [initialTab])
   const [orders, setOrders] = useState<Order[]>([])
   // Wishlist comes from the client-side store (works without login); we just
   // resolve product details for the saved ids.

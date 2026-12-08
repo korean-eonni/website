@@ -616,26 +616,29 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
     setDisplayCount(PRODUCTS_PER_PAGE)
   }, [categoryParam, searchParam, newParam, exclusiveParam, concernParam, saleParam, tagParam, winterParam, priceRange, selectedSkinTypes, selectedBrands, selectedVolumes, selectedIngredients, selectedCategories, selectedSubcategories, onSaleOnly, minRating, sortBy, stockTab])
 
-  // Sync subcategory URL param → selectedSubcategories. When the user lands here from
-  // a navbar link like /catalog?category=face&subcategory=Тонери, the matching checkbox
-  // pre-checks itself so the filter sidebar reflects the visible result set.
+  // Перехід на інший розділ (меню, бренд, потреба, пошук, «Новинки» тощо) —
+  // скидаємо всі фільтри бічної панелі й лишаємо лише те, що є в новому посиланні.
+  // Інакше старий вибір «прилипав»: «Сироватки» → «Креми» показувало і сироватки.
+  // Коли покупець лише прибрав чіп пошуку, інші його фільтри не чіпаємо.
+  const navKey = [categoryParam, subcategoryParam, brandParam, concernParam, newParam, exclusiveParam, saleParam, tagParam, winterParam, stockParam].join('|')
+  const prevNav = useRef<{ key: string; search: string | null } | null>(null)
   useEffect(() => {
-    // Новий розділ з меню замінює попередній вибір, а не додається до нього
-    // (інакше «Сироватки» → «Креми» показувало і сироватки, і креми).
+    const prev = prevNav.current
+    prevNav.current = { key: navKey, search: searchParam }
+    if (!prev) return // перший показ: стан уже засіяно з URL
+    if (prev.key === navKey && (prev.search === searchParam || !searchParam)) return
     setSelectedSubcategories(subcategoryParam ? [subcategoryParam] : [])
-  }, [subcategoryParam, categoryParam])
-
-  // Same for ?brand=… coming from the /brands gallery cards.
-  useEffect(() => {
     setSelectedBrands(brandParam ? [brandParam] : [])
-  }, [brandParam])
-
-  // Same for ?stock=… coming from the navbar "Скоро в наявності" item.
-  useEffect(() => {
-    if (stockParam === 'in-stock' || stockParam === 'coming-soon' || stockParam === 'all') {
-      setStockTab(stockParam)
-    }
-  }, [stockParam])
+    setSelectedCategories([])
+    setSelectedSkinTypes([])
+    setSelectedVolumes([])
+    setSelectedIngredients([])
+    setOnSaleOnly(false)
+    setMinRating(0)
+    setPriceRange([0, maxPrice])
+    setStockTab(stockParam === 'in-stock' || stockParam === 'coming-soon' ? stockParam : 'all')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [navKey, searchParam])
   
   // Extract unique filter values - split comma-separated values
   const filterOptions = useMemo(() => {
