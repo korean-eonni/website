@@ -275,3 +275,16 @@
 @keyframes sgx-saved-card{from{opacity:0;transform:translateY(24px) scale(.94)}}
 @keyframes sgx-saved-mask{from{opacity:0;transform:scale(.6) rotate(-6deg)}}
 @keyframes sgx-saved-tw{50%{opacity:.35;transform:scale(.7)}}
+
+/* ---------- 08.12 швидкодія на телефонах ----------
+   Найважче для телефона: розмиття всього сайту під кулею (backdrop-filter) і
+   «шумова» текстура снігу (SVG feTurbulence), яка перераховується під час струсу.
+   На сенсорних екранах їх вимкнено — замість розмиття трохи густіший фон. */
+@media (pointer:coarse){
+  .sgx .ov,.sgx .ov.on{backdrop-filter:none;-webkit-backdrop-filter:none}
+  .sgx .ov{background:radial-gradient(ellipse at 50% 55%,rgba(28,26,70,.5),rgba(20,22,60,.72))}
+  .sgx .close,.sgx .bigbtn{backdrop-filter:none;-webkit-backdrop-filter:none}
+  .sgx .globe .drift{filter:none}
+  .sgx .globe .refr{filter:saturate(1.1) brightness(1.1);opacity:.22}
+  .sgx .globe,.sgx .base{will-change:transform}
+}

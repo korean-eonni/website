@@ -23,7 +23,8 @@ export function createSnowGlobe(
   const cleanups = []
   root.innerHTML = GLOBE_MARKUP
 
-const reduce = false; // ефекти показуємо завжди (у Windows часто вимкнено «Показувати анімацію»)
+const reduce = false;
+const LITE = matchMedia('(pointer:coarse)').matches; // телефон: менше частинок, нижча роздільність снігу. Ефекти показуємо завжди (у Windows часто вимкнено «Показувати анімацію»)
 const $ = id => document.getElementById('sgx-'+id);
 const wait = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms));
 
@@ -68,10 +69,10 @@ const SPR=(()=>{
   return {soft,crisp,flake,star};
 })();
 function makeSnow(cv, layer){
-  const ctx=cv.getContext('2d'), dpr=Math.min(2,devicePixelRatio||1); let W,H,P=[];
+  const ctx=cv.getContext('2d'), dpr=Math.min(LITE?1.25:2,devicePixelRatio||1); let W,H,P=[];
   function size(){const r=cv.getBoundingClientRect(); W=r.width; H=r.height; cv.width=W*dpr; cv.height=H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); seed();}
   function seed(){
-    P=[]; const n = layer==='back'?170:46;
+    P=[]; const n = Math.round((layer==='back'?170:46)*(LITE?.6:1));
     for(let i=0;i<n;i++){
       const z = layer==='back' ? Math.random()*.6 : .6+Math.random()*.4;   // depth 0 far … 1 near
       P.push({x:Math.random()*W,y:Math.random()*H,z,r:(layer==='back'?.6+z*2.2:2.5+z*5)*(W/500),
@@ -80,7 +81,7 @@ function makeSnow(cv, layer){
   }
   let swirl=0, S=[];
   function storm(){ // dense blizzard that hides everything, then settles
-    const n = layer==='back'?420:300;
+    const n = Math.round((layer==='back'?420:300)*(LITE?.45:1));
     for(let i=0;i<n;i++){
       const a=Math.random()*6.28, d=Math.sqrt(Math.random())*W*.46, z=Math.random();
       S.push({x:W/2+Math.cos(a)*d,y:H/2+Math.sin(a)*d,a,d,z,r:(layer==='back'?1+z*3:2.5+z*6)*(W/500),
