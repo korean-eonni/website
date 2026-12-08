@@ -123,10 +123,10 @@ function makeSnow(cv, layer){
       ctx.drawImage(layer==='front'?SPR.soft:SPR.crisp,p.x-p.r,p.y-p.r,p.r*2,p.r*2);
     }
     ctx.globalAlpha=1; if(S.length) drawStorm(); swirl*=.978;
-    if(loop) requestAnimationFrame(frame); else ctx.clearRect(0,0,W,H);
+    if(loop) requestAnimationFrame(frame); else if(!frozen) ctx.clearRect(0,0,W,H);
   }
-  let loop=false; size(); addEventListener('resize',size); cleanups.push(()=>removeEventListener('resize',size));
-  return {stir(){swirl=2.4; storm();}, size, start(){ if(!loop){ loop=true; requestAnimationFrame(frame);} }, stop(){ loop=false; }};
+  let loop=false, frozen=false; size(); addEventListener('resize',size); cleanups.push(()=>removeEventListener('resize',size));
+  return {stir(){swirl=2.4; storm();}, size, start(){ if(!loop){ loop=true; requestAnimationFrame(frame);} }, stop(){ loop=false; }, pause(){ loop=false; frozen=true; }, resume(){ frozen=false; if(!loop){ loop=true; requestAnimationFrame(frame);} }};
 }
 const back=makeSnow($('snowBack'),'back'), front=makeSnow($('snowFront'),'front');
 
@@ -153,7 +153,7 @@ function predHtml(anim){ return `<div class="plate ${anim?'mat':''}"><div class=
 function openGlobe(){
   // маски декодуємо заздалегідь, щоб не підвисало, коли вони з'являються
   [1,2,3,4].forEach(n=>{ try{ const im=new Image(); im.src='/snow-globe/mask'+n+'.png'; im.decode&&im.decode().catch(()=>{}); }catch(e){} });
-  shakes=0; busy=false; order=[...GIFTS].sort(()=>Math.random()-.5);
+  shakes=0; busy=false; ov.classList.remove('busy'); order=[...GIFTS].sort(()=>Math.random()-.5);
   pred=PREDICTIONS[Math.floor(Math.random()*PREDICTIONS.length)];
   slots.forEach(s=>s.innerHTML=''); slotsEl.classList.remove('choose','picked'); $('pickTitle').classList.remove('on');
   render(`<div class="plate start mat"><h3>Струсни кулю, щоб отримати подарунок до новорічних свят від <span role="img" aria-label="eonni" style="display:inline-block;width:3.45em;height:1.15em;vertical-align:-.12em;background:currentColor;-webkit-mask:url(/logo.svg) no-repeat top left/100% auto;mask:url(/logo.svg) no-repeat top left/100% auto"></span>&nbsp;♡</h3></div>`, btnHtml('first'));
@@ -167,6 +167,7 @@ async function doShake(){
   if(busy||shakes>=1||slotsEl.classList.contains('choose')) return; busy=true;
   shakes=1;
   render('','');                                         // кнопка зникає
+  ov.classList.add('busy');                              // розмиття фону вимикаємо — воно найважче під час появи масок
   const gw=$('gw'); gw.classList.remove('shake'); void gw.offsetWidth; gw.classList.add('shake');
   back.stir(); front.stir(); SFX.shake();
   const bz=$('bliz'); bz.classList.remove('on'); void bz.offsetWidth; bz.classList.add('on');
@@ -178,9 +179,11 @@ async function doShake(){
   three.forEach((g,k)=>{ const m=$('inmask'+k); if(!m) return; setTimeout(()=>{ const r=m.getBoundingClientRect(); sparkle(r.left+r.width/2, r.top+r.height/2, 22, .7); SFX.appear(k); }, k*120+250); });
   await wait(1500);
   // усі три вилітають з кулі нагору, з невеликим зсувом у часі
+  back.pause(); front.pause();                          // поки маски летять — сніг стоїть
   await Promise.all(three.map((g,k)=>wait(k*140).then(()=>{ const m=$('inmask'+k); return m ? flyOut(m, slots[k], g) : null; })));
   render(predHtml(false), `<div class="choose-pill mat">Обери одну маску вгорі ↑</div>`);
   slotsEl.classList.add('choose'); $('pickTitle').classList.add('on'); busy=false;
+  back.resume(); front.resume();
 }
 
 // sample a quadratic curve into keyframes; the browser then animates it on the GPU (no stutter)
@@ -261,7 +264,7 @@ function flake(x,y,r,a){fctx.save();fctx.translate(x,y);fctx.rotate(a);fctx.stro
   for(let i=0;i<6;i++){fctx.rotate(Math.PI/3);fctx.beginPath();fctx.moveTo(0,0);fctx.lineTo(0,-r);fctx.moveTo(0,-r*.55);fctx.lineTo(r*.26,-r*.8);fctx.moveTo(0,-r*.55);fctx.lineTo(-r*.26,-r*.8);fctx.stroke();}
   fctx.restore();}
 function trail(x,y,px,py,k){
-  if(reduce) return;
+  if(reduce||LITE) return;              // на телефоні сліду зі сніжинок немає — менше роботи
   const dx=x-px, dy=y-py, len=Math.hypot(dx,dy)||1, nx=-dy/len, ny=dx/len;
   for(let i=0;i<Math.round((LITE?1.5:3)*k);i++){const off=(Math.random()-.5)*50*k;
     P.push({k:Math.random()<.5?'flake':'dot',x:x+nx*off,y:y+ny*off,vx:-dx*.07+(Math.random()-.5)*.7,vy:-dy*.07+(Math.random()-.5)*.7+.35,

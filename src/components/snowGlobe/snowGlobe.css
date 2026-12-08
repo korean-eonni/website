@@ -295,3 +295,13 @@
 @media (pointer:coarse){
   .sgx .gift{filter:drop-shadow(0 10px 12px rgba(10,10,40,.4))}
 }
+
+/* 08.12: після струсу розмиття фону вимкнено (замість нього — густіший тон) */
+.sgx .ov.on.busy{backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
+  background:radial-gradient(ellipse at 50% 55%,rgba(28,26,70,.5),rgba(20,22,60,.72))}
+/* спрощена анімація на телефонах: без спалаху за маскою, коротший проліт */
+@media (pointer:coarse){
+  .sgx .inmask::after{display:none}
+  .sgx .inmask{filter:none}
+  .sgx .slots.choose .gift{animation:none}
+}
