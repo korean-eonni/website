@@ -620,14 +620,14 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
   // a navbar link like /catalog?category=face&subcategory=Тонери, the matching checkbox
   // pre-checks itself so the filter sidebar reflects the visible result set.
   useEffect(() => {
-    if (!subcategoryParam) return
-    setSelectedSubcategories(prev => prev.includes(subcategoryParam) ? prev : [...prev, subcategoryParam])
-  }, [subcategoryParam])
+    // Новий розділ з меню замінює попередній вибір, а не додається до нього
+    // (інакше «Сироватки» → «Креми» показувало і сироватки, і креми).
+    setSelectedSubcategories(subcategoryParam ? [subcategoryParam] : [])
+  }, [subcategoryParam, categoryParam])
 
   // Same for ?brand=… coming from the /brands gallery cards.
   useEffect(() => {
-    if (!brandParam) return
-    setSelectedBrands(prev => prev.includes(brandParam) ? prev : [...prev, brandParam])
+    setSelectedBrands(brandParam ? [brandParam] : [])
   }, [brandParam])
 
   // Same for ?stock=… coming from the navbar "Скоро в наявності" item.
