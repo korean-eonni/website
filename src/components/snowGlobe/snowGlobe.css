@@ -288,3 +288,10 @@
   .sgx .globe .refr{filter:saturate(1.1) brightness(1.1);opacity:.22}
   .sgx .globe,.sgx .base{will-change:transform}
 }
+
+/* 08.12: маски над кулею — кожна на власному шарі відеокарти,
+   щоб тінь не перемальовувалась у кожному кадрі погойдування */
+.sgx .gift,.sgx .flyer{will-change:transform;transform:translateZ(0)}
+@media (pointer:coarse){
+  .sgx .gift{filter:drop-shadow(0 10px 12px rgba(10,10,40,.4))}
+}

@@ -252,7 +252,7 @@ function land(f,gift){
 }
 
 /* ---------- fx: wind + snowflake trail, sparkles ---------- */
-const fx=$('fx'), fctx=fx.getContext('2d'), fdpr=Math.min(2,devicePixelRatio||1); let P=[], running=false;
+const fx=$('fx'), fctx=fx.getContext('2d'), fdpr=Math.min(LITE?1.25:2,devicePixelRatio||1); let P=[], running=false;
 function fsize(){fx.width=innerWidth*fdpr; fx.height=innerHeight*fdpr; fctx.setTransform(fdpr,0,0,fdpr,0,0)}
 fsize(); addEventListener('resize',fsize); cleanups.push(()=>removeEventListener('resize',fsize));
 function flake(x,y,r,a){fctx.save();fctx.translate(x,y);fctx.rotate(a);fctx.strokeStyle='#fff';fctx.lineWidth=Math.max(.8,r/5);fctx.lineCap='round';
@@ -261,7 +261,7 @@ function flake(x,y,r,a){fctx.save();fctx.translate(x,y);fctx.rotate(a);fctx.stro
 function trail(x,y,px,py,k){
   if(reduce) return;
   const dx=x-px, dy=y-py, len=Math.hypot(dx,dy)||1, nx=-dy/len, ny=dx/len;
-  for(let i=0;i<Math.round(3*k);i++){const off=(Math.random()-.5)*50*k;
+  for(let i=0;i<Math.round((LITE?1.5:3)*k);i++){const off=(Math.random()-.5)*50*k;
     P.push({k:Math.random()<.5?'flake':'dot',x:x+nx*off,y:y+ny*off,vx:-dx*.07+(Math.random()-.5)*.7,vy:-dy*.07+(Math.random()-.5)*.7+.35,
       r:Math.random()<.5?3+Math.random()*6:1+Math.random()*2.4,a:Math.random()*6,va:(Math.random()-.5)*.12,life:1,dec:.011+Math.random()*.012});}
   if(k>=1 || Math.random()<.5) P.push({k:'wind',x:px,y:py,x2:x,y2:y,off:(Math.random()-.5)*34*k,life:1,dec:.028});
@@ -269,6 +269,7 @@ function trail(x,y,px,py,k){
 }
 function sparkle(x,y,n,k){
   if(reduce) return;
+  if(LITE) n=Math.ceil(n*.5);
   for(let i=0;i<n;i++){const a=Math.random()*6.28, s=(1.2+Math.random()*3.6)*k;
     P.push({k:Math.random()<.45?'flake':'star',x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-.6,r:Math.random()<.5?3+Math.random()*4:2+Math.random()*3,a:Math.random()*6,va:(Math.random()-.5)*.2,life:1,dec:.016+Math.random()*.016,glow:true});}
   run();
