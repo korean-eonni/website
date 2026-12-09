@@ -72,22 +72,22 @@ function WinterGlowSlide() {
     <div className="absolute inset-0 bg-gradient-to-b from-[#CCDEF4] via-[#C4D2F1] to-[#B4BFEA] lg:bg-none lg:bg-[#CCDEF4]">
       {/* Фото: на телефоні — верхня частина постера (текст під обличчям, не на ньому);
           на комп'ютері — праворуч, ліворуч зливається зі снігом */}
-      <div className="absolute inset-x-0 top-0 h-[54%] lg:h-full lg:left-auto lg:w-[58%] [mask-image:linear-gradient(to_bottom,black_86%,transparent)] lg:[mask-image:linear-gradient(to_right,transparent,black_16%)]">
+      <div className="absolute inset-x-0 top-0 h-[70%] lg:h-full lg:left-auto lg:w-[80%] [mask-image:linear-gradient(to_bottom,black_86%,transparent)] lg:[mask-image:linear-gradient(to_right,transparent,black_22%)]">
         <Image
           src="/hero-winter-girl.jpg"
           alt="Сяйво крізь мороз"
           fill
-          className="object-cover object-[50%_30%]"
+          className="object-cover object-[50%_30%] lg:object-[50%_40%]"
           priority
-          sizes="(min-width:1024px) 62vw, 100vw"
+          sizes="(min-width:1024px) 80vw, 100vw"
           quality={82}
         />
       </div>
       {/* легка тінь зліва на комп'ютері, щоб білий текст читався на снігу */}
       <div className="hidden lg:block absolute inset-y-0 left-0 w-[60%] bg-gradient-to-r from-[#5E6AA8]/30 to-transparent" />
-      <div className="relative h-full max-w-[1440px] mx-auto px-6 sm:px-20 lg:px-24 flex items-end lg:items-center pb-[calc(37svh-46px)] lg:pb-0">
+      <div className="relative h-full max-w-[1440px] mx-auto px-6 sm:px-20 lg:px-24 flex items-end lg:items-center pb-[14svh] lg:pb-0">
         <div className="max-w-[767px] lg:max-w-[min(38vw,600px)] text-white drop-shadow-md">
-          <h1 className="text-[44px] leading-[46px] sm:text-[72px] sm:leading-[76px] lg:text-[100px] lg:leading-[100px] font-bebas uppercase">
+          <h1 className="text-[58px] leading-[56px] sm:text-[72px] sm:leading-[76px] lg:text-[100px] lg:leading-[100px] font-bebas uppercase">
             Сяйво крізь мороз
           </h1>
           <p className="mt-3 sm:mt-6 max-w-[520px] text-[15px] leading-[21px] sm:text-[18px] sm:leading-[24px] lg:text-[20px] lg:leading-[26px] font-gilroy">
@@ -119,7 +119,7 @@ function WinterGlowSlide() {
 
 function GiftBoxesSlide() {
   return (
-    <div className="absolute inset-0 bg-gradient-to-b from-[#C3B6DA] via-[#C8BCDF] to-[#BDB2DC] lg:bg-none lg:bg-[#C3B6D8]">
+    <div className="absolute inset-0 bg-[#A797C6] lg:bg-[#C3B6D8]">
       {/* Телефон: вертикальна версія картинки на весь постер (низ — продовження підлоги, там текст) */}
       <div className="lg:hidden absolute inset-0">
         <Image
@@ -143,7 +143,24 @@ function GiftBoxesSlide() {
         />
       </div>
       <div className="hidden lg:block absolute inset-y-0 left-0 w-[60%] bg-gradient-to-r from-[#5E6AA8]/30 to-transparent" />
-      <div className="relative h-full max-w-[1440px] mx-auto px-6 sm:px-20 lg:px-24 flex items-end lg:items-center pb-[72px] lg:pb-0">
+      {/* Телефон: напис у верхньому правому куті, велика рожева кнопка одразу під рейками */}
+      <div className="lg:hidden absolute top-2 right-5 text-right text-white drop-shadow-md">
+        <h2 className="text-[38px] leading-[37px] font-bebas uppercase">
+          Новорічні<br />бокси <span role="img" aria-label="eonni" className="inline-block align-baseline h-[0.78em] aspect-[139/45.5] bg-white ml-[0.12em] [mask-image:url(/logo.svg)] [mask-size:100%_auto] [mask-position:top] [mask-repeat:no-repeat] [-webkit-mask-image:url(/logo.svg)] [-webkit-mask-size:100%_auto] [-webkit-mask-position:top] [-webkit-mask-repeat:no-repeat]" />
+        </h2>
+        <p className="mt-1.5 text-[13px] leading-[17px] font-gilroy">
+          Для мами, подруги,<br />коханої і для себе
+        </p>
+      </div>
+      <div className="lg:hidden absolute inset-x-0 flex justify-center top-[max(calc((100svh-92px)*0.6377),119.5vw)]">
+        <Link
+          href="/catalog?search=Подарунковий%20набір"
+          className="inline-flex items-center justify-center bg-[#F5AFC4] hover:bg-[#F8C3D3] text-black uppercase transition-all duration-300 px-10 h-[58px] text-[18px] font-semibold whitespace-nowrap shadow-lg"
+        >
+          Подарункові набори
+        </Link>
+      </div>
+      <div className="hidden lg:flex relative h-full max-w-[1440px] mx-auto px-24 items-center">
         <div className="max-w-[640px] text-white drop-shadow-md">
           <h2 className="text-[38px] leading-[42px] whitespace-nowrap lg:whitespace-normal sm:text-[72px] sm:leading-[76px] lg:text-[92px] lg:leading-[94px] font-bebas uppercase">
             Новорічні бокси <span role="img" aria-label="eonni" className="inline-block align-baseline h-[0.78em] aspect-[139/45.5] bg-white ml-[0.12em] [mask-image:url(/logo.svg)] [mask-size:100%_auto] [mask-position:top] [mask-repeat:no-repeat] [-webkit-mask-image:url(/logo.svg)] [-webkit-mask-size:100%_auto] [-webkit-mask-position:top] [-webkit-mask-repeat:no-repeat]" />
