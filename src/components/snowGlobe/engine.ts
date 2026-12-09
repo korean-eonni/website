@@ -4,7 +4,6 @@
  * «Новорічний дизайн — чорновики/snow-globe-gift.html» (там його і варто правити/перевіряти).
  * Розмітка — markup.ts, стилі — snowGlobe.css (усе під .sgx, id з префіксом sgx-). */
 import { GLOBE_MARKUP } from './markup'
-import { makeFog } from './fog'
 
 export type GlobeEngineGift = { productId: string; name: string; short: string }
 export type GlobeEngine = { open: () => void; close: () => void; destroy: () => void }
@@ -130,7 +129,6 @@ function makeSnow(cv, layer){
   return {stir(){swirl=2.4; storm();}, size, start(){ if(!loop){ loop=true; requestAnimationFrame(frame);} }, stop(){ loop=false; }, pause(){ loop=false; frozen=true; }, resume(){ frozen=false; if(!loop){ loop=true; requestAnimationFrame(frame);} }};
 }
 const back=makeSnow($('snowBack'),'back'), front=makeSnow($('snowFront'),'front');
-const fog=makeFog($('fog'),LITE); // живий туман у кулі
 
 /* ---------- game ---------- */
 let shakes=0, busy=false, order=[], pred=null;
@@ -159,9 +157,9 @@ function openGlobe(){
   pred=PREDICTIONS[Math.floor(Math.random()*PREDICTIONS.length)];
   slots.forEach(s=>s.innerHTML=''); slotsEl.classList.remove('choose','picked'); $('pickTitle').classList.remove('on');
   render(`<div class="plate start mat"><h3>Струсни кулю, щоб отримати подарунок до новорічних свят від <span role="img" aria-label="eonni" style="display:inline-block;width:3.45em;height:1.15em;vertical-align:-.12em;background:currentColor;-webkit-mask:url(/logo.svg) no-repeat top left/100% auto;mask:url(/logo.svg) no-repeat top left/100% auto"></span>&nbsp;♡</h3></div>`, btnHtml('first'));
-  ov.classList.add('on'); back.start(); front.start(); fog.start(); setTimeout(()=>{ const w=()=>{ try{SFX.warm()}catch(e){} }; (window.requestIdleCallback||setTimeout)(w,{timeout:1500}); },900); setTimeout(()=>{back.size();front.size();},80);
+  ov.classList.add('on'); back.start(); front.start(); setTimeout(()=>{ const w=()=>{ try{SFX.warm()}catch(e){} }; (window.requestIdleCallback||setTimeout)(w,{timeout:1500}); },900); setTimeout(()=>{back.size();front.size();},80);
 }
-function closeGlobe(){ if(!ov.classList.contains('on')) return; ov.classList.remove('on'); setTimeout(()=>SFX.sleep(),2500); setTimeout(()=>{ if(!ov.classList.contains('on')){ back.stop(); front.stop(); fog.stop(); } },900); opts.onClose && opts.onClose(picked); }
+function closeGlobe(){ if(!ov.classList.contains('on')) return; ov.classList.remove('on'); setTimeout(()=>SFX.sleep(),2500); setTimeout(()=>{ if(!ov.classList.contains('on')){ back.stop(); front.stop(); } },900); opts.onClose && opts.onClose(picked); }
 let picked=false;
 
 async function doShake(){
@@ -171,7 +169,7 @@ async function doShake(){
   render('','');                                         // кнопка зникає
   ov.classList.add('busy');                              // розмиття фону вимикаємо — воно найважче під час появи масок
   const gw=$('gw'); gw.classList.remove('shake'); void gw.offsetWidth; gw.classList.add('shake');
-  back.stir(); front.stir(); fog.stir(); SFX.shake();
+  back.stir(); front.stir(); SFX.shake();
   const bz=$('bliz'); bz.classList.remove('on'); void bz.offsetWidth; bz.classList.add('on');
   if(navigator.vibrate) try{navigator.vibrate([40,40,60])}catch(e){}
   await wait(1050);
@@ -181,11 +179,11 @@ async function doShake(){
   three.forEach((g,k)=>{ const m=$('inmask'+k); if(!m) return; setTimeout(()=>{ const r=m.getBoundingClientRect(); sparkle(r.left+r.width/2, r.top+r.height/2, 22, .7); SFX.appear(k); }, k*120+250); });
   await wait(1500);
   // усі три вилітають з кулі нагору, з невеликим зсувом у часі
-  back.pause(); front.pause(); fog.pause();             // поки маски летять — сніг і туман стоять
+  back.pause(); front.pause();                          // поки маски летять — сніг стоїть
   await Promise.all(three.map((g,k)=>wait(k*140).then(()=>{ const m=$('inmask'+k); return m ? flyOut(m, slots[k], g) : null; })));
   render(predHtml(false), `<div class="choose-pill mat">Обери одну маску вгорі ↑</div>`);
   slotsEl.classList.add('choose'); $('pickTitle').classList.add('on'); busy=false;
-  back.resume(); front.resume(); fog.resume();
+  back.resume(); front.resume();
 }
 
 // sample a quadratic curve into keyframes; the browser then animates it on the GPU (no stutter)
@@ -433,6 +431,6 @@ ov.addEventListener('click',e=>{ if(e.target===ov) closeGlobe(); });
 const wakeSound=()=>{ if(!ov.classList.contains('on')) return; try{ SFX.unlock(); }catch(e){} };
 ['touchend','pointerdown','click','keydown'].forEach(t=>{ addEventListener(t,wakeSound,{capture:true,passive:true}); cleanups.push(()=>removeEventListener(t,wakeSound,{capture:true})); });
 const onKey=e=>{ if(e.key==='Escape') closeGlobe(); }; addEventListener('keydown',onKey); cleanups.push(()=>removeEventListener('keydown',onKey));
-return { open: openGlobe, close: closeGlobe, destroy(){ back.stop(); front.stop(); fog.stop(); cleanups.forEach(fn=>fn()); root.innerHTML=''; } };
+return { open: openGlobe, close: closeGlobe, destroy(){ back.stop(); front.stop(); cleanups.forEach(fn=>fn()); root.innerHTML=''; } };
 
 }

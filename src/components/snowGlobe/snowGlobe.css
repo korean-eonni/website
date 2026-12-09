@@ -305,7 +305,3 @@
   .sgx .inmask{filter:none}
   .sgx .slots.choose .gift{animation:none}
 }
-
-/* 10.12.2026 — живий туман у кулі (fog.ts, WebGL). Під снігом і замети, над заливкою. */
-.sgx .globe #sgx-fog{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;pointer-events:none}
-.sgx .globe .drift{opacity:.55}
