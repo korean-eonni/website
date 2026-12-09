@@ -19,6 +19,7 @@ import { isUnavailable } from '@/lib/stock'
 import DiscountBadge from '@/components/DiscountBadge'
 import GiftIdeaTag from '@/components/winter/GiftIdeaTag'
 import { WINTER_SELECTION_IDS } from '@/lib/winterSelection'
+import { GIFT_SET_IDS } from '@/lib/giftSets'
 
 // Pre-computed dominant packaging colour per product id (see
 // scripts/compute-product-colors.mjs). Used for the default "by colour" order:
@@ -478,6 +479,8 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
   const tagParam = searchParams.get('tag')
   // «Зимова добірка» (?winter=1) — відкривається лише кнопкою на головному постері
   const winterParam = searchParams.get('winter')
+  // «Подарункові набори» (?sets=1) — лише набори; в усіх інших видах каталогу їх немає
+  const setsParam = searchParams.get('sets')
   const { addToCart } = useCart()
   
   const [products, setProducts] = useState<Product[]>(initialProducts || [])
@@ -596,7 +599,7 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
   // Exclusive products for the section below
   const exclusiveProducts = useMemo(() => {
     return products
-      .filter(p => p.is_exclusive === 1)
+      .filter(p => p.is_exclusive === 1 && !GIFT_SET_IDS.has(p.id))
       .slice(0, 6)
       .map(p => ({
         id: p.id,
@@ -614,13 +617,13 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
   // Reset display count when filters change
   useEffect(() => {
     setDisplayCount(PRODUCTS_PER_PAGE)
-  }, [categoryParam, searchParam, newParam, exclusiveParam, concernParam, saleParam, tagParam, winterParam, priceRange, selectedSkinTypes, selectedBrands, selectedVolumes, selectedIngredients, selectedCategories, selectedSubcategories, onSaleOnly, minRating, sortBy, stockTab])
+  }, [categoryParam, searchParam, newParam, exclusiveParam, concernParam, saleParam, tagParam, winterParam, setsParam, priceRange, selectedSkinTypes, selectedBrands, selectedVolumes, selectedIngredients, selectedCategories, selectedSubcategories, onSaleOnly, minRating, sortBy, stockTab])
 
   // Перехід на інший розділ (меню, бренд, потреба, пошук, «Новинки» тощо) —
   // скидаємо всі фільтри бічної панелі й лишаємо лише те, що є в новому посиланні.
   // Інакше старий вибір «прилипав»: «Сироватки» → «Креми» показувало і сироватки.
   // Коли покупець лише прибрав чіп пошуку, інші його фільтри не чіпаємо.
-  const navKey = [categoryParam, subcategoryParam, brandParam, concernParam, newParam, exclusiveParam, saleParam, tagParam, winterParam, stockParam].join('|')
+  const navKey = [categoryParam, subcategoryParam, brandParam, concernParam, newParam, exclusiveParam, saleParam, tagParam, winterParam, setsParam, stockParam].join('|')
   const prevNav = useRef<{ key: string; search: string | null } | null>(null)
   useEffect(() => {
     const prev = prevNav.current
@@ -753,6 +756,13 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
       result = result.filter(p => p.is_exclusive === 1)
     }
 
+    // Набори — тільки у вкладці «Подарункові набори», більше ніде
+    if (setsParam === '1') {
+      result = result.filter(p => GIFT_SET_IDS.has(p.id))
+    } else {
+      result = result.filter(p => !GIFT_SET_IDS.has(p.id))
+    }
+
     // «Зимова добірка» (?winter=1) — фіксований список з lib/winterSelection
     if (winterParam === '1') {
       result = result.filter(p => WINTER_SELECTION_IDS.has(p.id))
@@ -853,7 +863,7 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
     }
 
     return result
-  }, [products, searchParam, categoryParam, newParam, exclusiveParam, concernParam, saleParam, tagParam, winterParam, priceRange, selectedSkinTypes, selectedBrands, selectedVolumes, selectedIngredients, selectedCategories, selectedSubcategories, onSaleOnly, minRating, ingredientsById])
+  }, [products, searchParam, categoryParam, newParam, exclusiveParam, concernParam, saleParam, tagParam, winterParam, setsParam, priceRange, selectedSkinTypes, selectedBrands, selectedVolumes, selectedIngredients, selectedCategories, selectedSubcategories, onSaleOnly, minRating, ingredientsById])
 
   // How many of the current selection sit in each stock tab. Drives both hiding
   // empty tabs and stepping back from one that would show nothing.
@@ -1061,6 +1071,7 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
     if (brandParam) return brandParam
     if (newParam === 'true') return 'Новинки'
     if (exclusiveParam === 'true') return 'Ексклюзив'
+    if (setsParam === '1') return 'Подарункові набори'
     if (winterParam === '1') return 'Зимова добірка'
     if (saleParam === 'true') return 'Знижки'
     if (tagParam) return tagParam
@@ -1082,7 +1093,7 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
       return categoryMap[categoryParam.toLowerCase()] || categoryParam
     }
     return 'Каталог'
-  }, [categoryParam, subcategoryParam, searchParam, brandParam, stockParam, newParam, exclusiveParam, concernParam, saleParam, tagParam, winterParam])
+  }, [categoryParam, subcategoryParam, searchParam, brandParam, stockParam, newParam, exclusiveParam, concernParam, saleParam, tagParam, winterParam, setsParam])
 
   const visibleBrands = showAllBrands ? filterOptions.brands : filterOptions.brands.slice(0, 8)
   // Use real values from data when they exist; otherwise the fixed 5-type list.

@@ -144,20 +144,21 @@ function GiftBoxesSlide() {
       </div>
       <div className="hidden lg:block absolute inset-y-0 left-0 w-[60%] bg-gradient-to-r from-[#5E6AA8]/30 to-transparent" />
       {/* Телефон: напис у верхньому правому куті, велика рожева кнопка одразу під рейками */}
-      <div className="lg:hidden absolute top-2 right-5 text-right text-[#1E2A78] [text-shadow:0_0_10px_rgba(255,255,255,0.95),0_0_4px_rgba(255,255,255,0.9)] [filter:drop-shadow(0_0_6px_rgba(255,255,255,0.85))]">
-        <h2 className="text-[38px] leading-[37px] font-bebas uppercase">
-          Новорічні<br />бокси <span role="img" aria-label="eonni" className="inline-block align-baseline h-[0.78em] aspect-[139/45.5] bg-[#1E2A78] ml-[0.12em] [mask-image:url(/logo.svg)] [mask-size:100%_auto] [mask-position:top] [mask-repeat:no-repeat] [-webkit-mask-image:url(/logo.svg)] [-webkit-mask-size:100%_auto] [-webkit-mask-position:top] [-webkit-mask-repeat:no-repeat]" />
+      <div className="lg:hidden absolute top-2 right-5 text-right text-white [filter:drop-shadow(0_2px_0_#F28DB2)_drop-shadow(0_0_10px_rgba(242,120,170,0.85))]">
+        <h2 className="text-[42px] leading-[40px] font-bebas uppercase [-webkit-text-stroke:1px_white]">
+          Новорічні<br />бокси <span role="img" aria-label="eonni" className="inline-block align-baseline h-[0.78em] aspect-[139/45.5] bg-white ml-[0.12em] [mask-image:url(/logo.svg)] [mask-size:100%_auto] [mask-position:top] [mask-repeat:no-repeat] [-webkit-mask-image:url(/logo.svg)] [-webkit-mask-size:100%_auto] [-webkit-mask-position:top] [-webkit-mask-repeat:no-repeat]" />
         </h2>
-        <p className="mt-1.5 text-[16px] leading-[20px] font-gilroy font-bold">
+        <p className="mt-2 text-[20px] leading-[25px] font-gilroy font-extrabold">
           Для мами, подруги,<br />коханої і для себе
         </p>
       </div>
       <div className="lg:hidden absolute inset-x-0 flex justify-center top-[max(calc((100svh-92px)*0.6377),119.5vw)]">
         <Link
-          href="/catalog?search=Подарунковий%20набір"
-          className="inline-flex items-center justify-center bg-[#F5AFC4] hover:bg-[#F8C3D3] text-black uppercase transition-all duration-300 px-10 h-[58px] text-[18px] font-semibold whitespace-nowrap shadow-lg"
+          href="/catalog?sets=1"
+          className="relative inline-flex items-center justify-center bg-[#F5AFC4] hover:bg-[#F8C3D3] text-black uppercase transition-all duration-300 px-10 h-[58px] text-[18px] font-semibold whitespace-nowrap shadow-lg"
         >
           Подарункові набори
+          <span className="absolute -top-9 -right-10 flex flex-col items-center justify-center w-[68px] h-[68px] rounded-full bg-white text-[#1E2A78] font-gilroy font-extrabold normal-case rotate-[12deg] shadow-[0_3px_0_#F28DB2,0_0_16px_rgba(242,120,170,0.85)] leading-none"><span className="text-[19px]">−10%</span><span className="text-[12px] mt-0.5">на все</span></span>
         </Link>
       </div>
       <div className="hidden lg:flex relative h-full max-w-[1440px] mx-auto px-24 items-center">
@@ -171,7 +172,7 @@ function GiftBoxesSlide() {
           <div className="mt-6 sm:mt-10 flex flex-nowrap items-center gap-2.5 sm:gap-4">
             <Magnetic strength={12}>
               <Link
-                href="/catalog?search=Подарунковий%20набір"
+                href="/catalog?sets=1"
                 className="inline-flex items-center justify-center bg-[#CBC3FA] hover:bg-[#D8D2FC] text-black uppercase transition-all duration-300 px-4 sm:px-8 h-[46px] sm:h-[50px] text-[14px] sm:text-[18px] font-semibold whitespace-nowrap"
               >
                 Подарункові набори

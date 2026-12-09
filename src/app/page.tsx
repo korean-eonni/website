@@ -11,6 +11,7 @@ import DeliverySection from '@/components/sections/DeliverySection'
 import Footer from '@/components/layout/Footer'
 import SnowDrift from '@/components/winter/SnowDrift'
 import { listProducts, CARD_COLUMNS } from '@/lib/productStore'
+import { NOT_GIFT_SET_SQL } from '@/lib/giftSets'
 import { isUnavailable } from '@/lib/stock'
 import { blackFridayPhase, BLACK_FRIDAY_IDS, mixBlackFriday } from '@/lib/promo'
 
@@ -87,9 +88,9 @@ export default async function Home() {
   const bfIn = Array.from(BLACK_FRIDAY_IDS).map((id) => `'${id.replace(/'/g, "''")}'`).join(',')
   try {
     const [fresh, exclusive, bf] = await Promise.all([
-      listProducts('is_active = 1 AND is_new = 1', CARD_COLUMNS, { limit: 12, cacheable: true }),
-      listProducts('is_active = 1 AND is_exclusive = 1', CARD_COLUMNS, { limit: 12, cacheable: true }),
-      bfOn ? listProducts(`is_active = 1 AND id IN (${bfIn})`, CARD_COLUMNS, { limit: 100, cacheable: true }) : Promise.resolve([]),
+      listProducts(`is_active = 1 AND is_new = 1 AND ${NOT_GIFT_SET_SQL}`, CARD_COLUMNS, { limit: 12, cacheable: true }),
+      listProducts(`is_active = 1 AND is_exclusive = 1 AND ${NOT_GIFT_SET_SQL}`, CARD_COLUMNS, { limit: 12, cacheable: true }),
+      bfOn ? listProducts(`is_active = 1 AND id IN (${bfIn}) AND ${NOT_GIFT_SET_SQL}`, CARD_COLUMNS, { limit: 100, cacheable: true }) : Promise.resolve([]),
     ])
     newRows = fresh as unknown as RawRow[]
     exclusiveRows = exclusive as unknown as RawRow[]

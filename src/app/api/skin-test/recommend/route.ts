@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { subcategoriesOf, type WithSubcategories } from '@/lib/subcategories'
 import { listProducts } from '@/lib/productStore'
+import { NOT_GIFT_SET_SQL } from '@/lib/giftSets'
 import { isPurchasable } from '@/lib/stock'
 
 export const dynamic = 'force-dynamic'
@@ -98,7 +99,7 @@ export async function POST(request: Request) {
         ? body.concernWeights
         : { [concern]: 5 }
 
-    const all = await listProducts('is_active = 1')
+    const all = await listProducts(`is_active = 1 AND ${NOT_GIFT_SET_SQL}`)
     // Facial routine → restrict to face products that actually have a price/stock.
     const face = all.filter(
       // Only products that can actually be bought — recommending a sold-out or

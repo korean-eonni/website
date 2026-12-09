@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { listProducts, CARD_COLUMNS, PRODUCT_COLUMNS, PRIVATE_PRODUCT_COLUMNS } from '@/lib/productStore'
+import { NOT_GIFT_SET_SQL } from '@/lib/giftSets'
 
 export const dynamic = 'force-dynamic'
 
@@ -70,7 +71,8 @@ export async function GET(request: Request) {
 
     // Категорію фільтруємо в SQL — раніше з бази приїжджав увесь каталог, щоб
     // потім відкинути більшість у JavaScript.
-    const where = ["is_active = 1"]
+    // Набори показуються лише у вкладці «Подарункові набори» (каталог), не в каруселях
+    const where = ["is_active = 1", NOT_GIFT_SET_SQL]
     if (category) {
       where.push(`LOWER(category) = ${escapeLiteral(category.toLowerCase())}`)
     }

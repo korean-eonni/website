@@ -11,7 +11,6 @@ export const WINTER_SELECTION_IDS: ReadonlySet<string> = new Set([
   "medicube-collagen-night-wrapping-mask-ні-49", // Medicube, Collagen Night Wrapping Mask
   "unove-glow-hand-cream-rosy-aura-парфумов-133", // UNOVE, Glow Hand Cream Rosy Aura
   // Обличчя: зволоження та бар'єр
-  "f23f0ef0-d677-462c-b87e-ccc504c7dfdb", // Torriden, Dive-In Set
   "torriden-dive-in-low-molecular-hyaluroni-120", // Torriden, Dive-In Low Molecular Hyaluronic Acid Cream
   "medicube-hyaluronic-ceramide-jelly-cream-29", // Medicube, Hyaluronic Ceramide Jelly Cream
   "medicube-pdrn-pink-hyaluronic-moisturizi-52", // Medicube, PDRN Pink Hyaluronic Moisturizing Cream
