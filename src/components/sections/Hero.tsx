@@ -117,6 +117,53 @@ function WinterGlowSlide() {
   )
 }
 
+function GiftBoxesSlide() {
+  return (
+    <div className="absolute inset-0 bg-gradient-to-b from-[#C3B6DA] via-[#C8BCDF] to-[#BDB2DC] lg:bg-none lg:bg-[#C3B6D8]">
+      <div className="absolute inset-x-0 top-0 h-[60%] lg:h-full lg:left-auto lg:w-[52%] [mask-image:linear-gradient(to_bottom,black_86%,transparent)] lg:[mask-image:linear-gradient(to_right,transparent,black_18%)]">
+        <Image
+          src="/hero-gift-boxes.jpg"
+          alt="Подарункові бокси eonni"
+          loading="eager"
+          fill
+          className="object-cover object-[50%_45%]"
+          sizes="(min-width:1024px) 52vw, 100vw"
+          quality={82}
+        />
+      </div>
+      <div className="hidden lg:block absolute inset-y-0 left-0 w-[60%] bg-gradient-to-r from-[#5E6AA8]/30 to-transparent" />
+      <div className="relative h-full max-w-[1440px] mx-auto px-6 sm:px-20 lg:px-24 flex items-end lg:items-center pb-[84px] lg:pb-0">
+        <div className="max-w-[640px] text-white drop-shadow-md">
+          <h2 className="text-[44px] leading-[46px] sm:text-[72px] sm:leading-[76px] lg:text-[92px] lg:leading-[94px] font-bebas uppercase">
+            Новорічні бокси <span className="font-gilroy normal-case font-semibold tracking-[-0.02em] text-[0.82em] align-[0.04em]">eonni</span>
+          </h2>
+          <p className="mt-3 sm:mt-6 max-w-[520px] text-[15px] leading-[21px] sm:text-[18px] sm:leading-[24px] lg:text-[20px] lg:leading-[26px] font-gilroy">
+            Для мами, подруги, коханої і для себе
+          </p>
+          <div className="mt-6 sm:mt-10 flex flex-wrap items-center gap-3 sm:gap-4">
+            <Magnetic strength={12}>
+              <Link
+                href="/catalog?search=Подарунковий%20набір"
+                className="inline-flex items-center justify-center bg-[#CBC3FA] hover:bg-[#D8D2FC] text-black uppercase transition-all duration-300 px-5 sm:px-8 h-[46px] sm:h-[50px] text-[16px] sm:text-[18px] font-semibold"
+              >
+                Подарункові набори
+              </Link>
+            </Magnetic>
+            <Magnetic strength={12}>
+              <Link
+                href="/catalog"
+                className="inline-flex items-center justify-center bg-black hover:bg-[#333333] text-white font-semibold text-[14px] sm:text-[15px] tracking-[0.05em] sm:tracking-[0.1em] px-6 sm:px-12 h-[46px] sm:h-[50px] transition-all duration-300 uppercase"
+              >
+                Каталог
+              </Link>
+            </Magnetic>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export default function Hero({ bf = false }: { bf?: boolean }) {
   // `bf` comes from the server render (page is rebuilt every 5 min), so during
   // the promo the Black Friday poster is already the first slide in the HTML —
@@ -135,9 +182,9 @@ export default function Hero({ bf = false }: { bf?: boolean }) {
   }, [])
 
   // Black Friday poster first, SKIN PROFILE second. Узимку першим — WINTER GLOW.
-  const slides: ('bf' | 'winter' | 'skin')[] = [
+  const slides: ('bf' | 'winter' | 'gifts' | 'skin')[] = [
     ...(showBf ? (['bf'] as const) : []),
-    ...(WINTER_DECOR ? (['winter'] as const) : []),
+    ...(WINTER_DECOR ? (['winter', 'gifts'] as const) : []),
     'skin' as const,
   ]
   const count = slides.length
@@ -185,7 +232,7 @@ export default function Hero({ bf = false }: { bf?: boolean }) {
             onClick={currentSlide === idx ? undefined : () => go(idx)}
           >
             <div className={currentSlide === idx ? 'contents' : 'contents pointer-events-none'}>
-              {kind === 'bf' ? <BlackFridaySlide active={currentSlide === idx} /> : kind === 'winter' ? <WinterGlowSlide /> : <SkinProfileSlide />}
+              {kind === 'bf' ? <BlackFridaySlide active={currentSlide === idx} /> : kind === 'winter' ? <WinterGlowSlide /> : kind === 'gifts' ? <GiftBoxesSlide /> : <SkinProfileSlide />}
             </div>
           </div>
         ))}
