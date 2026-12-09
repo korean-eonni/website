@@ -185,6 +185,9 @@ function GiftBoxesSlide() {
   )
 }
 
+/** 10.12.2026: постер SKIN PROFILE тимчасово схований на її прохання — повернути: true */
+const SHOW_SKIN_PROFILE_SLIDE = false
+
 export default function Hero({ bf = false }: { bf?: boolean }) {
   // `bf` comes from the server render (page is rebuilt every 5 min), so during
   // the promo the Black Friday poster is already the first slide in the HTML —
@@ -206,7 +209,7 @@ export default function Hero({ bf = false }: { bf?: boolean }) {
   const slides: ('bf' | 'winter' | 'gifts' | 'skin')[] = [
     ...(showBf ? (['bf'] as const) : []),
     ...(WINTER_DECOR ? (['winter', 'gifts'] as const) : []),
-    'skin' as const,
+    ...(SHOW_SKIN_PROFILE_SLIDE || !WINTER_DECOR ? (['skin'] as const) : []),
   ]
   const count = slides.length
   const go = useCallback((i: number) => setCurrentSlide(((i % count) + count) % count), [count])
