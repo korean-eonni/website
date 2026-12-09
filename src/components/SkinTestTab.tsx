@@ -37,7 +37,7 @@ export default function SkinTestTab() {
     <>
       {/* Суцільна смужка біля самого низу: iPhone (Safari 26) фарбує нею свою прозору нижню
           панель, тож під плашкою не просвічують товари — як на koreanstory */}
-      <div aria-hidden className="fixed inset-x-0 bottom-0 h-[3px] bg-white z-[59] pointer-events-none" />
+      <div aria-hidden className="fixed inset-x-0 bottom-0 h-[14px] bg-[#E2F9FF] z-[59] lg:hidden" />
       <button
         type="button"
         onClick={() => setOpen(true)}
