@@ -1,5 +1,6 @@
 'use client'
 
+import { skinTabVisible, SKIN_TAB_LIFT_PX } from '@/components/SkinTestTab'
 import './snowGlobe.css'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
@@ -136,7 +137,8 @@ export default function SnowGlobeGift() {
           type="button"
           onClick={openGlobe}
           aria-label="Струсни новорічну кулю та обери подарунок"
-          className="fixed left-4 bottom-4 z-[50] flex items-center gap-2 rounded-full bg-white/95 pl-2 pr-4 py-2 text-[13px] font-semibold text-[#6A55B8] shadow-[0_14px_30px_-14px_rgba(67,72,174,0.7)] ring-1 ring-[#DCD3F7] hover:bg-white transition-colors"
+          style={{ bottom: 16 + (skinTabVisible(pathname) ? SKIN_TAB_LIFT_PX : 0) }}
+          className="fixed left-4 z-[50] flex items-center gap-2 rounded-full bg-white/95 pl-2 pr-4 py-2 text-[13px] font-semibold text-[#6A55B8] shadow-[0_14px_30px_-14px_rgba(67,72,174,0.7)] ring-1 ring-[#DCD3F7] hover:bg-white transition-colors"
         >
           <span className="relative grid h-8 w-8 place-items-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#F4EEFF,#B9A6EC_70%,#8E78D6)]">
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" aria-hidden>

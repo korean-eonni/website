@@ -6,6 +6,7 @@ import { CartProvider } from '@/contexts/CartContext'
 import { WishlistProvider } from '@/contexts/WishlistContext'
 import Header from '@/components/layout/Header'
 import SupportFAB from '@/components/SupportFAB'
+import SkinTestTab from '@/components/SkinTestTab'
 import SnowGlobeGift from '@/components/snowGlobe/SnowGlobeGift'
 import WinterCartBurst from '@/components/winter/WinterCartBurst'
 import LenisProvider from '@/components/providers/LenisProvider'
@@ -210,6 +211,7 @@ export default function RootLayout({
               <div className="h-[86px]" />
               {children}
               <SupportFAB />
+              <SkinTestTab />
               <SnowGlobeGift />
               <WinterCartBurst />
               <PendingPaymentWatcher />
