@@ -144,11 +144,11 @@ function GiftBoxesSlide() {
       </div>
       <div className="hidden lg:block absolute inset-y-0 left-0 w-[60%] bg-gradient-to-r from-[#5E6AA8]/30 to-transparent" />
       {/* Телефон: напис у верхньому правому куті, велика рожева кнопка одразу під рейками */}
-      <div className="lg:hidden absolute top-2 right-5 text-right text-white drop-shadow-md">
+      <div className="lg:hidden absolute top-2 right-5 text-right text-[#1E2A78] [text-shadow:0_0_10px_rgba(255,255,255,0.95),0_0_4px_rgba(255,255,255,0.9)] [filter:drop-shadow(0_0_6px_rgba(255,255,255,0.85))]">
         <h2 className="text-[38px] leading-[37px] font-bebas uppercase">
-          Новорічні<br />бокси <span role="img" aria-label="eonni" className="inline-block align-baseline h-[0.78em] aspect-[139/45.5] bg-white ml-[0.12em] [mask-image:url(/logo.svg)] [mask-size:100%_auto] [mask-position:top] [mask-repeat:no-repeat] [-webkit-mask-image:url(/logo.svg)] [-webkit-mask-size:100%_auto] [-webkit-mask-position:top] [-webkit-mask-repeat:no-repeat]" />
+          Новорічні<br />бокси <span role="img" aria-label="eonni" className="inline-block align-baseline h-[0.78em] aspect-[139/45.5] bg-[#1E2A78] ml-[0.12em] [mask-image:url(/logo.svg)] [mask-size:100%_auto] [mask-position:top] [mask-repeat:no-repeat] [-webkit-mask-image:url(/logo.svg)] [-webkit-mask-size:100%_auto] [-webkit-mask-position:top] [-webkit-mask-repeat:no-repeat]" />
         </h2>
-        <p className="mt-1.5 text-[13px] leading-[17px] font-gilroy">
+        <p className="mt-1.5 text-[16px] leading-[20px] font-gilroy font-bold">
           Для мами, подруги,<br />коханої і для себе
         </p>
       </div>
