@@ -12,6 +12,14 @@ import { OPEN_GLOBE_EVENT } from '@/components/cart/PromoGift'
 /** Сторінки, де куля не з'являється (оформлення, оплата, адмінка). */
 const HIDDEN_PREFIXES = ['/admin', '/checkout', '/orders', '/account']
 
+/**
+ * Сама відкривається при кожному відкритті сайту (повне завантаження сторінки),
+ * поки подарунок не обрано. Під час переходів між сторінками всередині сайту — ні:
+ * прапорець живе в пам'яті сторінки і скидається лише при новому відкритті сайту.
+ */
+let autoOpenedThisLoad = false
+const AUTO_OPEN_MS = 2000 // 10.12.2026: через 2 с після входу на сайт
+
 /** Видима іконка кошика в хедері (на мобільному та десктопі різні екземпляри). */
 function findCart(): HTMLElement | null {
   const all = Array.from(document.querySelectorAll<HTMLElement>('button[aria-label="Кошик"]'))
@@ -38,6 +46,7 @@ export default function SnowGlobeGift() {
   const canPlay = GLOBE_ENABLED && !globeGift && !hiddenHere
 
   const openGlobe = useCallback(async () => {
+    autoOpenedThisLoad = true
     setMounted(true)
     setOpen(true)
     try {
@@ -64,8 +73,28 @@ export default function SnowGlobeGift() {
     }
   }, [])
 
-  // 09.12.2026: куля більше не відкривається сама і не має плаваючої кнопки на
-  // сторінках — лише кнопкою «Струснути кулю» в кошику.
+  // 10.12.2026: знову відкривається сама (через 2 с після входу на сайт); плаваючої
+  // кнопки «Подарунок у кулі» на сторінках немає — повторно струснути можна в кошику.
+  // Автовідкриття: при кожному відкритті сайту, якщо подарунок ще не обрано.
+  useEffect(() => {
+    if (!canPlay) return
+    if (autoOpenedThisLoad) return
+    const t = setTimeout(openGlobe, AUTO_OPEN_MS)
+    return () => clearTimeout(t)
+  }, [canPlay, openGlobe])
+
+  // Браузер відновив сторінку з кешу (кнопка «назад», повернення до вкладки на телефоні) —
+  // це теж нове відкриття сайту.
+  useEffect(() => {
+    if (!canPlay) return
+    const onShow = (e: PageTransitionEvent) => {
+      if (!e.persisted) return
+      autoOpenedThisLoad = false
+      setTimeout(openGlobe, AUTO_OPEN_MS)
+    }
+    window.addEventListener('pageshow', onShow)
+    return () => window.removeEventListener('pageshow', onShow)
+  }, [canPlay, openGlobe])
 
   // Кнопка «Струснути кулю» в кошику — відкриваємо кулю на вимогу.
   useEffect(() => {
