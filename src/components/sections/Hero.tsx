@@ -85,7 +85,7 @@ function WinterGlowSlide() {
       </div>
       {/* легка тінь зліва на комп'ютері, щоб білий текст читався на снігу */}
       <div className="hidden lg:block absolute inset-y-0 left-0 w-[60%] bg-gradient-to-r from-[#5E6AA8]/30 to-transparent" />
-      <div className="relative h-full max-w-[1440px] mx-auto px-6 sm:px-20 lg:px-24 flex items-end lg:items-center pb-[88px] lg:pb-0">
+      <div className="relative h-full max-w-[1440px] mx-auto px-6 sm:px-20 lg:px-24 flex items-end lg:items-center pb-[112px] lg:pb-0">
         <div className="max-w-[767px] text-white drop-shadow-md">
           <h1 className="text-[44px] leading-[46px] sm:text-[72px] sm:leading-[76px] lg:text-[100px] lg:leading-[100px] font-bebas uppercase">
             Сяйво крізь мороз
