@@ -10,7 +10,7 @@ import CapsuleSnow from '@/components/winter/CapsuleSnow'
 import { WINTER_DECOR } from '@/lib/winterDecor'
 
 /** How long each slide stays before switching to the next one. */
-const AUTOPLAY_MS = 7000
+const AUTOPLAY_MS = 5000
 
 function SkinProfileSlide() {
   return (
