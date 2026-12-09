@@ -11,13 +11,6 @@ import { OPEN_GLOBE_EVENT } from '@/components/cart/PromoGift'
 
 /** Сторінки, де куля не з'являється (оформлення, оплата, адмінка). */
 const HIDDEN_PREFIXES = ['/admin', '/checkout', '/orders', '/account']
-/**
- * Сама відкривається при кожному відкритті сайту (повне завантаження сторінки),
- * поки подарунок не обрано. Під час переходів між сторінками всередині сайту — ні:
- * прапорець живе в пам'яті сторінки і скидається лише при новому відкритті сайту.
- */
-let autoOpenedThisLoad = false
-const AUTO_OPEN_MS = 2500
 
 /** Видима іконка кошика в хедері (на мобільному та десктопі різні екземпляри). */
 function findCart(): HTMLElement | null {
@@ -45,7 +38,6 @@ export default function SnowGlobeGift() {
   const canPlay = GLOBE_ENABLED && !globeGift && !hiddenHere
 
   const openGlobe = useCallback(async () => {
-    autoOpenedThisLoad = true
     setMounted(true)
     setOpen(true)
     try {
@@ -72,26 +64,8 @@ export default function SnowGlobeGift() {
     }
   }, [])
 
-  // Автовідкриття: при кожному відкритті сайту, якщо подарунок ще не обрано.
-  useEffect(() => {
-    if (!canPlay) return
-    if (autoOpenedThisLoad) return
-    const t = setTimeout(openGlobe, AUTO_OPEN_MS)
-    return () => clearTimeout(t)
-  }, [canPlay, openGlobe])
-
-  // Браузер відновив сторінку з кешу (кнопка «назад», повернення до вкладки на телефоні) —
-  // це теж нове відкриття сайту.
-  useEffect(() => {
-    if (!canPlay) return
-    const onShow = (e: PageTransitionEvent) => {
-      if (!e.persisted) return
-      autoOpenedThisLoad = false
-      setTimeout(openGlobe, AUTO_OPEN_MS)
-    }
-    window.addEventListener('pageshow', onShow)
-    return () => window.removeEventListener('pageshow', onShow)
-  }, [canPlay, openGlobe])
+  // 09.12.2026: куля більше не відкривається сама і не має плаваючої кнопки на
+  // сторінках — лише кнопкою «Струснути кулю» в кошику.
 
   // Кнопка «Струснути кулю» в кошику — відкриваємо кулю на вимогу.
   useEffect(() => {
@@ -130,21 +104,6 @@ export default function SnowGlobeGift() {
           cartEmpty={items.length === 0}
           onClose={() => setSavedId(null)}
         />
-      )}
-      {canPlay && !open && (
-        <button
-          type="button"
-          onClick={openGlobe}
-          aria-label="Струсни новорічну кулю та обери подарунок"
-          className="fixed left-4 bottom-4 z-[50] flex items-center gap-2 rounded-full bg-white/95 pl-2 pr-4 py-2 text-[13px] font-semibold text-[#6A55B8] shadow-[0_14px_30px_-14px_rgba(67,72,174,0.7)] ring-1 ring-[#DCD3F7] hover:bg-white transition-colors"
-        >
-          <span className="relative grid h-8 w-8 place-items-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#F4EEFF,#B9A6EC_70%,#8E78D6)]">
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
-              <path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M12 3l-2 2m2-2 2 2m-2 16-2-2m2 2 2-2" />
-            </svg>
-          </span>
-          Подарунок у кулі
-        </button>
       )}
     </>
   )

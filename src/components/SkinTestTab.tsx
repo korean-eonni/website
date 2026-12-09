@@ -11,8 +11,8 @@ import { usePathname } from 'next/navigation'
  */
 const HIDDEN_PREFIXES = ['/skin-test', '/admin', '/checkout', '/orders', '/cart']
 
-/** Наскільки піднімати плаваючі кнопки, коли плашка видима. */
-export const SKIN_TAB_LIFT_PX = 52
+/** Наскільки піднімати «Подарунок у кулі» на телефоні, коли плашка видима. */
+export const SKIN_TAB_LIFT_PX = 46
 
 export function skinTabVisible(pathname: string): boolean {
   return !HIDDEN_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + '/'))
@@ -39,14 +39,14 @@ export default function SkinTestTab() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Skin Test: дізнайся свій тип шкіри"
-        className="fixed bottom-0 right-4 z-[60] w-[174px] h-[50px] rounded-t-[14px] bg-[#CBC3FA] hover:bg-[#D8D2FC] text-[#1F1A33] font-gilroy flex items-center justify-center gap-2 shadow-[0_-6px_20px_-10px_rgba(67,72,174,0.6)] transition-colors"
+        className="fixed bottom-0 left-1/2 -translate-x-1/2 z-[60] w-[174px] h-[38px] rounded-t-[12px] bg-[#CBC3FA] hover:bg-[#D8D2FC] text-[#1F1A33] font-gilroy flex items-center justify-center gap-2 shadow-[0_-6px_20px_-10px_rgba(67,72,174,0.6)] transition-colors"
       >
         <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="currentColor" aria-hidden>
           <path d="M12 2l1.8 5.6L19.5 9.5l-5.7 1.9L12 17l-1.8-5.6L4.5 9.5l5.7-1.9z" />
         </svg>
         <span className="flex flex-col items-start leading-tight">
-          <span className="text-[14px] font-bold uppercase tracking-[0.04em]">Skin Test</span>
-          <span className="text-[11px] font-semibold">дізнайся тип шкіри</span>
+          <span className="text-[13px] font-bold uppercase tracking-[0.04em]">Skin Test</span>
+          <span className="text-[10px] font-semibold">дізнайся тип шкіри</span>
         </span>
       </button>
 

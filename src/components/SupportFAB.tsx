@@ -2,8 +2,6 @@
 
 import { useState, useEffect, useRef } from 'react'
 import Magnetic from '@/components/ui/Magnetic'
-import { usePathname } from 'next/navigation'
-import { skinTabVisible, SKIN_TAB_LIFT_PX } from '@/components/SkinTestTab'
 
 // Distance to lift the FAB when the floating capsule is docked at the bottom of
 // the viewport (mobile drag). Keeps the chat icon visible above the capsule.
@@ -46,7 +44,6 @@ export default function SupportFAB() {
   const [open, setOpen] = useState(false)
   const [capsuleAtBottom, setCapsuleAtBottom] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
-  const lift = skinTabVisible(usePathname() || '/') ? SKIN_TAB_LIFT_PX : 0
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -73,7 +70,7 @@ export default function SupportFAB() {
     <div
       ref={ref}
       className="fixed right-6 z-[70] flex flex-col-reverse items-end gap-3 transition-[bottom] duration-500 ease-out"
-      style={{ bottom: (capsuleAtBottom ? FAB_LIFT_PX : 24) + lift }}
+      style={{ bottom: capsuleAtBottom ? FAB_LIFT_PX : 24 }}
     >
       {/* Main toggle button */}
       <Magnetic strength={12}>
