@@ -106,6 +106,7 @@ export default function CartPage() {
                 Схоже, ви ще нічого не додали до кошика. Перегляньте наш каталог та знайдіть ідеальні засоби для вашої шкіри!
               </p>
               <GlobeGiftWaiting />
+              <GlobeGiftInvite emptyCart />
               <Link
                 href="/catalog"
                 className="inline-block px-10 py-4 bg-[#4348AE] text-white font-semibold rounded-lg hover:bg-[#373B8A] transition-colors"

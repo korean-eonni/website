@@ -35,11 +35,14 @@ export default function SkinTestTab() {
 
   return (
     <>
+      {/* Суцільна смужка біля самого низу: iPhone (Safari 26) фарбує нею свою прозору нижню
+          панель, тож під плашкою не просвічують товари — як на koreanstory */}
+      <div aria-hidden className="fixed inset-x-0 bottom-0 h-[3px] bg-white z-[59] pointer-events-none" />
       <button
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Skin Test: дізнайся свій тип шкіри"
-        className="fixed bottom-0 left-1/2 -translate-x-1/2 z-[60] w-[174px] h-[38px] rounded-t-[12px] bg-gradient-to-r from-[#C6D4FF] via-[#DCCBFA] to-[#F6C9E2] hover:brightness-105 text-[#1F1A33] font-gilroy flex items-center justify-center gap-2 shadow-[0_-6px_20px_-10px_rgba(67,72,174,0.6)] transition-colors after:content-[''] after:absolute after:inset-x-0 after:top-full after:h-[200px] after:bg-gradient-to-r after:from-[#C6D4FF] after:via-[#DCCBFA] after:to-[#F6C9E2]"
+        className="fixed bottom-0 left-1/2 -translate-x-1/2 z-[60] w-[174px] h-[38px] rounded-t-[12px] bg-gradient-to-r from-[#C6D4FF] via-[#DCCBFA] to-[#F6C9E2] hover:brightness-105 text-[#1F1A33] font-gilroy flex items-center justify-center gap-2 shadow-[0_-6px_20px_-10px_rgba(67,72,174,0.6)] transition-colors"
       >
         {/* ромбик — той самий, що крапка над «і» в логотипі eonni */}
         <svg viewBox="129.128 0 8.896 8.93" className="h-[11px] w-[11px] shrink-0" fill="currentColor" aria-hidden>

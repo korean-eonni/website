@@ -95,11 +95,12 @@ export const OPEN_GLOBE_EVENT = 'eonni:open-globe'
  * Ненав'язливе нагадування в кошику: маску ще не обрано — можна струснути кулю.
  * Показується лише коли в кошику є товари, а подарунка з кулі ще немає.
  */
-export function GlobeGiftInvite({ compact = false }: { compact?: boolean }) {
+export function GlobeGiftInvite({ compact = false, emptyCart = false }: { compact?: boolean; emptyCart?: boolean }) {
   const { globeGift, items } = useCart()
-  if (!GLOBE_ENABLED || globeGift || items.length === 0) return null
+  // emptyCart — варіант для порожнього кошика (09.12: куля тепер лише в кошику)
+  if (!GLOBE_ENABLED || globeGift || (!emptyCart && items.length === 0)) return null
   return (
-    <div className={`${compact ? 'py-2.5' : 'py-4'} flex items-center gap-3`}>
+    <div className={`${compact ? 'py-2.5' : 'py-4'} flex items-center gap-3 ${emptyCart ? `text-left rounded-[16px] bg-[#F4F0FF] ring-1 ring-[#DCD3F7] px-4 mx-auto ${compact ? 'mt-4' : 'mb-8 max-w-md'}` : ''}`}>
       <span className={`${compact ? 'h-8 w-8' : 'h-9 w-9'} grid flex-shrink-0 place-items-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#F7F2FF,#C9BAEE_70%,#A693DE)]`}>
         <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
           <path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M12 3l-2 2m2-2 2 2m-2 16-2-2m2 2 2-2" />

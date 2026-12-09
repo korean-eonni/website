@@ -187,6 +187,7 @@ export default function CartDropdown() {
               </svg>
               <p className="text-[#666] text-[14px]">Кошик порожній</p>
               <GlobeGiftWaiting compact />
+              <GlobeGiftInvite compact emptyCart />
               <Link
                 href="/catalog"
                 onClick={() => setIsOpen(false)}
