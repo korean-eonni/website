@@ -38,20 +38,25 @@ export default function EasyReviewForm({
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState(false)
   const [viewH, setViewH] = useState<number | null>(null)
+  const [viewTop, setViewTop] = useState(0)
+  const nameFilled = useRef(false)
   const textRef = useRef<HTMLTextAreaElement>(null)
   const closeRef = useRef(onClose)
   closeRef.current = onClose
 
-  // Ім'я з акаунта підставляємо саме.
+  // Ім'я з акаунта підставляємо ОДИН раз за відкриття — інакше стерти його неможливо
+  // (поле одразу заповнювалось знову).
   useEffect(() => {
-    if (isOpen && user && !name) {
+    if (!isOpen) { nameFilled.current = false; return }
+    if (user && !nameFilled.current) {
+      nameFilled.current = true
       const n = [user.first_name, user.last_name?.charAt(0) ? `${user.last_name.charAt(0)}.` : '']
         .filter(Boolean)
         .join(' ')
         .trim()
-      if (n) setName(n)
+      if (n) setName((cur) => cur || n)
     }
-  }, [isOpen, user, name])
+  }, [isOpen, user])
 
   // Поки форма відкрита: сторінка під нею не прокручується, Esc закриває,
   // висота форми = видима частина екрана (над клавіатурою).
@@ -62,14 +67,17 @@ export default function EasyReviewForm({
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeRef.current() }
     window.addEventListener('keydown', onKey)
     const vv = window.visualViewport
-    const fit = () => setViewH(vv ? vv.height : window.innerHeight)
+    // iPhone з клавіатурою зсуває видиму частину вниз (offsetTop) — форма їде слідом
+    const fit = () => { setViewH(vv ? vv.height : window.innerHeight); setViewTop(vv ? vv.offsetTop : 0) }
     fit()
     vv?.addEventListener('resize', fit)
+    vv?.addEventListener('scroll', fit)
     window.addEventListener('resize', fit)
     return () => {
       document.body.style.overflow = prevOverflow
       window.removeEventListener('keydown', onKey)
       vv?.removeEventListener('resize', fit)
+      vv?.removeEventListener('scroll', fit)
       window.removeEventListener('resize', fit)
     }
   }, [isOpen])
@@ -78,15 +86,22 @@ export default function EasyReviewForm({
   useEffect(() => {
     const t = textRef.current
     if (!t) return
+    // поле росте з текстом, але не вище ~третини видимої частини екрана: решту гортаєш
+    // усередині поля, а курсор завжди лишається на виду (не під клавіатурою)
+    const maxH = Math.max(120, Math.round((viewH ?? window.innerHeight) * 0.38))
+    const keep = t.scrollTop // height:auto скидає прокрутку поля — без цього курсор «зникав»
     t.style.height = 'auto'
-    t.style.height = Math.max(120, t.scrollHeight) + 'px'
-  }, [text, isOpen])
+    t.style.height = Math.min(maxH, Math.max(120, t.scrollHeight)) + 'px'
+    t.style.overflowY = t.scrollHeight > maxH ? 'auto' : 'hidden'
+    // пишуть у кінці — показуємо кінець; редагують середину — лишаємо, де було
+    t.scrollTop = t.selectionEnd >= t.value.length ? t.scrollHeight : keep
+  }, [text, isOpen, viewH])
 
   // Коли висота змінилась (відкрилась клавіатура) — тримаємо поле, де пишуть, на виду.
   useEffect(() => {
     const el = document.activeElement as HTMLElement | null
     if (el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT')) {
-      el.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+      el.scrollIntoView({ block: 'nearest' })
     }
   }, [viewH])
 
@@ -143,7 +158,8 @@ export default function EasyReviewForm({
   return createPortal(
     <div
       className="fixed inset-x-0 top-0 z-[1000] flex items-end sm:items-center justify-center sm:p-4"
-      style={{ height: viewH ? `${viewH}px` : '100dvh' }}
+      style={{ height: viewH ? `${viewH}px` : '100dvh', transform: viewTop ? `translateY(${viewTop}px)` : undefined }}
+      data-lenis-prevent
       role="dialog"
       aria-modal="true"
       aria-label="Залишити відгук"
@@ -214,13 +230,13 @@ export default function EasyReviewForm({
               onChange={(e) => setText(e.target.value)}
               onFocus={(e) => {
                 const el = e.currentTarget
-                setTimeout(() => el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 350)
+                setTimeout(() => el.scrollIntoView({ block: 'nearest' }), 350)
               }}
               maxLength={2000}
               rows={4}
               placeholder={productName ? 'Що вам сподобалось? Як працює засіб?' : 'Як вам замовлення, доставка, косметика?'}
               aria-label="Текст відгуку"
-              className="mt-5 block w-full min-h-[120px] max-h-[45vh] px-4 py-3 bg-white text-black caret-[#4348AE] placeholder:text-black/35 text-[16px] leading-[24px] border-2 border-[#E4DEFA] rounded-[16px] outline-none focus:border-[#4348AE] transition-colors resize-none"
+              className="mt-5 block w-full min-h-[120px] px-4 py-3 bg-white text-black caret-[#4348AE] placeholder:text-black/35 text-[16px] leading-[24px] border-2 border-[#E4DEFA] rounded-[16px] outline-none focus:border-[#4348AE] transition-colors resize-none select-text selection:bg-[#4348AE]/25"
             />
 
             {/* Ім'я */}
@@ -230,13 +246,13 @@ export default function EasyReviewForm({
               onChange={(e) => setName(e.target.value)}
               onFocus={(e) => {
                 const el = e.currentTarget
-                setTimeout(() => el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 350)
+                setTimeout(() => el.scrollIntoView({ block: 'nearest' }), 350)
               }}
               maxLength={50}
               autoComplete="given-name"
               placeholder="Ваше ім'я"
               aria-label="Ваше ім'я"
-              className="mt-3 block w-full h-[52px] px-4 bg-white text-black caret-[#4348AE] placeholder:text-black/35 text-[16px] border-2 border-[#E4DEFA] rounded-[16px] outline-none focus:border-[#4348AE] transition-colors"
+              className="mt-3 block w-full h-[52px] px-4 bg-white text-black select-text selection:bg-[#4348AE]/25 caret-[#4348AE] placeholder:text-black/35 text-[16px] border-2 border-[#E4DEFA] rounded-[16px] outline-none focus:border-[#4348AE] transition-colors"
             />
 
             {error && <p className="mt-3 text-[14px] text-red-600">{error}</p>}
