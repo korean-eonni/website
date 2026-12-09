@@ -38,12 +38,16 @@ export default function SkinTestTab() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="fixed bottom-0 left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-24px)] max-w-[440px] h-[44px] rounded-t-[14px] bg-[#CBC3FA] hover:bg-[#D8D2FC] text-[#1F1A33] font-gilroy font-bold uppercase tracking-[0.04em] text-[14px] flex items-center justify-center gap-2 shadow-[0_-6px_20px_-10px_rgba(67,72,174,0.6)] transition-colors"
+        aria-label="Skin Test: дізнайся свій тип шкіри"
+        className="fixed bottom-0 right-4 z-[60] w-[174px] h-[50px] rounded-t-[14px] bg-[#CBC3FA] hover:bg-[#D8D2FC] text-[#1F1A33] font-gilroy flex items-center justify-center gap-2 shadow-[0_-6px_20px_-10px_rgba(67,72,174,0.6)] transition-colors"
       >
-        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden>
+        <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="currentColor" aria-hidden>
           <path d="M12 2l1.8 5.6L19.5 9.5l-5.7 1.9L12 17l-1.8-5.6L4.5 9.5l5.7-1.9z" />
         </svg>
-        Skin Test: дізнайся свій тип шкіри
+        <span className="flex flex-col items-start leading-tight">
+          <span className="text-[14px] font-bold uppercase tracking-[0.04em]">Skin Test</span>
+          <span className="text-[11px] font-semibold">дізнайся тип шкіри</span>
+        </span>
       </button>
 
       {open && (
