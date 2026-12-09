@@ -10,6 +10,7 @@ import SubscribeSection from '@/components/sections/SubscribeSection'
 import DeliverySection from '@/components/sections/DeliverySection'
 import Footer from '@/components/layout/Footer'
 import SnowDrift from '@/components/winter/SnowDrift'
+import { SkinTestStub } from '@/components/SkinTestTab'
 import { listProducts, CARD_COLUMNS } from '@/lib/productStore'
 import { NOT_GIFT_SET_SQL } from '@/lib/giftSets'
 import { isUnavailable } from '@/lib/stock'
@@ -120,6 +121,11 @@ export default async function Home() {
 
       {/* Spacer: header height + hero visible area */}
       <div className="h-[100svh]" />
+
+      {/* Корінець Skin Test — стоїть на верхньому краї блакитного блоку і їде разом з ним */}
+      <div className="relative z-[11] flex justify-center -mb-px">
+        <SkinTestStub />
+      </div>
 
       {/* Content sections that scroll over the hero.
           translate3d promotes this to its own GPU layer so the fixed hero behind it doesn't
