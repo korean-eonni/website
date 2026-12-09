@@ -45,7 +45,7 @@ export function SkinTestStub({ fixed = false }: { fixed?: boolean }) {
       {DIAMOND}
       <span className="flex flex-col items-start leading-tight">
         <span className="text-[13px] font-bold uppercase tracking-[0.04em]">Skin Test</span>
-        <span className="text-[10px] font-semibold">дізнайся тип шкіри</span>
+        <span className="text-[10px] font-semibold">дізнайся свій тип шкіри</span>
       </span>
     </button>
   )
