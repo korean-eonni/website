@@ -33,7 +33,7 @@ function SkinProfileSlide() {
       </div>
 
       {/* Content */}
-      <div className="relative h-full max-w-[1440px] mx-auto px-6 sm:px-8 lg:px-12 flex items-center">
+      <div className="relative h-full max-w-[1440px] mx-auto px-6 sm:px-20 lg:px-24 flex items-center">
         <div className="max-w-[767px] text-white drop-shadow-md">
           <h1 className="text-[44px] leading-[48px] sm:text-[72px] sm:leading-[80px] lg:text-[100px] lg:leading-[100px] font-bebas uppercase tracking-[0]">
             SKIN PROFILE
@@ -69,40 +69,43 @@ function SkinProfileSlide() {
 
 function WinterGlowSlide() {
   return (
-    <>
-      <div className="absolute inset-0">
+    <div className="absolute inset-0 bg-gradient-to-b from-[#CCDEF4] via-[#A9BCE3] to-[#7F8FC9] lg:bg-none lg:bg-[#CCDEF4]">
+      {/* Фото: на телефоні — верхня частина постера (текст під обличчям, не на ньому);
+          на комп'ютері — праворуч, ліворуч зливається зі снігом */}
+      <div className="absolute inset-x-0 top-0 h-[58%] lg:h-full lg:left-auto lg:w-[62%] [mask-image:linear-gradient(to_bottom,black_70%,transparent)] lg:[mask-image:linear-gradient(to_right,transparent,black_28%)]">
         <Image
-          src="/hero-image.png"
-          alt="Winter Glow"
+          src="/hero-winter-girl.jpg"
+          alt="Сяйво крізь мороз"
           fill
-          className="object-cover"
+          className="object-cover object-[50%_30%]"
           priority
-          sizes="100vw"
+          sizes="(min-width:1024px) 62vw, 100vw"
           quality={82}
         />
-        <div className="absolute inset-0 bg-black/5" />
       </div>
-      <div className="relative h-full max-w-[1440px] mx-auto px-6 sm:px-8 lg:px-12 flex items-center">
+      {/* легка тінь зліва на комп'ютері, щоб білий текст читався на снігу */}
+      <div className="hidden lg:block absolute inset-y-0 left-0 w-[60%] bg-gradient-to-r from-[#5E6AA8]/45 to-transparent" />
+      <div className="relative h-full max-w-[1440px] mx-auto px-6 sm:px-20 lg:px-24 flex items-end lg:items-center pb-28 lg:pb-0">
         <div className="max-w-[767px] text-white drop-shadow-md">
-          <h1 className="text-[44px] leading-[48px] sm:text-[72px] sm:leading-[80px] lg:text-[100px] lg:leading-[100px] font-bebas uppercase tracking-[0]">
-            Winter Glow
+          <h1 className="text-[44px] leading-[46px] sm:text-[72px] sm:leading-[76px] lg:text-[100px] lg:leading-[100px] font-bebas uppercase">
+            Сяйво крізь мороз
           </h1>
-          <p className="mt-4 sm:mt-6 max-w-[520px] text-[15px] leading-[21px] sm:text-[18px] sm:leading-[24px] lg:text-[20px] lg:leading-[26px] font-gilroy">
-            Подаруй сяйво собі та тим, кого любиш.
+          <p className="mt-3 sm:mt-6 max-w-[520px] text-[15px] leading-[21px] sm:text-[18px] sm:leading-[24px] lg:text-[20px] lg:leading-[26px] font-gilroy">
+            Усе, що потрібно шкірі взимку
           </p>
-          <div className="mt-8 sm:mt-10 flex flex-wrap items-center gap-3 sm:gap-4">
+          <div className="mt-6 sm:mt-10 flex flex-wrap items-center gap-3 sm:gap-4">
             <Magnetic strength={12}>
               <Link
                 href="/catalog?winter=1"
-                className="inline-flex items-center justify-center bg-primary hover:bg-primary-light text-black uppercase transition-all duration-300 px-6 sm:px-8 h-[46px] sm:h-[50px] text-[15px] sm:text-[17px] font-semibold"
+                className="inline-flex items-center justify-center bg-[#CBC3FA] hover:bg-[#D8D2FC] text-black uppercase transition-all duration-300 px-5 sm:px-8 h-[46px] sm:h-[50px] text-[16px] sm:text-[18px] font-semibold"
               >
-                Зимова добірка
+                Зимова підбірка
               </Link>
             </Magnetic>
             <Magnetic strength={12}>
               <Link
                 href="/catalog"
-                className="inline-flex items-center justify-center bg-black hover:bg-[#333333] text-white font-semibold text-[14px] sm:text-[15px] tracking-[0.05em] sm:tracking-[0.1em] px-8 sm:px-12 py-3 sm:py-4 transition-all duration-300 uppercase"
+                className="inline-flex items-center justify-center bg-black hover:bg-[#333333] text-white font-semibold text-[14px] sm:text-[15px] tracking-[0.05em] sm:tracking-[0.1em] px-6 sm:px-12 h-[46px] sm:h-[50px] transition-all duration-300 uppercase"
               >
                 Каталог
               </Link>
@@ -110,7 +113,7 @@ function WinterGlowSlide() {
           </div>
         </div>
       </div>
-    </>
+    </div>
   )
 }
 
@@ -150,10 +153,7 @@ export default function Hero({ bf = false }: { bf?: boolean }) {
 
   return (
     <section
-      className="relative h-full w-full overflow-hidden"
-      style={{ backgroundImage: "url('/promo-gradient.png')", backgroundSize: 'cover', backgroundPosition: 'center' }}
-      // Pause only while a real mouse hovers the banner — on phones a tap would
-      // otherwise "enter" forever and stop the rotation.
+      className="relative h-full w-full overflow-hidden bg-[#F5F4F8] pt-[92px] [--peek:0px] [--gap:0px]"
       onPointerEnter={(e) => {
         if (e.pointerType === 'mouse') setPaused(true)
       }}
@@ -171,33 +171,54 @@ export default function Hero({ bf = false }: { bf?: boolean }) {
         go(currentSlide + (end < start ? 1 : -1))
       }}
     >
-      {slides.map((kind, idx) => (
-        <div
-          key={kind}
-          className={`absolute inset-0 transition-opacity duration-700 ${currentSlide === idx ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
-          aria-hidden={currentSlide !== idx}
-        >
-          {kind === 'bf' ? <BlackFridaySlide active={currentSlide === idx} /> : kind === 'winter' ? <WinterGlowSlide /> : <SkinProfileSlide />}
-        </div>
-      ))}
+      {/* Стрічка постерів: активний по центру, по краях видно сусідні */}
+      <div
+        className="flex h-full gap-[var(--gap)] transition-transform duration-700 ease-[cubic-bezier(.22,.61,.36,1)]"
+        style={{ transform: `translateX(calc(var(--peek) + var(--gap) - ${currentSlide} * (100% - 2 * var(--peek) - var(--gap))))` }}
+      >
+        {slides.map((kind, idx) => (
+          <div
+            key={kind}
+            className={`relative h-full flex-none w-[calc(100%-2*var(--peek)-2*var(--gap))] overflow-hidden transition-opacity duration-700 ${currentSlide === idx ? '' : 'opacity-70 cursor-pointer'}`}
+            style={{ backgroundImage: "url('/promo-gradient.png')", backgroundSize: 'cover', backgroundPosition: 'center' }}
+            aria-hidden={currentSlide !== idx}
+            onClick={currentSlide === idx ? undefined : () => go(idx)}
+          >
+            <div className={currentSlide === idx ? 'contents' : 'contents pointer-events-none'}>
+              {kind === 'bf' ? <BlackFridaySlide active={currentSlide === idx} /> : kind === 'winter' ? <WinterGlowSlide /> : <SkinProfileSlide />}
+            </div>
+          </div>
+        ))}
+      </div>
 
       {/* Новорічний «сніг» з капсул */}
       <CapsuleSnow />
 
-      {/* Carousel Dots */}
       {count > 1 && (
-        <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 flex gap-3 z-10">
-          {Array.from({ length: count }).map((_, index) => (
+        <>
+          {[-1, 1].map((d) => (
             <button
-              key={index}
-              onClick={() => go(index)}
-              className={`w-3 h-3 rounded-full border-2 border-white transition-all duration-300 ${
-                index === currentSlide ? 'bg-[#E2F9FF]' : 'bg-transparent hover:bg-white/50'
-              }`}
-              aria-label={`Слайд ${index + 1}`}
-            />
+              key={d}
+              onClick={() => go(currentSlide + d)}
+              aria-label={d < 0 ? 'Попередній постер' : 'Наступний постер'}
+              className={`hidden sm:flex absolute top-1/2 mt-[40px] -translate-y-1/2 z-20 w-11 h-11 lg:w-12 lg:h-12 items-center justify-center rounded-full bg-white/90 hover:bg-white shadow-md text-[#2B2A4C] transition ${d < 0 ? 'left-4 lg:left-6' : 'right-4 lg:right-6'}`}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d={d < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} />
+              </svg>
+            </button>
           ))}
-        </div>
+          <div className="absolute bottom-7 sm:bottom-9 left-1/2 -translate-x-1/2 flex gap-2.5 z-20">
+            {slides.map((_, index) => (
+              <button
+                key={index}
+                onClick={() => go(index)}
+                className={`h-2 rounded-full transition-all duration-300 ${index === currentSlide ? 'w-6 bg-white' : 'w-2 bg-white/60 hover:bg-white/80'}`}
+                aria-label={`Слайд ${index + 1}`}
+              />
+            ))}
+          </div>
+        </>
       )}
     </section>
   )

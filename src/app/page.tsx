@@ -113,12 +113,12 @@ export default async function Home() {
     <main className="min-h-screen -mt-[86px]">
       {/* Hero spans the full viewport from top:0 — so the floating header capsule
           appears DIRECTLY over the Hero face image, with no gap or backdrop strip. */}
-      <div className="fixed top-0 left-0 right-0 h-screen z-0 bg-[#E2F9FF]">
+      <div className="fixed top-0 left-0 right-0 h-[100svh] z-0 bg-[#F5F4F8]">
         <Hero bf={blackFridayPhase() !== 'after'} />
       </div>
 
       {/* Spacer: header height + hero visible area */}
-      <div className="h-[576px] sm:h-[652px] lg:h-[calc(100vh)]" />
+      <div className="h-[100svh]" />
 
       {/* Content sections that scroll over the hero.
           translate3d promotes this to its own GPU layer so the fixed hero behind it doesn't
