@@ -69,10 +69,10 @@ function SkinProfileSlide() {
 
 function WinterGlowSlide() {
   return (
-    <div className="absolute inset-0 bg-gradient-to-b from-[#CCDEF4] via-[#A9BCE3] to-[#7F8FC9] lg:bg-none lg:bg-[#CCDEF4]">
+    <div className="absolute inset-0 bg-gradient-to-b from-[#CCDEF4] via-[#C4D2F1] to-[#B4BFEA] lg:bg-none lg:bg-[#CCDEF4]">
       {/* Фото: на телефоні — верхня частина постера (текст під обличчям, не на ньому);
           на комп'ютері — праворуч, ліворуч зливається зі снігом */}
-      <div className="absolute inset-x-0 top-0 h-[58%] lg:h-full lg:left-auto lg:w-[62%] [mask-image:linear-gradient(to_bottom,black_70%,transparent)] lg:[mask-image:linear-gradient(to_right,transparent,black_28%)]">
+      <div className="absolute inset-x-0 top-0 h-[66%] lg:h-full lg:left-auto lg:w-[62%] [mask-image:linear-gradient(to_bottom,black_86%,transparent)] lg:[mask-image:linear-gradient(to_right,transparent,black_16%)]">
         <Image
           src="/hero-winter-girl.jpg"
           alt="Сяйво крізь мороз"
@@ -84,8 +84,8 @@ function WinterGlowSlide() {
         />
       </div>
       {/* легка тінь зліва на комп'ютері, щоб білий текст читався на снігу */}
-      <div className="hidden lg:block absolute inset-y-0 left-0 w-[60%] bg-gradient-to-r from-[#5E6AA8]/45 to-transparent" />
-      <div className="relative h-full max-w-[1440px] mx-auto px-6 sm:px-20 lg:px-24 flex items-end lg:items-center pb-28 lg:pb-0">
+      <div className="hidden lg:block absolute inset-y-0 left-0 w-[60%] bg-gradient-to-r from-[#5E6AA8]/30 to-transparent" />
+      <div className="relative h-full max-w-[1440px] mx-auto px-6 sm:px-20 lg:px-24 flex items-end lg:items-center pb-[88px] lg:pb-0">
         <div className="max-w-[767px] text-white drop-shadow-md">
           <h1 className="text-[44px] leading-[46px] sm:text-[72px] sm:leading-[76px] lg:text-[100px] lg:leading-[100px] font-bebas uppercase">
             Сяйво крізь мороз
