@@ -26,6 +26,12 @@ export default function AdminReviewsPage() {
   const fetchReviews = async () => {
     try {
       const response = await fetch('/api/admin/reviews')
+      // вхід в адмінку застарів — раніше сторінка мовчки показувала «0 відгуків»
+      if (response.status === 401) {
+        window.location.href = '/admin'
+        return
+      }
+      if (!response.ok) alert('Не вдалося завантажити відгуки. Оновіть сторінку.')
       if (response.ok) {
         const data = await response.json()
         setReviews(data.reviews || [])
