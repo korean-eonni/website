@@ -39,10 +39,11 @@ export default function SkinTestTab() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Skin Test: дізнайся свій тип шкіри"
-        className="fixed bottom-0 left-1/2 -translate-x-1/2 z-[60] w-[174px] h-[38px] rounded-t-[12px] bg-[#CBC3FA] hover:bg-[#D8D2FC] text-[#1F1A33] font-gilroy flex items-center justify-center gap-2 shadow-[0_-6px_20px_-10px_rgba(67,72,174,0.6)] transition-colors"
+        className="fixed bottom-0 left-1/2 -translate-x-1/2 z-[60] w-[174px] h-[38px] rounded-t-[12px] bg-gradient-to-r from-[#C6D4FF] via-[#DCCBFA] to-[#F6C9E2] hover:brightness-105 text-[#1F1A33] font-gilroy flex items-center justify-center gap-2 shadow-[0_-6px_20px_-10px_rgba(67,72,174,0.6)] transition-colors"
       >
-        <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="currentColor" aria-hidden>
-          <path d="M12 2l1.8 5.6L19.5 9.5l-5.7 1.9L12 17l-1.8-5.6L4.5 9.5l5.7-1.9z" />
+        {/* ромбик — той самий, що крапка над «і» в логотипі eonni */}
+        <svg viewBox="129.128 0 8.896 8.93" className="h-[11px] w-[11px] shrink-0" fill="currentColor" aria-hidden>
+          <path d="M138.024 4.46509L133.576 8.93002L129.128 4.46509L133.576 0L138.024 4.46509Z" />
         </svg>
         <span className="flex flex-col items-start leading-tight">
           <span className="text-[13px] font-bold uppercase tracking-[0.04em]">Skin Test</span>
