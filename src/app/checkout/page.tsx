@@ -152,7 +152,8 @@ export default function CheckoutPage() {
   // maxOrderable = 0 для неактивного товару, «Скоро в наявності» та нульового
   // залишку, тож одна умова покриває всі чотири перевірки: активність,
   // coming_soon, фактичний залишок і кількість, що його перевищує.
-  const cartHasProblems = items.some((i) => i.quantity > maxOrderable(i.product ?? {}))
+  // Зайву кількість кошик зменшує сам (CartContext), тож тут — лише недоступні товари.
+  const cartHasProblems = items.some((i) => maxOrderable(i.product ?? {}) === 0)
 
   // Заповнювати форму немає сенсу — повертаємо до кошика, де видно, який саме
   // товар заважає, і показуємо причину.

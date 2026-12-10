@@ -7,6 +7,7 @@ import { loadSession } from '@/lib/sessionBootstrap'
 import { PROMO_MIN_SUBTOTAL } from '@/lib/promoCodes'
 import { GLOBE_GIFT_KEY, globeGiftById, GlobeGift } from '@/lib/globeGift'
 import { CART_ADDED_EVENT } from '@/lib/winterDecor'
+import { maxOrderable } from '@/lib/stock'
 
 const PROMO_KEY = 'eonni_gift_promo'
 
@@ -65,6 +66,9 @@ type CartContextType = {
   removeItem: (itemId: string) => Promise<void>
   clearCart: () => Promise<void>
   refreshCart: () => Promise<void>
+  /** Кошик сам зменшив кількість до доступної — показати покупцю пояснення. */
+  stockReduced: boolean
+  dismissStockReduced: () => void
 }
 
 const CartContext = createContext<CartContextType | null>(null)
@@ -253,6 +257,36 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
   }, [applyCartData, refreshCart])
 
+  // 10.12.2026: якщо в кошику більше, ніж лишилось на складі, — сайт сам зменшує
+  // кількість до доступної (без показу числа залишку) і пише пояснення.
+  const [stockReduced, setStockReduced] = useState(false)
+  const dismissStockReduced = useCallback(() => setStockReduced(false), [])
+  useEffect(() => {
+    if (!stockReduced) return
+    const t = setTimeout(() => setStockReduced(false), 7000)
+    return () => clearTimeout(t)
+  }, [stockReduced])
+  const reducingRef = useRef(new Set<string>())
+  useEffect(() => {
+    for (const i of items) {
+      const max = maxOrderable(i.product ?? {})
+      if (max > 0 && i.quantity > max && !reducingRef.current.has(i.id)) {
+        reducingRef.current.add(i.id)
+        setStockReduced(true)
+        setItems((prev) => prev.map((x) => (x.id === i.id ? { ...x, quantity: max } : x)))
+        setItemCount((prev) => prev - (i.quantity - max))
+        setSubtotal((prev) => prev - (i.product?.sale_price || 0) * (i.quantity - max))
+        fetch('/api/cart', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ itemId: i.id, quantity: max }),
+        })
+          .catch(() => {})
+          .finally(() => reducingRef.current.delete(i.id))
+      }
+    }
+  }, [items])
+
   const updateQuantity = useCallback(async (itemId: string, quantity: number) => {
     if (quantity < 1) {
       const item = items.find(i => i.id === itemId)
@@ -365,9 +399,19 @@ export function CartProvider({ children }: { children: ReactNode }) {
         removeItem,
         clearCart: clearCartFn,
         refreshCart,
+        stockReduced,
+        dismissStockReduced,
       }}
     >
       {children}
+      {stockReduced && (
+        <div role="status" className="fixed inset-x-0 bottom-24 z-[80] flex justify-center px-4">
+          <div className="flex items-start gap-3 rounded-[14px] bg-[#4348AE] text-white px-5 py-3 shadow-[0_10px_30px_rgba(0,0,0,0.2)] max-w-[420px] font-gilroy text-[14px] leading-[20px]">
+            <span>Ми зменшили кількість у кошику — більше цього товару зараз немає.</span>
+            <button type="button" onClick={dismissStockReduced} aria-label="Закрити" className="ml-1 text-white/80 hover:text-white text-[18px] leading-none">×</button>
+          </div>
+        </div>
+      )}
       {cartError && (
         <div role="status" className="fixed inset-x-0 bottom-6 z-[80] flex justify-center px-4 pointer-events-none">
           <div className="flex items-start gap-3 rounded-[14px] bg-[#9B2C2C] text-white px-5 py-3 shadow-[0_10px_30px_rgba(0,0,0,0.2)] max-w-[420px]">

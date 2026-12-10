@@ -264,6 +264,12 @@ export default async function AdminPage({
               Запити на товар
             </a>
             <a
+              href="/admin/subscribers"
+              className="h-10 px-4 rounded-lg border border-[#4348AE] text-[#4348AE] uppercase text-[14px] flex items-center hover:bg-[#F5F3FF] transition-colors"
+            >
+              Підписники
+            </a>
+            <a
               href="/admin/reviews"
               className="h-10 px-4 rounded-lg border border-[#4348AE] text-[#4348AE] uppercase text-[14px] flex items-center gap-2 hover:bg-[#F5F3FF] transition-colors"
             >
