@@ -24,7 +24,7 @@ export default function TipsSection() {
       <div className="max-w-[1440px] mx-auto px-6 sm:px-8 lg:px-[72px] xl:px-[100px]">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between mb-10">
           <h2 className="font-bebas uppercase text-black text-[40px] leading-[44px] sm:text-[56px] sm:leading-[60px] lg:text-[72px] lg:leading-[72px]">
-            Поради від твоєї Eonni
+            Поради від твоєї eonni
           </h2>
           <Link
             href="/blog"

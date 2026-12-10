@@ -37,7 +37,7 @@ export async function GET(
   } catch (error: any) {
     console.error('Error fetching product:', error)
     return NextResponse.json(
-      { error: error.message || 'Failed to fetch product' },
+      { error: 'Сталася помилка. Спробуйте ще раз.' },
       { status: 500 }
     )
   }

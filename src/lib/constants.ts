@@ -1,5 +1,5 @@
 // ============================================
-// FIGMA DESIGN TOKENS - Korean Eonni
+// FIGMA DESIGN TOKENS - Korean eonni
 // ============================================
 
 // Brand Colors from Figma

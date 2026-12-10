@@ -2,8 +2,8 @@ import type { MetadataRoute } from 'next'
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Eonni — Корейська косметика',
-    short_name: 'Eonni',
+    name: 'eonni — Корейська косметика',
+    short_name: 'eonni',
     description:
       'Оригінальна корейська косметика з доставкою по Україні',
     start_url: '/',

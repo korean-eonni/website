@@ -99,6 +99,10 @@ export default function OrderDetailPage() {
         }
         if (res.ok) {
           const data = await res.json()
+          if (data.order?.limited) {
+            setUnauthorized(true)
+            return
+          }
           setOrder(data.order)
           setItems(data.items || [])
         }

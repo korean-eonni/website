@@ -18,7 +18,7 @@ export async function POST() {
     return NextResponse.json({ success: true })
   } catch (error: any) {
     console.error('Logout error:', error)
-    return NextResponse.json({ error: error.message || 'Помилка виходу' }, { status: 500 })
+    return NextResponse.json({ error: 'Сталася помилка. Спробуйте ще раз.' }, { status: 500 })
   }
 }
 

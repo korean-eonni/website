@@ -369,12 +369,12 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   
   if (!post) {
     return {
-      title: 'Стаття не знайдена | Eonni',
+      title: 'Стаття не знайдена | eonni',
     }
   }
 
   return {
-    title: `${post.title} | Блог Eonni`,
+    title: `${post.title} | Блог eonni`,
     description: post.description,
     keywords: `K-beauty, корейська косметика, ${post.category.toLowerCase()}, догляд за шкірою`,
     openGraph: {

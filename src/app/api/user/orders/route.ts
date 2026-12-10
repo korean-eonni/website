@@ -4,7 +4,7 @@ import {
   getSessionByToken,
   getUserById,
   getUserOrders,
-  getOrdersByPhone,
+  getGuestOrdersByPhone,
   getOrderItems,
   type Order,
 } from '@/lib/userStore'
@@ -33,7 +33,7 @@ export async function GET() {
     // email гостьові замовлення більше не підтягуємо.
     const buckets = await Promise.all([
       getUserOrders(session.user_id),
-      user?.phone && user.phone_verified !== false ? getOrdersByPhone(user.phone) : Promise.resolve([] as Order[]),
+      user?.phone && user.phone_verified !== false ? getGuestOrdersByPhone(user.phone) : Promise.resolve([] as Order[]),
     ])
 
     // De-duplicate by order id, then sort newest → oldest.
@@ -56,6 +56,6 @@ export async function GET() {
     return NextResponse.json(ordersWithItems)
   } catch (error: any) {
     console.error('Failed to fetch orders:', error)
-    return NextResponse.json({ error: error.message || 'Failed to fetch orders' }, { status: 500 })
+    return NextResponse.json({ error: 'Не вдалося завантажити замовлення' }, { status: 500 })
   }
 }

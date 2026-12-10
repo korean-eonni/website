@@ -22,7 +22,8 @@ export async function POST(request: Request) {
     // 10.12.2026: поштомати просимо в Нової Пошти окремо за типом — інакше в перших 50
     // точках великого міста (Київ) були самі відділення і список поштоматів був порожній.
     const typeRefs: (string | null)[] = kind === 'postomat' ? POSTOMAT_TYPE_REFS : [null]
-    const results = await Promise.all(typeRefs.map(async (typeRef) => {
+    let failed = 0
+    const fetchType = async (typeRef: string | null): Promise<any[]> => {
       const response = await fetch(NOVA_POSHTA_API, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -34,19 +35,36 @@ export async function POST(request: Request) {
             CityRef: cityRef,
             ...(findByString ? { FindByString: findByString } : {}),
             ...(typeRef ? { TypeOfWarehouseRef: typeRef } : {}),
-            Limit: 100,
+            // Відділення: беремо більше, бо поштомати відсіюємо нижче.
+            Limit: typeRef ? 100 : 500,
             Page: 1,
           },
         }),
+        signal: AbortSignal.timeout(8000),
       })
       const data = await response.json()
-      if (!data.success) {
-        console.error('Nova Poshta API error:', data.errors)
-        return []
-      }
+      if (!data.success) throw new Error(JSON.stringify(data.errors))
       return (data.data || []) as any[]
+    }
+    const results = await Promise.all(typeRefs.map(async (typeRef) => {
+      // Нова Пошта інколи не відповідає з першого разу — пробуємо ще раз (10.12.2026),
+      // інакше покупець бачив «поштоматів не знайдено» у Києві.
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          return await fetchType(typeRef)
+        } catch (e) {
+          console.error('Nova Poshta API error:', e)
+        }
+      }
+      failed++
+      return [] as any[]
     }))
-    const data = { data: results.flat() }
+    if (failed === typeRefs.length) {
+      return NextResponse.json({ error: 'Нова Пошта зараз не відповідає. Спробуйте ще раз.', warehouses: [] }, { status: 502 })
+    }
+    const all = results.flat()
+    const filtered = kind === 'postomat' ? all : all.filter((w) => w.CategoryOfWarehouse !== 'Postomat').slice(0, 150)
+    const data = { data: filtered }
 
     const warehouses = data.data.map((w: any) => ({
       Ref: w.Ref,
@@ -67,7 +85,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ warehouses })
   } catch (error: any) {
     console.error('Failed to get warehouses:', error)
-    return NextResponse.json({ error: error.message || 'Failed to get warehouses' }, { status: 500 })
+    return NextResponse.json({ error: 'Сталася помилка. Спробуйте ще раз.' }, { status: 500 })
   }
 }
 

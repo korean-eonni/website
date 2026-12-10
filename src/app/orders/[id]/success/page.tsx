@@ -25,6 +25,8 @@ type Order = {
   phone: string
   email: string
   created_at: string
+  /** Відкрито без входу в акаунт: особисті дані не надсилаються. */
+  limited?: boolean
 }
 
 type OrderItem = {
@@ -267,6 +269,7 @@ export default function OrderSuccessPage() {
               </div>
 
               {/* Contact Info */}
+              {!order.limited && (
               <div className="bg-[#E2F9FF] rounded-[24px] p-6 sm:p-8 shadow-sm mb-6">
                 <h2 className="font-bebas text-[28px] text-black mb-6">Контактна інформація</h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -284,6 +287,8 @@ export default function OrderSuccessPage() {
                   </div>
                 </div>
               </div>
+
+              )}
 
               {/* Actions */}
               <div className="flex flex-col sm:flex-row gap-4 justify-center">

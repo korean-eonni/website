@@ -4,12 +4,12 @@ import type { Metadata } from 'next'
 export const metadata: Metadata = {
   title: 'Блог про корейську косметику',
   description:
-    'Блог Eonni про корейську косметику: огляди засобів, поради з догляду, тренди K-beauty, ритуали для шкіри. Корисні матеріали від експертів.',
+    'Блог eonni про корейську косметику: огляди засобів, поради з догляду, тренди K-beauty, ритуали для шкіри. Корисні матеріали від експертів.',
   alternates: { canonical: '/blog' },
   openGraph: {
     images: DEFAULT_OG_IMAGES,
-    title: 'Блог про корейську косметику | Eonni',
-    description: 'Огляди, поради та тренди K-beauty від Eonni.',
+    title: 'Блог про корейську косметику | eonni',
+    description: 'Огляди, поради та тренди K-beauty від eonni.',
     type: 'website',
     locale: 'uk_UA',
   },

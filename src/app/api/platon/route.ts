@@ -98,7 +98,7 @@ export async function POST(request: Request) {
     {
       orderId,
       amount,
-      description: `Замовлення Eonni #${orderId.slice(0, 8)}`,
+      description: `Замовлення eonni #${orderId.slice(0, 8)}`,
       successUrl: `${baseUrl}/orders/${orderId}/success`,
       errorUrl: `${baseUrl}/checkout?order=${orderId}&payment=failed`,
       // Sent so Platon signs the callback with this exact email (the callback

@@ -50,6 +50,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ streets })
   } catch (error: any) {
     console.error('Failed to search streets:', error)
-    return NextResponse.json({ error: error.message || 'Failed to search streets' }, { status: 500 })
+    return NextResponse.json({ error: 'Сталася помилка. Спробуйте ще раз.' }, { status: 500 })
   }
 }

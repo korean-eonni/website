@@ -1,5 +1,6 @@
 'use client'
 
+import { useInitialProduct } from './InitialProduct'
 import EasyReviewForm from '@/components/reviews/EasyReviewForm'
 import { useEffect, useRef, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
@@ -268,7 +269,7 @@ function Breadcrumbs({
       >
         Головна
       </Link>
-      <span className="text-[#999999]">&gt;</span>
+      {(category || subcategory) && <span className="text-[#999999]">&gt;</span>}
       {category && (
         <>
           <Link 
@@ -277,7 +278,7 @@ function Breadcrumbs({
           >
             {category}
           </Link>
-          <span className="text-[#999999]">&gt;</span>
+          {subcategory && <span className="text-[#999999]">&gt;</span>}
         </>
       )}
       {subcategory && (
@@ -1289,7 +1290,8 @@ export default function ProductPage() {
   const routeId = params.id as string
   const { addToCart, items: cartItems } = useCart()
   
-  const [product, setProduct] = useState<Product | null>(null)
+  const initialProduct = useInitialProduct<Product>()
+  const [product, setProduct] = useState<Product | null>(initialProduct)
 
   // The URL segment arrives percent-encoded — a Cyrillic slug reaches the client
   // as %D0%BF%D0%B0…, and sending that back to the API matches no product: it made
@@ -1300,7 +1302,7 @@ export default function ProductPage() {
   const [similarProducts, setSimilarProducts] = useState<SimilarProduct[]>([])
   const [reviews, setReviews] = useState<Review[]>([])
   const [reviewRating, setReviewRating] = useState<{ average: number; count: number }>({ average: 0, count: 0 })
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(!initialProduct)
   const [error, setError] = useState<string | null>(null)
   const [quantity, setQuantity] = useState(1)
 
@@ -1309,7 +1311,9 @@ export default function ProductPage() {
   useEffect(() => {
     setQuantity((q) => Math.min(q, Math.max(1, maxOrderable(product ?? {}))))
   }, [product])
-  const [selectedVolume, setSelectedVolume] = useState<string>('')
+  const [selectedVolume, setSelectedVolume] = useState<string>(
+    () => (initialProduct?.volume_options ? String(initialProduct.volume_options).split(',')[0].trim() : ''),
+  )
   const [addingToCart, setAddingToCart] = useState(false)
   // «Додано в кошик» — тільки після 200 від сервера.
   const [addedToCart, setAddedToCart] = useState(false)

@@ -17,16 +17,48 @@ export const revalidate = 300
 export const metadata: Metadata = {
   title: 'Каталог корейської косметики',
   description:
-    'Каталог оригінальної корейської косметики Eonni: догляд за обличчям, тілом, волоссям, БАДи та косметичні девайси. Medicube, Mediheal, Torriden, UNOVE, VT Cosmetics, LACTOFIT та інші бренди K-beauty.',
+    'Каталог оригінальної корейської косметики eonni: догляд за обличчям, тілом, волоссям, БАДи та косметичні девайси. Medicube, Mediheal, Torriden, UNOVE, VT Cosmetics, LACTOFIT та інші бренди K-beauty.',
   alternates: { canonical: '/catalog' },
   openGraph: {
     images: DEFAULT_OG_IMAGES,
-    title: 'Каталог корейської косметики | Eonni',
+    title: 'Каталог корейської косметики | eonni',
     description:
       'Оригінальна корейська косметика з доставкою по Україні. Догляд за обличчям, тілом, волоссям, БАДи K-beauty.',
     type: 'website',
     locale: 'uk_UA',
   },
+}
+
+/**
+ * Поки каталог вантажиться в браузері, у HTML уже є справжні товари (10.12.2026):
+ * пошуковики бачать назви, ціни й посилання, а покупець — товари замість сірих плиток.
+ */
+function CatalogPreview({ products }: { products: CatalogProduct[] }) {
+  if (products.length === 0) return <CatalogSkeleton />
+  return (
+    <div className="min-h-screen bg-[#E2F9FF]">
+      <div className="max-w-[1440px] mx-auto px-6 py-8">
+        <h1 className="font-bebas uppercase text-black text-[40px] sm:text-[56px] leading-tight mb-8">Каталог</h1>
+        <ul className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-6">
+          {products.map((p) => {
+            const img = p.image_url || p.image_path
+            return (
+              <li key={p.id}>
+                <a href={`/product/${encodeURIComponent(p.id)}`} className="block">
+                  {img && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={img} alt={p.name} loading="lazy" className="aspect-square w-full object-cover rounded-lg bg-white/40 mb-3" />
+                  )}
+                  <span className="block text-[14px] text-black line-clamp-3">{p.name}</span>
+                  {p.sale_price ? <span className="block mt-1 font-semibold">₴{Math.round(Number(p.sale_price))}</span> : null}
+                </a>
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+    </div>
+  )
 }
 
 function CatalogSkeleton() {
@@ -143,7 +175,7 @@ export default async function CatalogPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
-      <Suspense fallback={<CatalogSkeleton />}>
+      <Suspense fallback={<CatalogPreview products={products} />}>
         <CatalogContent initialProducts={products} />
       </Suspense>
     </>

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { sql } from '@vercel/postgres'
-import { clearCart, ensureUserSchema, updatePaymentStatus } from '@/lib/userStore'
+import { clearCart, ensureUserSchema, markPendingOrderPaid } from '@/lib/userStore'
 import { checkPlatonStatus } from '@/lib/platon'
 import { RESERVATION_MINUTES, expireStaleReservations } from '@/lib/reservation'
 
@@ -65,7 +65,7 @@ export async function GET(request: Request) {
       const status = await checkPlatonStatus(orderId, key, password)
       if (!looksPaid(status)) continue
 
-      await updatePaymentStatus(orderId, 'paid')
+      if (!(await markPendingOrderPaid(orderId))) continue
       const cartSession = row.cart_session ? String(row.cart_session) : ''
       const userId = row.user_id ? String(row.user_id) : undefined
       if (cartSession || userId) {

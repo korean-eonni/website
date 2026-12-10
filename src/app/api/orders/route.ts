@@ -110,7 +110,7 @@ export async function POST(request: Request) {
       const product = await getProduct(productId)
       if (!product || product.is_active !== 1) {
         return NextResponse.json(
-          { error: `Товар недоступний: ${productId}` },
+          { error: "Один із товарів у кошику більше недоступний — оновіть кошик" },
           { status: 400 }
         )
       }

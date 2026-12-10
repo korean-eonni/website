@@ -690,6 +690,20 @@ export async function getOrdersByPhone(phone: string): Promise<Order[]> {
   return rows
 }
 
+/** Гостьові замовлення (без акаунта) на цей номер — для кабінету покупця. */
+export async function getGuestOrdersByPhone(phone: string): Promise<Order[]> {
+  await ensureUserSchema()
+  const last9 = phone.replace(/\D/g, '').slice(-9)
+  if (last9.length < 9) return []
+  const { rows } = await sql<Order>`
+    SELECT * FROM orders
+    WHERE user_id IS NULL
+      AND RIGHT(REGEXP_REPLACE(COALESCE(phone, ''), '[^0-9]', '', 'g'), 9) = ${last9}
+    ORDER BY created_at DESC
+  `
+  return rows
+}
+
 export async function getOrdersByEmail(email: string): Promise<Order[]> {
   await ensureUserSchema()
   const { rows } = await sql<Order>`SELECT * FROM orders WHERE LOWER(email) = ${email.toLowerCase()} ORDER BY created_at DESC`
@@ -721,6 +735,21 @@ export async function updatePaymentStatus(id: string, paymentStatus: Order['paym
   await ensureUserSchema()
   const now = new Date().toISOString()
   await sql`UPDATE orders SET payment_status = ${paymentStatus}, updated_at = ${now} WHERE id = ${id}`
+}
+
+/**
+ * Позначає неоплачене замовлення оплаченим ЛИШЕ якщо його ніхто не встиг скасувати
+ * (одночасне скасування й оплата). Повертає true, якщо замовлення справді оновлено.
+ */
+export async function markPendingOrderPaid(id: string): Promise<boolean> {
+  await ensureUserSchema()
+  const now = new Date().toISOString()
+  const { rows } = await sql`
+    UPDATE orders SET payment_status = 'paid', updated_at = ${now}
+    WHERE id = ${id} AND payment_status = 'pending' AND status <> 'cancelled' AND stock_released_at IS NULL
+    RETURNING id
+  `
+  return rows.length > 0
 }
 
 /**

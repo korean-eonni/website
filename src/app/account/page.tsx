@@ -408,6 +408,7 @@ function UserDashboard({ user, onLogout }: { user: User; onLogout: () => void })
   const [lastName, setLastName] = useState(user.last_name || '')
   const [phone, setPhone] = useState(user.phone || '')
   const [saving, setSaving] = useState(false)
+  const [profileError, setProfileError] = useState('')
   
   useEffect(() => {
     fetchData()
@@ -444,6 +445,7 @@ function UserDashboard({ user, onLogout }: { user: User; onLogout: () => void })
   
   const handleSaveProfile = async () => {
     setSaving(true)
+    setProfileError('')
     try {
       const res = await fetch('/api/user/profile', {
         method: 'PATCH',
@@ -454,9 +456,13 @@ function UserDashboard({ user, onLogout }: { user: User; onLogout: () => void })
       if (res.ok) {
         setEditMode(false)
         window.location.reload()
+      } else {
+        const d = await res.json().catch(() => ({}))
+        setProfileError(d.error || 'Не вдалося зберегти. Спробуйте ще раз.')
       }
     } catch (error) {
       console.error('Failed to save profile:', error)
+      setProfileError('Немає зв’язку. Спробуйте ще раз.')
     } finally {
       setSaving(false)
     }
@@ -620,6 +626,7 @@ function UserDashboard({ user, onLogout }: { user: User; onLogout: () => void })
                     <label className="block text-[14px] text-[#666] mb-2">Телефон</label>
                     <PhoneInput value={phone} onChange={setPhone} />
                   </div>
+                  {profileError && <p className="text-[14px] text-red-600">{profileError}</p>}
                   <div className="flex gap-3 pt-2">
                     <button
                       onClick={handleSaveProfile}

@@ -51,7 +51,7 @@ export default function Footer() {
           <div className="sm:col-span-2 lg:col-span-1">
             <Link href="/" className="inline-block">
               <span className="block overflow-hidden" style={{ width: 180, height: 60 }}>
-                <Image src="/logo.svg" alt="Eonni" width={180} height={82} className="block" />
+                <Image src="/logo.svg" alt="eonni" width={180} height={82} className="block" />
               </span>
             </Link>
             
@@ -225,7 +225,7 @@ export default function Footer() {
           </div>
 
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-[13px] text-black/60">
-            <p>© 2026 Eonni. Всі права захищені.</p>
+            <p>© 2026 eonni. Всі права захищені.</p>
             <div className="flex items-center gap-4">
               <Link href="/business-terms" className="hover:text-black transition-colors">
                 Умови використання

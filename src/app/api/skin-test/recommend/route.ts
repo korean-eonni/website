@@ -195,7 +195,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ products: results.filter(Boolean) })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Failed to recommend'
+    const message = 'Сталася помилка. Спробуйте ще раз.'
     return NextResponse.json({ error: message }, { status: 500 })
   }
 }

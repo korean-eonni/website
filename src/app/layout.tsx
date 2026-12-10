@@ -17,18 +17,18 @@ import MetaPixel from '@/components/analytics/MetaPixel'
 import PendingPaymentWatcher from '@/components/PendingPaymentWatcher'
 
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://eonni.com.ua').trim().replace(/\/$/, '')
-const SITE_NAME = 'Eonni — Корейська косметика в Києві'
+const SITE_NAME = 'eonni — Корейська косметика в Києві'
 const SITE_DESCRIPTION =
-  'Інтернет-магазин корейської косметики Eonni у Києві. Оригінальна K-beauty: догляд за обличчям, тілом, волоссям, БАДи та косметичні девайси від Medicube, Mediheal, Torriden, UNOVE, VT Cosmetics. Доставка Новою Поштою по всій Україні.'
+  'Інтернет-магазин корейської косметики eonni у Києві. Оригінальна K-beauty: догляд за обличчям, тілом, волоссям, БАДи та косметичні девайси від Medicube, Mediheal, Torriden, UNOVE, VT Cosmetics. Доставка Новою Поштою по всій Україні.'
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
     default: SITE_NAME,
-    template: '%s | Eonni',
+    template: '%s | eonni',
   },
   description: SITE_DESCRIPTION,
-  applicationName: 'Eonni',
+  applicationName: 'eonni',
   generator: 'Next.js',
   keywords: [
     'корейська косметика',
@@ -58,9 +58,9 @@ export const metadata: Metadata = {
     'тонер корейський',
     'сироватка корейська',
   ],
-  authors: [{ name: 'Eonni' }],
-  creator: 'Eonni',
-  publisher: 'Eonni',
+  authors: [{ name: 'eonni' }],
+  creator: 'eonni',
+  publisher: 'eonni',
   formatDetection: {
     email: false,
     address: false,
@@ -130,8 +130,8 @@ const organizationJsonLd = {
   '@context': 'https://schema.org',
   '@type': ['OnlineStore', 'LocalBusiness'],
   '@id': `${SITE_URL}/#organization`,
-  name: 'Eonni',
-  alternateName: 'Eonni — Корейська косметика',
+  name: 'eonni',
+  alternateName: 'eonni — Корейська косметика',
   url: SITE_URL,
   logo: `${SITE_URL}/icon-circle-512.png`,
   image: `${SITE_URL}/icon-circle-512.png`,
@@ -172,7 +172,7 @@ const organizationJsonLd = {
 const websiteJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'WebSite',
-  name: 'Eonni',
+  name: 'eonni',
   url: SITE_URL,
   potentialAction: {
     '@type': 'SearchAction',

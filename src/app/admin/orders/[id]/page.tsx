@@ -14,7 +14,7 @@ import {
   updatePaymentStatus,
   type Order,
 } from '@/lib/userStore'
-import { deleteOrder } from '@/lib/reservation'
+import { deleteOrder, releaseOrderStock } from '@/lib/reservation'
 import DeleteOrderButton from '@/components/admin/DeleteOrderButton'
 import { computeOrderMoney } from '@/lib/orderProfit'
 
@@ -74,7 +74,23 @@ async function setStatusAction(formData: FormData) {
   if (!isAuthed()) return
   const id = String(formData.get('id') || '')
   const status = String(formData.get('status') || '') as Order['status']
-  if (id && STATUS_ORDER.includes(status)) await updateOrderStatus(id, status)
+  if (id && STATUS_ORDER.includes(status)) {
+    // 10.12.2026: скасування в адмінці повертає товар на склад і звільняє промокод
+    // (раніше змінювався лише статус — товар назавжди лишався «Скоро в наявності»).
+    if (status === 'cancelled') {
+      const order = await getOrderById(id)
+      const current = order?.payment_status ?? 'pending'
+      const outcome = await releaseOrderStock(id, {
+        status: 'cancelled',
+        paymentStatus: current === 'pending' ? 'failed' : current,
+        reason: 'Скасовано в адмінці',
+        allowPaid: true,
+      })
+      if (outcome !== 'released') await updateOrderStatus(id, status)
+    } else {
+      await updateOrderStatus(id, status)
+    }
+  }
   redirect(`/admin/orders/${id}`)
 }
 

@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
+import { adminLogin } from '@/lib/adminLogin'
 import { getProduct, saveProduct, ProductRecord } from '@/lib/productStore'
 import { revalidatePath } from 'next/cache'
 import {
@@ -29,10 +30,8 @@ type ProductRow = ProductRecord
 async function loginAction(formData: FormData) {
   'use server'
   const password = String(formData.get('password') || '')
-  if (checkAdminPassword(password)) {
-    cookies().set(ADMIN_COOKIE, makeAdminToken(), ADMIN_COOKIE_OPTIONS)
-  }
-  redirect('/admin')
+  const result = await adminLogin(password)
+  redirect(result === 'ok' ? '/admin' : `/admin?login=${result}`)
 }
 
 async function updateProductAction(formData: FormData) {

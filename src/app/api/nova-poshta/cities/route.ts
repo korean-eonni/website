@@ -45,7 +45,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ cities })
   } catch (error: any) {
     console.error('Failed to search cities:', error)
-    return NextResponse.json({ error: error.message || 'Failed to search cities' }, { status: 500 })
+    return NextResponse.json({ error: 'Сталася помилка. Спробуйте ще раз.' }, { status: 500 })
   }
 }
 

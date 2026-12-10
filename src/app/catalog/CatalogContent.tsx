@@ -1,5 +1,6 @@
 'use client'
 
+import { matchesSearch, searchTerms } from '@/lib/searchMatch'
 import { subcategoriesOf } from '@/lib/subcategories'
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import ExclusiveProducts from '@/components/sections/ExclusiveProducts'
@@ -717,7 +718,7 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
     // query must appear somewhere in the product's searchable text, so "крем рожевий"
     // also finds "Рожевий зволожувальний крем". Splits on any whitespace.
     if (searchParam) {
-      const words = searchParam.toLowerCase().split(/\s+/).filter(Boolean)
+      const words = searchTerms(searchParam)
       if (words.length > 0) {
         result = result.filter(p => {
           const haystack = [
@@ -730,8 +731,7 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
           ]
             .filter(Boolean)
             .join(' ')
-            .toLowerCase()
-          return words.every(w => haystack.includes(w))
+          return matchesSearch(haystack, words)
         })
       }
     }

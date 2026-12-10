@@ -95,7 +95,7 @@ export async function GET(request: Request) {
       },
     })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Failed to fetch products'
+    const message = 'Сталася помилка. Спробуйте ще раз.'
     return NextResponse.json({ error: message }, { status: 500 })
   }
 }

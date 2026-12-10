@@ -8,9 +8,9 @@ import { FREE_SHIPPING_THRESHOLD } from '@/lib/shipping'
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://eonni.com.ua').trim().replace(/\/$/, '')
 
 export const metadata: Metadata = {
-  title: 'Корейська косметика в Києві — магазин Eonni',
+  title: 'Корейська косметика в Києві — магазин eonni',
   description:
-    'Купити корейську косметику в Києві з відправленням у день замовлення. Магазин Eonni: оригінальна K-beauty від Medicube, Mediheal, Torriden, UNOVE, VT Cosmetics. Доставка по всій Україні Новою Поштою.',
+    'Купити корейську косметику в Києві з відправленням у день замовлення. Магазин eonni: оригінальна K-beauty від Medicube, Mediheal, Torriden, UNOVE, VT Cosmetics. Доставка по всій Україні Новою Поштою.',
   keywords: [
     'корейська косметика київ',
     'купити корейську косметику київ',
@@ -24,7 +24,7 @@ export const metadata: Metadata = {
   alternates: { canonical: '/kyiv' },
   openGraph: {
     images: DEFAULT_OG_IMAGES,
-    title: 'Корейська косметика в Києві — Eonni',
+    title: 'Корейська косметика в Києві — eonni',
     description: 'Оригінальна K-beauty з доставкою по Києву та Новою Поштою по всій Україні.',
     type: 'website',
     locale: 'uk_UA',
@@ -51,7 +51,7 @@ const cityFaq = {
       acceptedAnswer: {
         '@type': 'Answer',
         text:
-          'Оберіть товари в каталозі Eonni, додайте в кошик, оформіть замовлення та виберіть зручний спосіб доставки Новою Поштою по всій Україні.',
+          'Оберіть товари в каталозі eonni, додайте в кошик, оформіть замовлення та виберіть зручний спосіб доставки Новою Поштою по всій Україні.',
       },
     },
     {
@@ -98,7 +98,7 @@ export default function KyivPage() {
             Корейська косметика<br />в Києві
           </h1>
           <p className="mt-6 max-w-[720px] text-black font-gilroy text-[16px] leading-[24px] sm:text-[18px] sm:leading-[28px]">
-            Магазин Eonni — оригінальна K-beauty з доставкою по Києву та всій Україні.
+            Магазин eonni — оригінальна K-beauty з доставкою по Києву та всій Україні.
             Догляд за обличчям, тілом і волоссям, корейські БАДи та косметичні девайси від офіційних
             представників. Замовлення, оформлені та оплачені до 16:00 у робочі дні, відправляємо того ж дня.
           </p>
@@ -160,11 +160,11 @@ export default function KyivPage() {
         </div>
       </section>
 
-      {/* Why Eonni Kyiv */}
+      {/* Why eonni Kyiv */}
       <section className="py-12 sm:py-16">
         <div className="max-w-[1200px] mx-auto px-6 sm:px-8 lg:px-12">
           <h2 className="font-bebas uppercase text-black text-[32px] leading-[36px] sm:text-[48px] sm:leading-[52px] lg:text-[60px] lg:leading-[64px]">
-            Чому кияни обирають Eonni
+            Чому кияни обирають eonni
           </h2>
           <div className="mt-8 grid gap-6 md:grid-cols-2">
             <div>

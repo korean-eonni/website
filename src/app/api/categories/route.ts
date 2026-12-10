@@ -66,7 +66,7 @@ export async function GET() {
       headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300' },
     })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Failed to build categories'
+    const message = 'Сталася помилка. Спробуйте ще раз.'
     return NextResponse.json({ error: message }, { status: 500 })
   }
 }

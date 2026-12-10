@@ -79,7 +79,7 @@ export async function POST(request: Request) {
     })
   } catch (error: any) {
     console.error('Login error:', error)
-    return NextResponse.json({ error: error.message || 'Помилка входу' }, { status: 500 })
+    return NextResponse.json({ error: 'Помилка входу. Спробуйте ще раз.' }, { status: 500 })
   }
 }
 

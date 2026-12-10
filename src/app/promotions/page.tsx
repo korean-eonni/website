@@ -8,11 +8,11 @@ import { GIFT_MASKS_ENABLED, GIFT_THRESHOLD } from '@/lib/giftMasks'
 
 export const metadata: Metadata = {
   alternates: { canonical: '/promotions' },
-  title: 'Акції та подарунки | Eonni — корейська косметика',
+  title: 'Акції та подарунки | eonni — корейська косметика',
   description: `${GIFT_MASKS_ENABLED ? `Маска Medicube у подарунок за кожні ${GIFT_THRESHOLD} ₴, б` : 'Б'}езкоштовна доставка від ${FREE_SHIPPING_THRESHOLD} ₴, −10% на перше замовлення для зареєстрованих і −10% на догляд після skin-test.`,
   openGraph: {
     images: DEFAULT_OG_IMAGES,
-    title: 'Акції та подарунки | Eonni',
+    title: 'Акції та подарунки | eonni',
     description: `Подарунки, безкоштовна доставка від ${FREE_SHIPPING_THRESHOLD} ₴ і знижки 10%.`,
     type: 'website',
     locale: 'uk_UA',

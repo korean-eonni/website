@@ -106,32 +106,41 @@ export async function checkCode(phone: string, purpose: CodePurpose, code: strin
 }
 
 // ---- Захист від підбору пароля ----
+// 10.12.2026: блокуємо пару «акаунт + адреса, з якої підбирають», а не весь акаунт —
+// інакше будь-хто міг навмисно «заблокувати» чужий акаунт 8 неправильними паролями.
+// Загальна межа на акаунт (з усіх адрес) — значно вища, на випадок розподіленого підбору.
 const FAIL_WINDOW_MIN = 15
-const MAX_FAILS_PER_ACCOUNT = 8
-const MAX_FAILS_PER_IP = 30
+const MAX_FAILS_PER_ACCOUNT_IP = 8
+const MAX_FAILS_PER_ACCOUNT = 50
+const MAX_FAILS_PER_IP = 40
 
 export async function loginBlocked(accountKey: string, ip: string): Promise<boolean> {
   await ensure()
   const { rows } = await sql`
     SELECT
+      COUNT(*) FILTER (WHERE key = ${'acc:' + accountKey + '@' + ip})::int AS accip,
       COUNT(*) FILTER (WHERE key = ${'acc:' + accountKey})::int AS acc,
       COUNT(*) FILTER (WHERE key = ${'ip:' + ip})::int AS ipc
     FROM auth_failures
     WHERE created_at > NOW() - (${FAIL_WINDOW_MIN} * INTERVAL '1 minute')
   `
-  return Number(rows[0]?.acc) >= MAX_FAILS_PER_ACCOUNT || Number(rows[0]?.ipc) >= MAX_FAILS_PER_IP
+  return (
+    Number(rows[0]?.accip) >= MAX_FAILS_PER_ACCOUNT_IP ||
+    Number(rows[0]?.acc) >= MAX_FAILS_PER_ACCOUNT ||
+    Number(rows[0]?.ipc) >= MAX_FAILS_PER_IP
+  )
 }
 
 export async function recordLoginFailure(accountKey: string, ip: string): Promise<void> {
   await ensure()
-  await sql`INSERT INTO auth_failures (key) VALUES (${'acc:' + accountKey}), (${'ip:' + ip})`
+  await sql`INSERT INTO auth_failures (key) VALUES (${'acc:' + accountKey + '@' + ip}), (${'acc:' + accountKey}), (${'ip:' + ip})`
   // прибираємо старе, щоб таблиця не росла
   await sql`DELETE FROM auth_failures WHERE created_at < NOW() - INTERVAL '1 day'`
 }
 
 export async function clearLoginFailures(accountKey: string): Promise<void> {
   await ensure()
-  await sql`DELETE FROM auth_failures WHERE key = ${'acc:' + accountKey}`
+  await sql`DELETE FROM auth_failures WHERE key = ${'acc:' + accountKey} OR key LIKE ${'acc:' + accountKey + '@%'}`
 }
 
-export const LOGIN_BLOCKED_MESSAGE = `Забагато невдалих спроб входу. Спробуйте через ${FAIL_WINDOW_MIN} хвилин або відновіть пароль.`
+export const LOGIN_BLOCKED_MESSAGE = `Забагато невдалих спроб входу. Спробуйте через ${FAIL_WINDOW_MIN} хвилин або напишіть нам у підтримку — допоможемо.`

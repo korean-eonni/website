@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { listProducts } from '@/lib/productStore'
 import { createHash } from 'crypto'
+import { isPurchasable } from '@/lib/stock'
 
 // Google limits g:id to 50 bytes; keep ids ASCII-only and short, with a stable hash suffix
 function feedId(raw: string): string {
@@ -21,6 +22,13 @@ function escapeXml(value: string): string {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&apos;')
+}
+
+function cutAtWord(text: string, max: number): string {
+  if (text.length <= max) return text
+  const cut = text.slice(0, max + 1)
+  const space = cut.lastIndexOf(' ')
+  return (space > max * 0.6 ? cut.slice(0, space) : text.slice(0, max)).replace(/[\s,;:–—-]+$/, '')
 }
 
 function stripHtml(html: string | null | undefined): string {
@@ -54,7 +62,9 @@ export async function GET(request: Request) {
   // Only products that are actually in stock — out-of-stock items are not
   // advertised in Google (owner's decision, 24.11.2026).
   let feedProducts = products.filter(
-    (p) => p.sale_price && p.sale_price > 0 && (p.stock_quantity ?? 0) > 0,
+    // isPurchasable — ще й без «Скоро в наявності» (10.12.2026: такий товар
+    // рекламувався як «в наявності», хоча кнопки «Купити» на сайті не було).
+    (p) => p.sale_price && p.sale_price > 0 && isPurchasable(p),
   )
   if (limit) {
     feedProducts = [...feedProducts]
@@ -71,10 +81,11 @@ export async function GET(request: Request) {
         p.name
       const image = p.image_url || p.image_path || `${SITE_URL}/logo.svg`
       const id = escapeXml(feedId(String(p.sku || p.id)))
-      const title = escapeXml(p.name).slice(0, 150)
+      // Обрізаємо ДО екранування і по цілому слову, щоб не лишалось «&am» чи пів слова.
+      const title = escapeXml(cutAtWord(p.name, 150))
       const desc = escapeXml(description).slice(0, 5000)
-      const brand = p.brand ? escapeXml(p.brand) : 'Eonni'
-      const link = `${SITE_URL}/product/${p.id}`
+      const brand = p.brand ? escapeXml(p.brand) : 'eonni'
+      const link = `${SITE_URL}/product/${encodeURIComponent(p.id)}`
       const salePrice = `${p.sale_price!.toFixed(2)} UAH`
       const regularPrice = p.original_price
         ? `${p.original_price.toFixed(2)} UAH`
@@ -93,10 +104,9 @@ export async function GET(request: Request) {
         regularPrice ? `\n      <g:sale_price>${salePrice}</g:sale_price>` : ''
       }
       <g:brand>${brand}</g:brand>
-      <g:identifier_exists>${p.brand ? 'yes' : 'no'}</g:identifier_exists>
+      <g:identifier_exists>no</g:identifier_exists>
       <g:google_product_category>Health &amp; Beauty &gt; Personal Care &gt; Cosmetics</g:google_product_category>
       <g:product_type>${escapeXml(p.category || 'Корейська косметика')}</g:product_type>
-      <g:mpn>${id}</g:mpn>
     </item>`
     })
     .join('')
@@ -104,7 +114,7 @@ export async function GET(request: Request) {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">
   <channel>
-    <title>Eonni — Корейська косметика</title>
+    <title>eonni — Корейська косметика</title>
     <link>${SITE_URL}</link>
     <description>Оригінальна корейська косметика з доставкою по Україні</description>${items}
   </channel>

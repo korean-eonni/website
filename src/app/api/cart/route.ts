@@ -119,7 +119,7 @@ export async function GET() {
     const cart = await getFullCart(sessionId, userId)
     return NextResponse.json(cart)
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Failed to fetch cart'
+    const message = 'Сталася помилка. Спробуйте ще раз.'
     return NextResponse.json({ error: message }, { status: 500 })
   }
 }
@@ -172,7 +172,7 @@ export async function POST(request: Request) {
     const cart = await getFullCart(sessionId, userId)
     return NextResponse.json({ success: true, ...cart })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Failed to add to cart'
+    const message = 'Сталася помилка. Спробуйте ще раз.'
     return NextResponse.json({ error: message }, { status: 500 })
   }
 }
@@ -220,7 +220,7 @@ export async function PATCH(request: Request) {
 
     return NextResponse.json({ success: true })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Failed to update cart'
+    const message = 'Сталася помилка. Спробуйте ще раз.'
     return NextResponse.json({ error: message }, { status: 500 })
   }
 }
@@ -240,7 +240,7 @@ export async function DELETE(request: Request) {
 
     return NextResponse.json({ success: true })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Failed to remove from cart'
+    const message = 'Сталася помилка. Спробуйте ще раз.'
     return NextResponse.json({ error: message }, { status: 500 })
   }
 }

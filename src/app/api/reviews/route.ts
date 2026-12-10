@@ -36,7 +36,7 @@ export async function GET(request: Request) {
   } catch (error: any) {
     console.error('Error fetching reviews:', error)
     return NextResponse.json(
-      { error: error.message || 'Failed to fetch reviews' },
+      { error: 'Сталася помилка. Спробуйте ще раз.' },
       { status: 500 }
     )
   }
@@ -47,44 +47,34 @@ export async function POST(request: Request) {
   try {
     const body = await request.json()
     
-    const { product_id, author_name, author_email, rating, title, content } = body
+    const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
+    const product_id = str(body?.product_id, 200)
+    const author_name = str(body?.author_name, 80)
+    const author_email = str(body?.author_email, 200)
+    const title = str(body?.title, 150)
+    const content = typeof body?.content === 'string' ? body.content.trim() : ''
+    const rating = Number(body?.rating)
 
-    // Validation
-    if (!product_id || !author_name || !rating || !content) {
-      return NextResponse.json(
-        { error: 'product_id, author_name, rating, and content are required' },
-        { status: 400 }
-      )
+    if (!product_id || !author_name || !content) {
+      return NextResponse.json({ error: 'Заповніть ім’я та текст відгуку' }, { status: 400 })
     }
-
-    if (rating < 1 || rating > 5) {
-      return NextResponse.json(
-        { error: 'Rating must be between 1 and 5' },
-        { status: 400 }
-      )
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+      return NextResponse.json({ error: 'Оберіть оцінку від 1 до 5' }, { status: 400 })
     }
-
-    if (String(content).trim().length < 3) {
-      return NextResponse.json(
-        { error: 'Review content must be at least 3 characters' },
-        { status: 400 }
-      )
+    if (content.length < 3) {
+      return NextResponse.json({ error: 'Відгук занадто короткий' }, { status: 400 })
     }
-
     if (content.length > 2000) {
-      return NextResponse.json(
-        { error: 'Review content must be less than 2000 characters' },
-        { status: 400 }
-      )
+      return NextResponse.json({ error: 'Відгук задовгий — до 2000 символів' }, { status: 400 })
     }
 
     const review = await createReview({
       product_id,
-      author_name: author_name.trim(),
-      author_email: author_email?.trim(),
+      author_name,
+      author_email: author_email || undefined,
       rating,
-      title: title?.trim(),
-      content: content.trim(),
+      title: title || undefined,
+      content,
     })
 
     return NextResponse.json({
@@ -95,7 +85,7 @@ export async function POST(request: Request) {
   } catch (error: any) {
     console.error('Error creating review:', error)
     return NextResponse.json(
-      { error: error.message || 'Failed to create review' },
+      { error: 'Сталася помилка. Спробуйте ще раз.' },
       { status: 500 }
     )
   }

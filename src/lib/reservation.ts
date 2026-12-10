@@ -30,6 +30,8 @@ export type ReleaseOptions = {
   paymentStatus?: Order['payment_status']
   /** Короткий рядок у примітки замовлення — щоб в адмінці було видно причину. */
   reason?: string
+  /** Скасування власницею в адмінці: повертаємо товар навіть для оплаченого замовлення. */
+  allowPaid?: boolean
 }
 
 /**
@@ -71,7 +73,7 @@ export async function releaseOrderStock(
       await client.sql`ROLLBACK`
       return 'already-released'
     }
-    if (order.payment_status === 'paid' && paymentStatus !== 'refunded') {
+    if (order.payment_status === 'paid' && paymentStatus !== 'refunded' && !options.allowPaid) {
       // Оплачене замовлення скасовує тільки повернення коштів.
       await client.sql`ROLLBACK`
       return 'kept'

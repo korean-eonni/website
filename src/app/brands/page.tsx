@@ -9,11 +9,11 @@ import { brands } from '@/data/brands'
 export const metadata: Metadata = {
   title: 'Бренди корейської косметики',
   description:
-    'Офіційні K-beauty бренди в Eonni: Medicube, Mediheal, Torriden, UNOVE, LACTOFIT, VT Cosmetics, VITAHALO, BIOHEAL BOH, CJ WELLCARE, INNERLAB, ARDIEM. Оригінальна корейська косметика з доставкою по Україні.',
+    'Офіційні K-beauty бренди в eonni: Medicube, Mediheal, Torriden, UNOVE, LACTOFIT, VT Cosmetics, VITAHALO, BIOHEAL BOH, CJ WELLCARE, INNERLAB, ARDIEM. Оригінальна корейська косметика з доставкою по Україні.',
   alternates: { canonical: '/brands' },
   openGraph: {
     images: DEFAULT_OG_IMAGES,
-    title: 'Бренди корейської косметики | Eonni',
+    title: 'Бренди корейської косметики | eonni',
     description: 'Офіційні K-beauty бренди з доставкою по Україні.',
     type: 'website',
     locale: 'uk_UA',

@@ -38,7 +38,7 @@ export async function GET() {
     return NextResponse.json(productsWithDetails.filter(Boolean))
   } catch (error: any) {
     console.error('Failed to fetch wishlist:', error)
-    return NextResponse.json({ error: error.message || 'Failed to fetch wishlist' }, { status: 500 })
+    return NextResponse.json({ error: 'Сталася помилка. Спробуйте ще раз.' }, { status: 500 })
   }
 }
 
@@ -66,7 +66,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: true })
   } catch (error: any) {
     console.error('Failed to add to wishlist:', error)
-    return NextResponse.json({ error: error.message || 'Failed to add to wishlist' }, { status: 500 })
+    return NextResponse.json({ error: 'Сталася помилка. Спробуйте ще раз.' }, { status: 500 })
   }
 }
 
@@ -94,7 +94,7 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ success: true })
   } catch (error: any) {
     console.error('Failed to remove from wishlist:', error)
-    return NextResponse.json({ error: error.message || 'Failed to remove from wishlist' }, { status: 500 })
+    return NextResponse.json({ error: 'Сталася помилка. Спробуйте ще раз.' }, { status: 500 })
   }
 }
 

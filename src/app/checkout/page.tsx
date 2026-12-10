@@ -116,6 +116,7 @@ export default function CheckoutPage() {
   // Новий крок оформлення — показуємо його з початку (на телефоні після «Продовжити»
   // сторінка лишалась унизу, біля футера).
   const prevStepRef = useRef(step)
+  const errorRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (prevStepRef.current === step) return
     prevStepRef.current = step
@@ -123,6 +124,10 @@ export default function CheckoutPage() {
   }, [step])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // На телефоні помилка вгорі сторінки не видна — прокручуємо до неї (10.12.2026).
+  useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [error])
 
   useEffect(() => {
     try {
@@ -180,6 +185,8 @@ export default function CheckoutPage() {
   const [selectedWarehouse, setSelectedWarehouse] = useState<Warehouse | null>(null)
   const [warehouseSearch, setWarehouseSearch] = useState('')
   const [warehousesLoaded, setWarehousesLoaded] = useState(false)
+  const [warehousesFailed, setWarehousesFailed] = useState(false)
+  const [warehousesRetry, setWarehousesRetry] = useState(0)
   const [address, setAddress] = useState('')
   const [showCityDropdown, setShowCityDropdown] = useState(false)
   const [showWarehouseDropdown, setShowWarehouseDropdown] = useState(false)
@@ -304,6 +311,7 @@ export default function CheckoutPage() {
     }
 
     setWarehousesLoaded(false)
+    setWarehousesFailed(false)
     const timer = setTimeout(async () => {
       try {
         const res = await fetch('/api/nova-poshta/warehouses', {
@@ -315,14 +323,19 @@ export default function CheckoutPage() {
           const data = await res.json()
           setWarehouses(data.warehouses || [])
           setWarehousesLoaded(true)
+        } else {
+          setWarehouses([])
+          setWarehousesFailed(true)
         }
       } catch (err) {
         console.error('Failed to load warehouses:', err)
+        setWarehouses([])
+        setWarehousesFailed(true)
       }
     }, 300)
 
     return () => clearTimeout(timer)
-  }, [selectedCity, shippingMethod, npDeliveryType, warehouseSearch])
+  }, [selectedCity, shippingMethod, npDeliveryType, warehouseSearch, warehousesRetry])
 
   // Nova Poshta courier: street autocomplete for the selected settlement (debounced).
   useEffect(() => {
@@ -526,7 +539,10 @@ export default function CheckoutPage() {
       })
 
       if (!res.ok) {
-        const data = await res.json()
+        // Сервер міг відповісти не JSON (наприклад, таймаут) — тоді показуємо свій текст.
+        const data = await res.json().catch(() => ({ error: 'Не вдалося оформити замовлення. Спробуйте ще раз.' }))
+        // Товару стало менше — підтягуємо кошик, щоб він сам зменшив кількість.
+        if (res.status === 409) refreshCart().catch(() => {})
         if (data.field === 'phone') {
           // Only the number is wrong — point at it, keep the rest of the form.
           if (paymentMethod === 'bank_transfer' && bankPhone.trim()) {
@@ -586,7 +602,11 @@ export default function CheckoutPage() {
       await clearCart()
       router.push(`/orders/${orderId}/success`)
     } catch (err: any) {
-      setError(err.message)
+      setError(
+        err instanceof TypeError
+          ? 'Немає зв’язку з сайтом. Перевірте інтернет і спробуйте ще раз.'
+          : err?.message || 'Не вдалося оформити замовлення. Спробуйте ще раз.',
+      )
     } finally {
       setLoading(false)
     }
@@ -770,7 +790,7 @@ export default function CheckoutPage() {
           <StepIndicator currentStep={step} />
 
           {error && (
-            <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-600 text-[14px]">
+            <div ref={errorRef} role="alert" className="mb-6 scroll-mt-28 p-4 bg-red-50 border border-red-200 rounded-lg text-red-600 text-[14px]">
               {error}
             </div>
           )}
@@ -935,7 +955,7 @@ export default function CheckoutPage() {
                                 <div className="absolute z-10 w-full mt-1 bg-[#E2F9FF] border border-[#E5E5E5] rounded-lg shadow-lg max-h-[200px] overflow-y-auto">
                                   {cities.map((city) => (
                                     <button
-                                      key={city.Ref}
+                                      key={city.SettlementRef || city.Ref}
                                       type="button"
                                       onClick={() => {
                                         setSelectedCity(city)
@@ -945,7 +965,9 @@ export default function CheckoutPage() {
                                       className="w-full px-4 py-3 text-left hover:bg-[#F8F7FB] transition-colors"
                                     >
                                       <span className="font-medium">{city.Description}</span>
-                                      <span className="text-[13px] text-[#666] ml-2">{city.AreaDescription} обл.</span>
+                                      {city.AreaDescription && !city.Description?.includes(city.AreaDescription) && (
+                                        <span className="text-[13px] text-[#666] ml-2">{city.AreaDescription} обл.</span>
+                                      )}
                                     </button>
                                   ))}
                                 </div>
@@ -987,6 +1009,14 @@ export default function CheckoutPage() {
                                       </button>
                                     ))}
                                   </div>
+                                )}
+                                {warehousesFailed && (
+                                  <p className="mt-2 text-[13px] text-red-600">
+                                    Не вдалося завантажити список Нової Пошти.{' '}
+                                    <button type="button" className="underline font-medium" onClick={() => setWarehousesRetry((n) => n + 1)}>
+                                      Спробувати ще раз
+                                    </button>
+                                  </p>
                                 )}
                                 {showWarehouseDropdown && warehousesLoaded && filteredWarehouses.length === 0 && (
                                   <p className="mt-2 text-[13px] text-[#999]">{warehouseSearch ? 'Нічого не знайдено за цим запитом.' : (npDeliveryType === 'postomat' ? 'У цьому населеному пункті поштоматів не знайдено — оберіть відділення.' : 'У цьому населеному пункті відділень не знайдено.')}</p>

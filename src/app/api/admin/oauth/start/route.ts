@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { randomBytes } from 'crypto'
 import { isAuthedRequest } from '@/lib/adminAuth'
 
 export const dynamic = 'force-dynamic'
@@ -42,6 +43,11 @@ export async function GET(request: Request) {
   url.searchParams.set('access_type', 'offline')
   url.searchParams.set('prompt', 'consent')
   url.searchParams.set('include_granted_scopes', 'true')
+  // state: callback приймає лише відповідь на запит, який почали саме тут.
+  const state = randomBytes(16).toString('hex')
+  url.searchParams.set('state', state)
 
-  return NextResponse.redirect(url.toString())
+  const res = NextResponse.redirect(url.toString())
+  res.cookies.set('admin_oauth_state', state, { httpOnly: true, secure: true, sameSite: 'lax', path: '/api/admin/oauth', maxAge: 600 })
+  return res
 }

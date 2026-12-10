@@ -8,13 +8,13 @@
  */
 export default function HomeIntro() {
   return (
-    <section className="sr-only" aria-label="Про магазин Eonni">
+    <section className="sr-only" aria-label="Про магазин eonni">
       <div>
         <h2>
           Магазин корейської косметики в Києві
         </h2>
         <p>
-          Eonni — оригінальна K-beauty з доставкою по всій Україні.
+          eonni — оригінальна K-beauty з доставкою по всій Україні.
           Догляд за обличчям, тілом і волоссям, корейські БАДи, маски та косметичні девайси
           від офіційних брендів — Medicube, Mediheal, Torriden, UNOVE, VT&nbsp;Cosmetics,
           LACTOFIT, VITAHALO, BIOHEAL&nbsp;BOH, CJ&nbsp;WELLCARE, INNERLAB та ARDIEM.

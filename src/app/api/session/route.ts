@@ -110,7 +110,7 @@ export async function GET() {
 
     return response
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Failed to load session'
+    const message = 'Сталася помилка. Спробуйте ще раз.'
     return NextResponse.json({ error: message }, { status: 500, headers: NO_STORE })
   }
 }

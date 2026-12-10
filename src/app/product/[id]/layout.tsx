@@ -1,6 +1,9 @@
 import { DEFAULT_OG_IMAGES } from '@/lib/ogDefault'
 import type { Metadata } from 'next'
-import { getProduct } from '@/lib/productStore'
+import { notFound } from 'next/navigation'
+import { getProduct, PRIVATE_PRODUCT_COLUMNS } from '@/lib/productStore'
+import { InitialProductProvider } from './InitialProduct'
+import { isPurchasable } from '@/lib/stock'
 
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://eonni.com.ua').trim().replace(/\/$/, '')
 
@@ -26,8 +29,11 @@ function safeUrl(u: string): string {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  let productMissing = false
   try {
     const product = await getProduct(decodeId(params.id))
+    // Метадані готуються до початку відповіді — тут notFound() дає справжній код 404.
+    if (!product) productMissing = true
     if (!product) {
       return {
         title: 'Товар не знайдено',
@@ -39,9 +45,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const description =
       product.short_description ||
       product.long_description?.slice(0, 200) ||
-      `${product.name} — оригінальна корейська косметика в Eonni. Швидка доставка по Україні.`
+      `${product.name} — оригінальна корейська косметика в eonni. Швидка доставка по Україні.`
 
-    const canonical = `${SITE_URL}/product/${product.id}`
+    const canonical = `${SITE_URL}/product/${encodeURIComponent(product.id)}`
     const rawImage = product.image_url || product.image_path || null
     const ogImage = rawImage
       ? safeUrl(rawImage.startsWith('http') ? rawImage : `${SITE_URL}${rawImage.startsWith('/') ? '' : '/'}${rawImage}`)
@@ -57,7 +63,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         title,
         description,
         locale: 'uk_UA',
-        siteName: 'Eonni',
+        siteName: 'eonni',
         // Фото самого товару. (Згенерована картинка opengraph-image не працювала:
         // Next обрізав кирилицю в її адресі, і прев'ю в месенджерах було порожнім.)
         images: ogImage ? [{ url: ogImage, alt: product.name }] : DEFAULT_OG_IMAGES,
@@ -72,6 +78,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   } catch (err) {
     console.error('[product/generateMetadata] error:', err)
     return { title: 'Товар' }
+  } finally {
+    if (productMissing) notFound()
   }
 }
 
@@ -79,12 +87,19 @@ export default async function ProductLayout({ params, children }: Props) {
   let productJsonLd: Record<string, unknown> | null = null
   let breadcrumbJsonLd: Record<string, unknown> | null = null
   let faqJsonLd: Record<string, unknown> | null = null
+  let missing = false
+  let initialProduct: Record<string, unknown> | null = null
 
   try {
     const product = await getProduct(decodeId(params.id))
+    if (!product) missing = true
     if (product) {
+      // Для сторінки — без собівартості й постачальника, лише прості значення.
+      const pub: Record<string, unknown> = JSON.parse(JSON.stringify(product))
+      for (const col of PRIVATE_PRODUCT_COLUMNS) delete pub[col]
+      initialProduct = pub
       const image = product.image_url || product.image_path || `${SITE_URL}/logo.svg`
-      const productUrl = `${SITE_URL}/product/${product.id}`
+      const productUrl = `${SITE_URL}/product/${encodeURIComponent(product.id)}`
 
       productJsonLd = {
         '@context': 'https://schema.org',
@@ -103,10 +118,10 @@ export default async function ProductLayout({ params, children }: Props) {
               url: productUrl,
               priceCurrency: 'UAH',
               price: product.sale_price,
-              availability:
-                product.stock_quantity && product.stock_quantity > 0
-                  ? 'https://schema.org/InStock'
-                  : 'https://schema.org/PreOrder',
+              // 10.12.2026: передзамовлень немає — недоступний товар = OutOfStock.
+              availability: isPurchasable(product)
+                ? 'https://schema.org/InStock'
+                : 'https://schema.org/OutOfStock',
               itemCondition: 'https://schema.org/NewCondition',
               hasMerchantReturnPolicy: {
                 '@type': 'MerchantReturnPolicy',
@@ -216,6 +231,8 @@ export default async function ProductLayout({ params, children }: Props) {
   } catch (err) {
     console.error('[product/jsonld] error:', err)
   }
+  // Неіснуючий товар — справжня сторінка 404 (а не «200 + Товар не знайдено»).
+  if (missing) notFound()
 
   return (
     <>
@@ -237,7 +254,7 @@ export default async function ProductLayout({ params, children }: Props) {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
         />
       )}
-      {children}
+      <InitialProductProvider product={initialProduct}>{children}</InitialProductProvider>
     </>
   )
 }

@@ -28,6 +28,11 @@ export async function GET(request: Request) {
   if (error) {
     return NextResponse.redirect(`${SITE_URL}/admin?oauth=error&reason=${encodeURIComponent(error)}`)
   }
+  const state = url.searchParams.get('state')
+  const cookieState = (request.headers.get('cookie') || '').match(/admin_oauth_state=([a-f0-9]+)/)?.[1]
+  if (!state || !cookieState || state !== cookieState) {
+    return NextResponse.redirect(`${SITE_URL}/admin?oauth=error&reason=bad-state`)
+  }
   if (!code) {
     return NextResponse.redirect(`${SITE_URL}/admin?oauth=error&reason=missing-code`)
   }

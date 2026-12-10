@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
+import { adminLogin } from '@/lib/adminLogin'
 import { randomUUID } from 'crypto'
 import {
   ADMIN_COOKIE,
@@ -45,10 +46,8 @@ type ProductRow = {
 async function loginAction(formData: FormData) {
   'use server'
   const password = String(formData.get('password') || '')
-  if (checkAdminPassword(password)) {
-    cookies().set(ADMIN_COOKIE, makeAdminToken(), ADMIN_COOKIE_OPTIONS)
-  }
-  redirect('/admin')
+  const result = await adminLogin(password)
+  redirect(result === 'ok' ? '/admin' : `/admin?login=${result}`)
 }
 
 async function logoutAction() {
@@ -157,6 +156,7 @@ export default async function AdminPage({
     reason?: string
     oauth?: string
     success?: string
+    login?: string
   }
 }) {
   if (!isAuthed()) {
@@ -179,6 +179,12 @@ export default async function AdminPage({
             className="w-full h-12 rounded-lg border border-[#CCCCCC] px-4 text-black"
             required
           />
+          {searchParams?.login === 'wrong' && (
+            <p className="mt-3 text-[14px] text-red-600">Невірний пароль.</p>
+          )}
+          {searchParams?.login === 'blocked' && (
+            <p className="mt-3 text-[14px] text-red-600">Забагато невдалих спроб. Спробуйте через 15 хвилин.</p>
+          )}
           <button
             type="submit"
             className="mt-6 w-full h-12 rounded-lg bg-black text-white uppercase font-semibold"
