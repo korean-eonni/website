@@ -71,7 +71,7 @@ export default function Footer() {
               </Magnetic>
               <Magnetic strength={10}>
                 <a
-                  href="tel:+380732737330"
+                  href="tel:+380938939311"
                   aria-label="Телефон"
                   className="w-11 h-11 rounded-full flex items-center justify-center bg-[#E2F9FF] text-black hover:bg-[#4348AE] hover:text-white transition-colors duration-300"
                 >
@@ -181,8 +181,8 @@ export default function Footer() {
             <p className="text-black font-semibold text-[16px] mb-5">Контакти</p>
             <div className="space-y-3 text-[15px]">
               <p className="text-black/80">
-                <a href="tel:+380732737330" className="hover:text-black transition-colors">
-                  +380 73 273 73 30
+                <a href="tel:+380938939311" className="hover:text-black transition-colors">
+                  +380 93 893 93 11
                 </a>
               </p>
               <p className="text-black/80">

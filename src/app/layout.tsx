@@ -153,7 +153,7 @@ const organizationJsonLd = {
     latitude: 50.5176,
     longitude: 30.4988,
   },
-  telephone: '+380732737330',
+  telephone: '+380938939311',
   email: 'eonnisupport@gmail.com',
   openingHoursSpecification: [
     {

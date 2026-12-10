@@ -42,9 +42,9 @@ const contactMethods = [
       </svg>
     ),
     title: 'Телефон',
-    value: '+380 73 273 73 30',
+    value: '+380 93 893 93 11',
     subtext: 'Дзвінки',
-    href: 'tel:+380732737330',
+    href: 'tel:+380938939311',
     action: 'Зателефонувати',
     tone: '#F6F1FF',
   },

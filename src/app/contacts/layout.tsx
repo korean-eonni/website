@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   alternates: { canonical: '/contacts' },
   title: 'Контакти | Eonni — Корейська косметика',
   description:
-    "Зв'яжіться з Eonni: телефон +380732737330, email eonnisupport@gmail.com, Instagram @eonni.korean.cosmetics. Працюємо щодня з 12:00 до 23:00. Київ, вул. Левка Лук'яненка, 21.",
+    "Зв'яжіться з Eonni: телефон +380938939311, email eonnisupport@gmail.com, Instagram @eonni.korean.cosmetics. Працюємо щодня з 12:00 до 23:00. Київ, вул. Левка Лук'яненка, 21.",
   keywords: 'контакти Eonni, корейська косметика Київ, телефон, email, Instagram',
   openGraph: {
     images: DEFAULT_OG_IMAGES,

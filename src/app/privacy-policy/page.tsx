@@ -254,7 +254,7 @@ export default function PrivacyPolicyPage() {
             </p>
             <div className="grid gap-3 font-gilroy text-[16px] text-[#444444]">
               <p><strong>Email:</strong> eonnisupport@gmail.com</p>
-              <p><strong>Телефон:</strong> +380 73 273 73 30</p>
+              <p><strong>Телефон:</strong> +380 93 893 93 11</p>
               <p><strong>Адреса:</strong> м. Київ, вул. Левка Лук&apos;яненка, буд. 21</p>
             </div>
           </div>

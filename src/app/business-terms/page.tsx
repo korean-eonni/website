@@ -198,7 +198,7 @@ export default function BusinessTermsPage() {
               <p><strong>ІПН:</strong> 3402113126</p>
               <p><strong>Адреса:</strong> м. Київ, вул. Левка Лук&apos;яненка, буд. 21</p>
               <p><strong>Email:</strong> eonnisupport@gmail.com</p>
-              <p><strong>Телефон:</strong> +380 73 273 73 30</p>
+              <p><strong>Телефон:</strong> +380 93 893 93 11</p>
             </div>
           </div>
 
