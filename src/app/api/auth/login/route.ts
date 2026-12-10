@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { getUserByEmailOrPhone, verifyPassword, createSession, mergeGuestCartToUser } from '@/lib/userStore'
+import { loginBlocked, recordLoginFailure, clearLoginFailures, clientIp, LOGIN_BLOCKED_MESSAGE } from '@/lib/smsCodes'
 
 export const dynamic = 'force-dynamic'
 
@@ -23,14 +24,23 @@ export async function POST(request: Request) {
     // Same message whether the account doesn't exist or the password is wrong, so
     // the form can't be used to discover which numbers are registered.
     const WRONG = 'Невірний email/телефон або пароль'
+    // Захист від підбору пароля (10.12.2026): після кількох невдалих спроб — пауза.
+    const ip = clientIp(request)
+    const accountKey = user ? user.id : identifier.toLowerCase().replace(/\s/g, '')
+    if (await loginBlocked(accountKey, ip)) {
+      return NextResponse.json({ error: LOGIN_BLOCKED_MESSAGE }, { status: 429 })
+    }
     if (!user) {
+      await recordLoginFailure(accountKey, ip)
       return NextResponse.json({ error: WRONG }, { status: 401 })
     }
 
     const isValid = await verifyPassword(user, password)
     if (!isValid) {
+      await recordLoginFailure(accountKey, ip)
       return NextResponse.json({ error: WRONG }, { status: 401 })
     }
+    await clearLoginFailures(accountKey)
 
     // Create session
     const session = await createSession(user.id)

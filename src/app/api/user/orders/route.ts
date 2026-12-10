@@ -4,7 +4,6 @@ import {
   getSessionByToken,
   getUserById,
   getUserOrders,
-  getOrdersByEmail,
   getOrdersByPhone,
   getOrderItems,
   type Order,
@@ -28,12 +27,13 @@ export async function GET() {
 
     const user = await getUserById(session.user_id)
 
-    // Collect every order this person made — those linked to their account AND
-    // any placed as a guest with the same email/phone (e.g. before registering).
+    // Замовлення з цього акаунта + гостьові замовлення на цей номер, але лише якщо
+    // номер підтверджено SMS-кодом (10.12.2026) — інакше, зареєструвавшись на чужий
+    // номер, можна було побачити чужі замовлення. Пошта не підтверджується, тож за
+    // email гостьові замовлення більше не підтягуємо.
     const buckets = await Promise.all([
       getUserOrders(session.user_id),
-      user?.email ? getOrdersByEmail(user.email) : Promise.resolve([] as Order[]),
-      user?.phone ? getOrdersByPhone(user.phone) : Promise.resolve([] as Order[]),
+      user?.phone && user.phone_verified !== false ? getOrdersByPhone(user.phone) : Promise.resolve([] as Order[]),
     ])
 
     // De-duplicate by order id, then sort newest → oldest.

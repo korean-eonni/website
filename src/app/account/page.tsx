@@ -9,6 +9,8 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { Suspense } from 'react'
 import PhoneInput from '@/components/ui/PhoneInput'
+import SmsCodeInput from '@/components/ui/SmsCodeInput'
+import { SMS_CODES_ENABLED } from '@/lib/smsFeature'
 import { phoneError } from '@/lib/phone'
 import { useWishlist } from '@/contexts/WishlistContext'
 import AccountAvatar from '@/components/account/AccountAvatar'
@@ -69,7 +71,10 @@ function StatusBadge({ status }: { status: string }) {
 
 // Login/Register Form
 function AuthForm({ onSuccess }: { onSuccess: () => void }) {
-  const [mode, setMode] = useState<'login' | 'register'>('login')
+  const [mode, setMode] = useState<'login' | 'register' | 'reset'>('login')
+  // SMS-код (реєстрація / відновлення пароля, 10.12.2026)
+  const [codeSent, setCodeSent] = useState(false)
+  const [code, setCode] = useState('')
   // Sign in by phone by default — it is what customers remember — with email as
   // the alternative. Registration always collects the email separately.
   const [loginBy, setLoginBy] = useState<'phone' | 'email'>('phone')
@@ -84,47 +89,81 @@ function AuthForm({ onSuccess }: { onSuccess: () => void }) {
   const [lastName, setLastName] = useState('')
   const [phone, setPhone] = useState('')
   
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const switchMode = (m: 'login' | 'register' | 'reset') => {
+    setMode(m)
     setError(null)
-    setLoading(true)
-    
-    try {
-      if (mode === 'register') {
-        if (password !== confirmPassword) {
-          setError('Паролі не співпадають')
-          setLoading(false)
-          return
-        }
-        const phoneProblem = phoneError(phone)
-        if (phoneProblem) {
-          setError(phoneProblem)
-          setLoading(false)
-          return
-        }
-        if (password.length < 6) {
-          setError('Пароль має бути не менше 6 символів')
-          setLoading(false)
-          return
-        }
-        
-        const res = await fetch('/api/auth/register', {
+    setCodeSent(false)
+    setCode('')
+  }
+
+  const requestCode = async () => {
+    const res = mode === 'register'
+      ? await fetch('/api/auth/register', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email, password, firstName, lastName, phone }),
         })
-        
-        if (!res.ok) {
-          const data = await res.json()
-          throw new Error(data.error || 'Помилка реєстрації')
-        }
-      } else {
-        const identifier = loginBy === 'phone' ? loginPhone : email
-        if (!identifier.trim()) {
-          setError(loginBy === 'phone' ? 'Вкажіть номер телефону' : 'Вкажіть email')
-          setLoading(false)
+      : await fetch('/api/auth/reset', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phone: loginPhone }),
+        })
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) throw new Error(data.error || 'Не вдалося надіслати код')
+    if (data.needCode) {
+      setCodeSent(true)
+      setCode('')
+    }
+    return data as { needCode?: boolean; success?: boolean }
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError(null)
+    setLoading(true)
+
+    try {
+      if (mode === 'register') {
+        if (password !== confirmPassword) throw new Error('Паролі не співпадають')
+        const phoneProblem = phoneError(phone)
+        if (phoneProblem) throw new Error(phoneProblem)
+        if (password.length < 6) throw new Error('Пароль має бути не менше 6 символів')
+
+        if (!codeSent) {
+          const d = await requestCode()
+          // SMS-коди вимкнено — акаунт уже створено одним запитом
+          if (d.success) onSuccess()
           return
         }
+        if (code.length < 6) throw new Error('Введіть 6 цифр коду з SMS')
+        const res = await fetch('/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password, firstName, lastName, phone, code }),
+        })
+        const data = await res.json().catch(() => ({}))
+        if (!res.ok) throw new Error(data.error || 'Помилка реєстрації')
+        if (data.needCode) { setCodeSent(true); return }
+      } else if (mode === 'reset') {
+        const phoneProblem = phoneError(loginPhone)
+        if (phoneProblem) throw new Error(phoneProblem)
+        if (!codeSent) {
+          await requestCode()
+          return
+        }
+        if (code.length < 6) throw new Error('Введіть 6 цифр коду з SMS')
+        if (password.length < 6) throw new Error('Новий пароль має бути не менше 6 символів')
+        if (password !== confirmPassword) throw new Error('Паролі не співпадають')
+        const res = await fetch('/api/auth/reset', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phone: loginPhone, code, password }),
+        })
+        const data = await res.json().catch(() => ({}))
+        if (!res.ok) throw new Error(data.error || 'Не вдалося змінити пароль')
+      } else {
+        const identifier = loginBy === 'phone' ? loginPhone : email
+        if (!identifier.trim()) throw new Error(loginBy === 'phone' ? 'Вкажіть номер телефону' : 'Вкажіть email')
 
         const res = await fetch('/api/auth/login', {
           method: 'POST',
@@ -133,11 +172,11 @@ function AuthForm({ onSuccess }: { onSuccess: () => void }) {
         })
 
         if (!res.ok) {
-          const data = await res.json()
+          const data = await res.json().catch(() => ({}))
           throw new Error(data.error || 'Невірний email/телефон або пароль')
         }
       }
-      
+
       onSuccess()
     } catch (err: any) {
       setError(err.message)
@@ -145,16 +184,23 @@ function AuthForm({ onSuccess }: { onSuccess: () => void }) {
       setLoading(false)
     }
   }
-  
+
+  const resend = async () => {
+    setError(null)
+    try { await requestCode() } catch (err: any) { setError(err.message) }
+  }
+
   return (
     <div className="bg-[#E2F9FF] rounded-[24px] border border-[#E5E5E5] p-6 sm:p-8 shadow-[0_10px_30px_rgba(0,0,0,0.06)]">
       <h2 className="font-bebas text-[32px] sm:text-[40px] text-black text-center mb-2">
-        {mode === 'login' ? 'Вхід в акаунт' : 'Реєстрація'}
+        {mode === 'login' ? 'Вхід в акаунт' : mode === 'reset' ? 'Відновлення пароля' : 'Реєстрація'}
       </h2>
       <p className="text-[#666] text-center text-[14px] mb-8">
-        {mode === 'login' 
-          ? 'Увійдіть для доступу до замовлень та списку бажань' 
-          : 'Створіть акаунт для зручних покупок'}
+        {mode === 'login'
+          ? 'Увійдіть для доступу до замовлень та списку бажань'
+          : mode === 'reset'
+            ? 'Надішлемо код у SMS на номер, з яким ви реєструвалися'
+            : 'Створіть акаунт для зручних покупок'}
       </p>
       
       {error && (
@@ -189,7 +235,12 @@ function AuthForm({ onSuccess }: { onSuccess: () => void }) {
           </div>
         )}
         
-        {mode === 'login' ? (
+        {mode === 'reset' ? (
+          <div>
+            <label className="block text-[14px] text-[#666] mb-2">Номер телефону *</label>
+            <PhoneInput value={loginPhone} onChange={(v) => { setLoginPhone(v); setCodeSent(false) }} required />
+          </div>
+        ) : mode === 'login' ? (
           <div>
             {/* Phone first, email one tap away */}
             <div className="flex gap-2 mb-3">
@@ -249,12 +300,17 @@ function AuthForm({ onSuccess }: { onSuccess: () => void }) {
         {mode === 'register' && (
           <div>
             <label className="block text-[14px] text-[#666] mb-2">Телефон *</label>
-            <PhoneInput value={phone} onChange={setPhone} required />
+            <PhoneInput value={phone} onChange={(v) => { setPhone(v); setCodeSent(false) }} required />
           </div>
         )}
-        
+
+        {mode === 'reset' && codeSent && (
+          <SmsCodeInput value={code} onChange={setCode} phone={loginPhone} onResend={resend} />
+        )}
+
+        {(mode !== 'reset' || codeSent) && (
         <div>
-          <label className="block text-[14px] text-[#666] mb-2">Пароль *</label>
+          <label className="block text-[14px] text-[#666] mb-2">{mode === 'reset' ? 'Новий пароль *' : 'Пароль *'}</label>
           <input
             type="password"
             value={password}
@@ -263,9 +319,17 @@ function AuthForm({ onSuccess }: { onSuccess: () => void }) {
             className="w-full h-[50px] px-4 border border-[#BBBBBB] rounded-lg font-gilroy text-[16px] outline-none focus:border-[#4348AE] transition-colors"
             placeholder="••••••••"
           />
+          {mode === 'login' && SMS_CODES_ENABLED && (
+            <div className="mt-2 text-right">
+              <button type="button" onClick={() => switchMode('reset')} className="text-[13px] text-[#4348AE] hover:underline">
+                Забули пароль?
+              </button>
+            </div>
+          )}
         </div>
-        
-        {mode === 'register' && (
+        )}
+
+        {(mode === 'register' || (mode === 'reset' && codeSent)) && (
           <div>
             <label className="block text-[14px] text-[#666] mb-2">Підтвердіть пароль *</label>
             <input
@@ -279,29 +343,41 @@ function AuthForm({ onSuccess }: { onSuccess: () => void }) {
           </div>
         )}
         
+        {mode === 'register' && codeSent && (
+          <SmsCodeInput value={code} onChange={setCode} phone={phone} onResend={resend} />
+        )}
+
         <button
           type="submit"
           disabled={loading}
           className="w-full h-[54px] bg-[#4348AE] text-white font-semibold text-[16px] rounded-lg hover:bg-[#373B8A] transition-colors disabled:opacity-50"
         >
-          {loading ? 'Зачекайте...' : (mode === 'login' ? 'Увійти' : 'Зареєструватися')}
+          {loading
+            ? 'Зачекайте...'
+            : mode === 'login'
+              ? 'Увійти'
+              : mode === 'reset'
+                ? (codeSent ? 'Змінити пароль' : 'Надіслати код')
+                : (codeSent ? 'Підтвердити' : 'Зареєструватися')}
         </button>
       </form>
       
       <div className="mt-6 text-center">
         <p className="text-[14px] text-[#666]">
-          {mode === 'login' ? 'Ще немає акаунту?' : 'Вже маєте акаунт?'}
+          {mode === 'login' ? 'Ще немає акаунту?' : mode === 'reset' ? 'Згадали пароль?' : 'Вже маєте акаунт?'}
           {' '}
           <button
-            onClick={() => {
-              setMode(mode === 'login' ? 'register' : 'login')
-              setError(null)
-            }}
+            onClick={() => switchMode(mode === 'login' ? 'register' : 'login')}
             className="text-[#4348AE] font-semibold hover:underline"
           >
             {mode === 'login' ? 'Зареєструватися' : 'Увійти'}
           </button>
         </p>
+        {mode === 'reset' && (
+          <p className="mt-2 text-[13px] text-[#888]">
+            Реєструвалися лише з email без телефону? Напишіть нам у підтримку — допоможемо.
+          </p>
+        )}
       </div>
     </div>
   )

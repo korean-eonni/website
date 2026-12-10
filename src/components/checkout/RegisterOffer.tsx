@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useCart } from '@/contexts/CartContext'
+import SmsCodeInput from '@/components/ui/SmsCodeInput'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -30,9 +31,19 @@ export default function RegisterOffer({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState(false)
+  // SMS-код підтвердження номера (10.12.2026)
+  const [codeSent, setCodeSent] = useState(false)
+  const [code, setCode] = useState('')
+  const [sentTo, setSentTo] = useState('')
 
   const phoneOk = phone.replace(/\D/g, '').length >= 12
   const emailOk = EMAIL_RE.test(email.trim())
+  // Номер у формі змінили після надсилання коду — код уже не для нього.
+  if (codeSent && sentTo && sentTo !== phone) {
+    setCodeSent(false)
+    setCode('')
+    setSentTo('')
+  }
 
   if (done) {
     return (
@@ -46,12 +57,15 @@ export default function RegisterOffer({
     )
   }
 
-  if (loading || user || (!phoneOk && !emailOk)) return null
+  // Реєстрація лише з підтвердженим SMS номером — без телефону не пропонуємо.
+  if (loading || user || !phoneOk) return null
 
-  const submit = async () => {
+  const submit = async (resend = false) => {
     setError(null)
-    if (!phoneOk && !emailOk) return setError('Вкажіть номер телефону')
+    if (!phoneOk) return setError('Вкажіть номер телефону')
     if (password.length < 6) return setError('Пароль має бути не менше 6 символів')
+    const withCode = codeSent && !resend
+    if (withCode && code.length < 6) return setError('Введіть 6 цифр коду з SMS')
     setBusy(true)
     try {
       const res = await fetch('/api/auth/register', {
@@ -63,6 +77,7 @@ export default function RegisterOffer({
           firstName: firstName.trim() || undefined,
           lastName: lastName.trim() || undefined,
           phone: phone || undefined,
+          code: withCode ? code : undefined,
         }),
       })
       const d = await res.json().catch(() => ({}))
@@ -73,6 +88,12 @@ export default function RegisterOffer({
             ? 'Ви вже зареєстровані. Увійдіть у кабінет, щоб отримати знижку.'
             : msg
         )
+        return
+      }
+      if (d?.needCode) {
+        setCodeSent(true)
+        setSentTo(phone)
+        setCode('')
         return
       }
       await Promise.all([refresh(), refreshCart()])
@@ -90,7 +111,7 @@ export default function RegisterOffer({
         Зареєструйтеся та отримайте знижку 10% на перше замовлення
       </p>
       <p className="mt-1 text-[14px] text-[#7A3550]">
-        Реєстрація за вашими даними{savings > 0 ? ` — і ви заощадите ₴${savings.toFixed(0)} уже на цьому замовленні` : ''}. Залишилося лише придумати пароль.
+        Реєстрація за вашими даними{savings > 0 ? ` — і ви заощадите ₴${savings.toFixed(0)} уже на цьому замовленні` : ''}. Залишилося лише придумати пароль і підтвердити номер кодом з SMS.
       </p>
       <ul className="mt-2 space-y-0.5 text-[14px] text-[#7A3550]">
         <li>✓ −10% на перше замовлення</li>
@@ -108,13 +129,16 @@ export default function RegisterOffer({
         />
         <button
           type="button"
-          onClick={submit}
+          onClick={() => submit()}
           disabled={busy}
           className="h-[46px] px-6 rounded-lg bg-[#E84A8A] text-white font-semibold text-[15px] hover:bg-[#D13C7A] disabled:opacity-60"
         >
-          {busy ? 'Реєструємо…' : 'Зареєструватися'}
+          {busy ? 'Зачекайте…' : codeSent ? 'Підтвердити' : 'Зареєструватися'}
         </button>
       </div>
+      {codeSent && (
+        <SmsCodeInput className="mt-3" value={code} onChange={setCode} phone={phone} onResend={() => submit(true)} />
+      )}
       {error && <p className="mt-2 text-[13px] text-[#9B2C2C]">{error}</p>}
     </div>
   )

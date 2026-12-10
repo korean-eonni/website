@@ -11,6 +11,8 @@ export type User = {
   first_name: string | null
   last_name: string | null
   phone: string | null
+  /** Номер підтверджено SMS-кодом (акаунти до 10.12.2026 вважаються підтвердженими). */
+  phone_verified?: boolean
   created_at: string
   updated_at: string
 }
@@ -231,20 +233,24 @@ export async function ensureUserSchema() {
     // Реєстрація лише за телефоном: пошта більше не обовʼязкова.
     sql`ALTER TABLE users ALTER COLUMN email DROP NOT NULL;`,
   ])
+  // 10.12.2026: підтвердження номера SMS-кодом. Наявні акаунти — підтверджені (TRUE),
+  // нові — ні, доки не введуть код.
+  await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS phone_verified BOOLEAN NOT NULL DEFAULT TRUE`
+  await sql`ALTER TABLE users ALTER COLUMN phone_verified SET DEFAULT FALSE`
 
   schemaInitialized = true
 }
 
 // User functions
-export async function createUser(email: string | null, password: string, firstName?: string, lastName?: string, phone?: string): Promise<User> {
+export async function createUser(email: string | null, password: string, firstName?: string, lastName?: string, phone?: string, phoneVerified = false): Promise<User> {
   await ensureUserSchema()
   const now = new Date().toISOString()
   const id = randomUUID()
   const passwordHash = await bcrypt.hash(password, 10)
 
   await sql`
-    INSERT INTO users (id, email, password_hash, first_name, last_name, phone, created_at, updated_at)
-    VALUES (${id}, ${email ? email.toLowerCase() : null}, ${passwordHash}, ${firstName || null}, ${lastName || null}, ${phone || null}, ${now}, ${now})
+    INSERT INTO users (id, email, password_hash, first_name, last_name, phone, phone_verified, created_at, updated_at)
+    VALUES (${id}, ${email ? email.toLowerCase() : null}, ${passwordHash}, ${firstName || null}, ${lastName || null}, ${phone || null}, ${phoneVerified}, ${now}, ${now})
   `
 
   return {
@@ -254,6 +260,7 @@ export async function createUser(email: string | null, password: string, firstNa
     first_name: firstName || null,
     last_name: lastName || null,
     phone: phone || null,
+    phone_verified: phoneVerified,
     created_at: now,
     updated_at: now,
   }
@@ -320,6 +327,11 @@ export async function updateUser(id: string, updates: Partial<Pick<User, 'first_
     SET first_name = COALESCE(${updates.first_name}, first_name),
         last_name = COALESCE(${updates.last_name}, last_name),
         phone = COALESCE(${updates.phone}, phone),
+        -- змінили номер — він більше не підтверджений (замовлення за номером не показуємо)
+        phone_verified = CASE
+          WHEN ${updates.phone ?? null}::text IS NOT NULL
+           AND right(regexp_replace(${updates.phone ?? ''}, '\D', '', 'g'), 9) <> right(regexp_replace(COALESCE(phone, ''), '\D', '', 'g'), 9)
+          THEN FALSE ELSE phone_verified END,
         updated_at = ${now}
     WHERE id = ${id}
   `
