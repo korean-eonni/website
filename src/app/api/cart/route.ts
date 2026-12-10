@@ -198,7 +198,7 @@ export async function PATCH(request: Request) {
 
     if (quantity > 0) {
       const { rows } = await sql`
-        SELECT p.stock_quantity, p.is_active, p.coming_soon
+        SELECT p.stock_quantity, p.is_active, p.coming_soon, ci.quantity AS current_qty
         FROM cart_items ci JOIN products p ON p.id = ci.product_id
         WHERE ci.id = ${itemId}
       `
@@ -210,7 +210,8 @@ export async function PATCH(request: Request) {
         )
       }
       const stock = Number(p.stock_quantity)
-      if (quantity > stock) {
+      // Зменшувати кількість можна завжди — навіть якщо на складі вже менше, ніж у кошику.
+      if (quantity > stock && quantity >= Number(p.current_qty)) {
         return NextResponse.json({ error: tooManyMessage(stock, 0) }, { status: 409 })
       }
     }

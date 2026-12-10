@@ -11,7 +11,7 @@ import { globeGiftById } from '@/lib/globeGift'
 import { giftProductIdFor, normalizePromoCode, promoGiftFor, PROMO_MIN_SUBTOTAL } from '@/lib/promoCodes'
 import { ensurePromoSchema } from '@/lib/promoStore'
 import { isOutOfStock } from '@/lib/stock'
-import { phoneError } from '@/lib/phone'
+import { phoneError, normalizePhone } from '@/lib/phone'
 
 export const dynamic = 'force-dynamic'
 
@@ -225,7 +225,7 @@ export async function POST(request: Request) {
       draft: {
         user_id: userId,
         guest_email: userId ? null : (emailNorm || null),
-        guest_phone: userId ? null : phone,
+        guest_phone: userId ? null : normalizePhone(String(phone)),
         status: 'pending',
         total_amount: totalAmount,
         shipping_method: shippingMethod,
@@ -236,7 +236,7 @@ export async function POST(request: Request) {
         payment_status: 'pending',
         first_name: firstName,
         last_name: lastName,
-        phone,
+        phone: normalizePhone(String(phone)),
         email: emailNorm,
         notes: `${notes ?? ''}${promoNote}`,
         tracking_number: null,

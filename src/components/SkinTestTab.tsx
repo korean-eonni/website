@@ -64,6 +64,14 @@ export default function SkinTestTab() {
 
   useEffect(() => setOpen(false), [pathname])
 
+  // Шапку на телефоні перетягнули вниз екрана — не накриваємо її плашкою.
+  const [headerDocked, setHeaderDocked] = useState(false)
+  useEffect(() => {
+    const onDock = (e: Event) => setHeaderDocked(!!(e as CustomEvent<{ atBottom: boolean }>).detail?.atBottom)
+    document.addEventListener('capsule-dock', onDock)
+    return () => document.removeEventListener('capsule-dock', onDock)
+  }, [])
+
   // На головній корінець стоїть на верхньому краї блакитного блоку (SkinTestStub у page.tsx)
   useEffect(() => {
     const onOpen = () => setOpen(true)
@@ -75,7 +83,7 @@ export default function SkinTestTab() {
 
   return (
     <>
-      {pathname !== '/' && <SkinTestStub fixed />}
+      {pathname !== '/' && !headerDocked && <SkinTestStub fixed />}
 
       {open && (
         <div

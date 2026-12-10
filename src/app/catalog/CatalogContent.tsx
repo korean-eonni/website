@@ -320,7 +320,12 @@ function ProductCard({ product, onAddToCart }: { product: Product; onAddToCart: 
           {/* Notify-me overlay for coming-soon products */}
           {comingSoon && notifyOpen && (
             <div
-              onClick={(e) => { e.preventDefault(); e.stopPropagation() }}
+              onClick={(e) => {
+                // Картка — це посилання на товар: клік у формі не має відкривати товар.
+                // Але кнопку «Повідомити мене» не блокуємо — інакше форма не відправлялась.
+                e.stopPropagation()
+                if (!(e.target as HTMLElement).closest('button[type="submit"]')) e.preventDefault()
+              }}
               className="absolute inset-0 z-[6] bg-white/95 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center"
             >
               {notifyStatus === 'done' ? (
@@ -335,7 +340,6 @@ function ProductCard({ product, onAddToCart }: { product: Product; onAddToCart: 
                   <input
                     value={notifyContact}
                     onChange={(e) => setNotifyContact(e.target.value)}
-                    onClick={(e) => e.stopPropagation()}
                     placeholder="email або телефон"
                     className="w-full h-9 px-3 border border-[#CCC] rounded-lg text-[13px] mb-2 outline-none focus:border-[#4348AE]"
                   />

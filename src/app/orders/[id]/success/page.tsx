@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import Footer from '@/components/layout/Footer'
 import { useCart } from '@/contexts/CartContext'
+import { useAuth } from '@/contexts/AuthContext'
 import Link from 'next/link'
 import Image from 'next/image'
 import { GOOGLE_ADS_PURCHASE_SEND_TO } from '@/components/analytics/GoogleTag'
@@ -65,7 +66,8 @@ export default function OrderSuccessPage() {
   const [order, setOrder] = useState<Order | null>(null)
   const [items, setItems] = useState<OrderItem[]>([])
   const [loading, setLoading] = useState(true)
-  const { refreshCart } = useCart()
+  const { refreshCart, removePromo, clearGlobeGift } = useCart()
+  const { refresh: refreshAuth } = useAuth()
 
   useEffect(() => {
     const fetchOrder = async () => {
@@ -150,6 +152,16 @@ export default function OrderSuccessPage() {
   useEffect(() => {
     void refreshCart()
   }, [refreshCart])
+
+  // Оплата карткою пройшла — тепер «витрачаємо» промокод, подарунок з кулі й знижку
+  // Skin Test (для оплати при отриманні це робиться одразу на оформленні).
+  useEffect(() => {
+    if (!order || order.payment_method !== 'platon' || order.payment_status === 'failed') return
+    removePromo()
+    clearGlobeGift()
+    try { localStorage.removeItem('eonni_promo') } catch { /* ignore */ }
+    void refreshAuth()
+  }, [order, removePromo, clearGlobeGift, refreshAuth])
 
   const paymentMethodLabels: Record<string, string> = {
     cash_on_delivery: 'Накладний платіж',

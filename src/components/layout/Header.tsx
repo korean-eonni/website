@@ -109,6 +109,10 @@ export default function Header() {
     }
 
     const onStart = (e: TouchEvent) => {
+      // Свайп по випадному кошику (чи іншій прокручуваній частині) — це прокрутка
+      // списку, а не перетягування шапки (10.12.2026).
+      const t = e.target as HTMLElement | null
+      if (t?.closest('[data-no-drag]')) { dragging = false; return }
       startY = e.touches[0].clientY
       lastOffset = 0
       lastTime = performance.now()

@@ -652,6 +652,9 @@ export async function userHasOrders(userId: string): Promise<boolean> {
     WHERE user_id = ${userId}
       AND status <> 'cancelled'
       AND payment_status <> 'failed'
+      -- неоплачене замовлення карткою (покупець не завершив оплату) теж не рахується:
+      -- при наступному оформленні його все одно буде скасовано
+      AND NOT (payment_method = 'platon' AND payment_status = 'pending')
     LIMIT 1
   `
   return rows.length > 0

@@ -708,6 +708,7 @@ function AccountContent() {
       await fetch('/api/auth/logout', { method: 'POST' })
       setUser(null)
       await refreshAuth()
+      await refreshCart() // кошик користувача не має лишатися видно після виходу
       router.refresh()
     } catch (error) {
       console.error('Logout failed:', error)

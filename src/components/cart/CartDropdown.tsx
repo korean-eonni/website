@@ -18,6 +18,13 @@ import { maxOrderable } from '@/lib/stock'
 export default function CartDropdown() {
   const { items, itemCount, subtotal, loading, updateQuantity, removeItem, giftMasks, giftFly } = useCart()
   const [isOpen, setIsOpen] = useState(false)
+  // Шапку на телефоні можна перетягнути вниз екрана — тоді кошик відкриваємо вгору.
+  const [docked, setDocked] = useState(false)
+  useEffect(() => {
+    const onDock = (e: Event) => setDocked(!!(e as CustomEvent<{ atBottom: boolean }>).detail?.atBottom)
+    document.addEventListener('capsule-dock', onDock)
+    return () => document.removeEventListener('capsule-dock', onDock)
+  }, [])
   const { discountEligible } = useAuth()
   const [promo, setPromo] = useState<string | null>(null)
   const [promoItems, setPromoItems] = useState<string[]>([])
@@ -169,7 +176,8 @@ export default function CartDropdown() {
       {/* Dropdown */}
       {isOpen && (
         <div 
-          className="absolute right-0 top-full mt-2 w-[calc(100vw-32px)] sm:w-[380px] max-w-[380px] bg-[#E2F9FF] rounded-[16px] shadow-[0_10px_40px_rgba(0,0,0,0.15)] border border-[#E5E5E5] z-50"
+          data-no-drag
+          className={`absolute right-0 ${docked ? 'bottom-full mb-2' : 'top-full mt-2'} w-[calc(100vw-32px)] sm:w-[380px] max-w-[380px] bg-[#E2F9FF] rounded-[16px] shadow-[0_10px_40px_rgba(0,0,0,0.15)] border border-[#E5E5E5] z-50`}
           style={{ right: 'max(-16px, calc(-50vw + 50% + 16px))' }}
         >
           <div className="p-4 border-b border-[#E5E5E5]">

@@ -66,6 +66,8 @@ type SimilarProduct = {
   image_url: string | null
   image_path: string | null
   is_new: number
+  stock_quantity?: number | null
+  coming_soon?: number | boolean | null
 }
 
 // ============ STAR RATING ============
@@ -1119,7 +1121,8 @@ function SimilarProductsSection({ products, currentProductId }: { products: Simi
   const { addToCart } = useCart()
   
   // Filter out current product
-  const similarProducts = products.filter(p => p.id !== currentProductId).slice(0, 6)
+  // Лише ті, що можна купити — інакше кнопка «у кошик» давала помилку (10.12.2026)
+  const similarProducts = products.filter(p => p.id !== currentProductId && isPurchasable(p)).slice(0, 6)
   
   const handleAddToCart = async (productId: string) => {
     setAddingId(productId)
@@ -1284,7 +1287,7 @@ export default function ProductPage() {
   const params = useParams()
   const router = useRouter()
   const routeId = params.id as string
-  const { addToCart } = useCart()
+  const { addToCart, items: cartItems } = useCart()
   
   const [product, setProduct] = useState<Product | null>(null)
 
@@ -1602,6 +1605,12 @@ export default function ProductPage() {
                 </button>
                 <button
                   onClick={async () => {
+                    // Товар уже в кошику — просто ведемо на оформлення (раніше додавали
+                    // зверху і, якщо в кошику вже весь залишок, кнопка нічого не робила).
+                    if (cartItems.some((i) => i.product_id === productId)) {
+                      router.push('/checkout')
+                      return
+                    }
                     setBuyingNow(true)
                     const ok = await addToCart(productId, quantity)
                     setBuyingNow(false)

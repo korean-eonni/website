@@ -3,6 +3,7 @@
 import { useState, FormEvent } from 'react'
 import Image from 'next/image'
 import Magnetic from '@/components/ui/Magnetic'
+import { toSubscriberDigits, phoneError } from '@/lib/phone'
 
 type Mode = 'email' | 'phone'
 
@@ -24,9 +25,9 @@ export default function SubscribeSection() {
         return
       }
     } else {
-      const digits = phone.replace(/\D/g, '')
-      if (digits.length < 9) {
-        setError('Будь ласка, введіть коректний номер телефону')
+      const problem = phoneError(`+380${phone.replace(/\D/g, '')}`)
+      if (problem) {
+        setError(problem)
         return
       }
     }
@@ -54,7 +55,8 @@ export default function SubscribeSection() {
 
   // Mask Ukrainian phone as user types: 50 123 45 67
   const formatPhone = (raw: string) => {
-    const digits = raw.replace(/\D/g, '').slice(0, 9)
+    // «067…», «+380…» — та сама логіка, що й у полі телефону на оформленні
+    const digits = toSubscriberDigits(raw)
     const parts: string[] = []
     if (digits.length > 0) parts.push(digits.slice(0, 2))
     if (digits.length > 2) parts.push(digits.slice(2, 5))

@@ -90,8 +90,16 @@ export default function CheckoutPage() {
     })
     setCheckoutTracked(true)
   }, [checkoutTracked, cartLoading, items, subtotal])
-  const { discountEligible } = useAuth()
+  const { discountEligible, refresh: refreshAuth } = useAuth()
   const [redirecting, setRedirecting] = useState(false)
+
+  // Повернення кнопкою «Назад» зі сторінки оплати: браузер може показати цю сторінку
+  // з кешу з вічним «Перенаправляємо на оплату…» — знімаємо його.
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => { if (e.persisted) setRedirecting(false) }
+    window.addEventListener('pageshow', onShow)
+    return () => window.removeEventListener('pageshow', onShow)
+  }, [])
   // Кошик перечитано з сервера вже на цій сторінці (а не колись раніше).
   const [cartChecked, setCartChecked] = useState(false)
   // Замовлення, з оплатою якого щось не склалося: Platon повертає покупця на
@@ -105,6 +113,14 @@ export default function CheckoutPage() {
   const [promo, setPromo] = useState<string | null>(null)
   const [promoItems, setPromoItems] = useState<string[]>([])
   const [step, setStep] = useState(1)
+  // Новий крок оформлення — показуємо його з початку (на телефоні після «Продовжити»
+  // сторінка лишалась унизу, біля футера).
+  const prevStepRef = useRef(step)
+  useEffect(() => {
+    if (prevStepRef.current === step) return
+    prevStepRef.current = step
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }, [step])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -162,6 +178,7 @@ export default function CheckoutPage() {
   const [warehouses, setWarehouses] = useState<Warehouse[]>([])
   const [selectedWarehouse, setSelectedWarehouse] = useState<Warehouse | null>(null)
   const [warehouseSearch, setWarehouseSearch] = useState('')
+  const [warehousesLoaded, setWarehousesLoaded] = useState(false)
   const [address, setAddress] = useState('')
   const [showCityDropdown, setShowCityDropdown] = useState(false)
   const [showWarehouseDropdown, setShowWarehouseDropdown] = useState(false)
@@ -281,19 +298,22 @@ export default function CheckoutPage() {
   useEffect(() => {
     if (!selectedCity || shippingMethod !== 'nova_poshta' || npDeliveryType === 'courier') {
       setWarehouses([])
+      setWarehousesLoaded(false)
       return
     }
 
+    setWarehousesLoaded(false)
     const timer = setTimeout(async () => {
       try {
         const res = await fetch('/api/nova-poshta/warehouses', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ cityRef: selectedCity.Ref, search: warehouseSearch }),
+          body: JSON.stringify({ cityRef: selectedCity.Ref, search: warehouseSearch, kind: npDeliveryType }),
         })
         if (res.ok) {
           const data = await res.json()
           setWarehouses(data.warehouses || [])
+          setWarehousesLoaded(true)
         }
       } catch (err) {
         console.error('Failed to load warehouses:', err)
@@ -355,7 +375,7 @@ export default function CheckoutPage() {
     if (shippingMethod === 'nova_poshta') {
       if (!selectedCity) return 'Оберіть населений пункт'
       if (npDeliveryType === 'courier') {
-        if (!selectedStreet.trim()) return 'Оберіть вулицю'
+        if (!(selectedStreet || streetSearch).trim()) return 'Вкажіть вулицю'
         if (!houseNumber.trim()) return 'Введіть номер будинку'
       } else if (!selectedWarehouse) {
         return npDeliveryType === 'postomat' ? 'Оберіть поштомат' : 'Оберіть відділення'
@@ -479,7 +499,7 @@ export default function CheckoutPage() {
         shippingWarehouse: selectedWarehouse?.Description || null,
         shippingAddress:
           shippingMethod === 'nova_poshta' && npDeliveryType === 'courier'
-            ? `${selectedStreet}, буд. ${houseNumber}${apartment.trim() ? `, кв. ${apartment.trim()}` : ''}`
+            ? `${(selectedStreet || streetSearch).trim()}, буд. ${houseNumber}${apartment.trim() ? `, кв. ${apartment.trim()}` : ''}`
             : address || null,
         paymentMethod,
         promoCode: promoActive ? 'SKINTEST10' : null,
@@ -524,13 +544,20 @@ export default function CheckoutPage() {
 
       const { orderId } = await res.json()
 
-      if (giftPromoCode) removePromo()
-      // Одна гра = одне замовлення: наступного разу кулю можна трусити знову.
-      if (globeGift) clearGlobeGift()
-
-      // Promo is single-use — clear it so it doesn't apply to a later order.
-      if (promoActive) {
-        try { localStorage.removeItem('eonni_promo') } catch { /* ignore */ }
+      // Промокод-подарунок, подарунок з кулі й знижка Skin Test «витрачаються» замовленням.
+      // Для оплати карткою — лише після успішної оплати (на сторінці «Дякуємо»), щоб
+      // покупець, який закрив сторінку оплати, не втратив їх (10.12.2026).
+      const spendPerks = () => {
+        if (giftPromoCode) removePromo()
+        // Одна гра = одне замовлення: наступного разу кулю можна трусити знову.
+        if (globeGift) clearGlobeGift()
+        if (promoActive) {
+          try { localStorage.removeItem('eonni_promo') } catch { /* ignore */ }
+        }
+      }
+      if (paymentMethod !== 'platon') {
+        spendPerks()
+        void refreshAuth() // знижка «перше замовлення» вже використана
       }
 
       // Онлайн-оплата → передаємо покупця на форму Platon. Кошик лишається
@@ -899,7 +926,7 @@ export default function CheckoutPage() {
                                   setApartment('')
                                   setShowCityDropdown(true)
                                 }}
-                                onFocus={() => setShowCityDropdown(true)}
+                                onFocus={(e) => { e.target.select(); setShowCityDropdown(true) }}
                                 className="w-full h-[50px] px-4 border border-[#BBBBBB] rounded-lg font-gilroy text-[16px] outline-none focus:border-[#4348AE] transition-colors"
                                 placeholder="Почніть вводити назву населеного пункту"
                               />
@@ -938,7 +965,7 @@ export default function CheckoutPage() {
                                     setSelectedWarehouse(null)
                                     setShowWarehouseDropdown(true)
                                   }}
-                                  onFocus={() => setShowWarehouseDropdown(true)}
+                                  onFocus={(e) => { e.target.select(); setShowWarehouseDropdown(true) }}
                                   className="w-full h-[50px] px-4 border border-[#BBBBBB] rounded-lg font-gilroy text-[16px] outline-none focus:border-[#4348AE] transition-colors"
                                   placeholder={npDeliveryType === 'postomat' ? 'Оберіть поштомат або введіть номер' : 'Оберіть відділення або введіть номер'}
                                 />
@@ -960,8 +987,8 @@ export default function CheckoutPage() {
                                     ))}
                                   </div>
                                 )}
-                                {showWarehouseDropdown && warehouseSearch && filteredWarehouses.length === 0 && (
-                                  <p className="mt-2 text-[13px] text-[#999]">Нічого не знайдено за цим запитом.</p>
+                                {showWarehouseDropdown && warehousesLoaded && filteredWarehouses.length === 0 && (
+                                  <p className="mt-2 text-[13px] text-[#999]">{warehouseSearch ? 'Нічого не знайдено за цим запитом.' : (npDeliveryType === 'postomat' ? 'У цьому населеному пункті поштоматів не знайдено — оберіть відділення.' : 'У цьому населеному пункті відділень не знайдено.')}</p>
                                 )}
                               </div>
                             )}
@@ -979,7 +1006,7 @@ export default function CheckoutPage() {
                                       setSelectedStreet('')
                                       setShowStreetDropdown(true)
                                     }}
-                                    onFocus={() => setShowStreetDropdown(true)}
+                                    onFocus={(e) => { e.target.select(); setShowStreetDropdown(true) }}
                                     className="w-full h-[50px] px-4 border border-[#BBBBBB] rounded-lg font-gilroy text-[16px] outline-none focus:border-[#4348AE] transition-colors"
                                     placeholder="Почніть вводити назву вулиці"
                                   />

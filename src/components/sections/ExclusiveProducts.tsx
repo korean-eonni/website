@@ -93,9 +93,9 @@ function ProductCard({ product, addingId, addedId, onAddToCart }: {
           <WishlistButton productId={product.id} variant="icon" className="absolute top-2 right-2 sm:top-3 sm:right-3 z-[5]" />
 
           {/* Top-left discount badge */}
-          {product.discount && (
+          {(product.discount ?? 0) > 0 && (
             <div className="absolute top-2 left-2 sm:top-3 sm:left-3 z-[4] flex flex-col items-start gap-1 sm:gap-1.5">
-              <DiscountBadge id={product.id} discount={product.discount} />
+              <DiscountBadge id={product.id} discount={product.discount ?? 0} />
             </div>
           )}
 
@@ -161,10 +161,10 @@ function ProductCard({ product, addingId, addedId, onAddToCart }: {
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 mt-auto">
             {product.price > 0 ? (
               <>
-                <span className={`text-[15px] sm:text-[17px] font-semibold ${product.comingSoon ? 'opacity-60' : ''} ${product.originalPrice ? 'text-[#E84A8A]' : 'text-black'}`}>
+                <span className={`text-[15px] sm:text-[17px] font-semibold ${product.comingSoon ? 'opacity-60' : ''} ${(product.originalPrice ?? 0) > product.price ? 'text-[#E84A8A]' : 'text-black'}`}>
                   ₴{product.price}
                 </span>
-                {product.originalPrice && (
+                {(product.originalPrice ?? 0) > product.price && (
                   <span className="text-[#999999] line-through text-[12px] sm:text-[14px]">
                     ₴{product.originalPrice}
                   </span>

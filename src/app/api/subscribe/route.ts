@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server'
+import { normalizePhone, phoneError } from '@/lib/phone'
 import { sql } from '@vercel/postgres'
 
 export const dynamic = 'force-dynamic'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const PHONE_RE = /^\+?\d[\d\s\-()]{8,17}$/
 
 async function ensureSchema() {
   await sql`
@@ -29,7 +29,9 @@ export async function POST(request: Request) {
   }
 
   const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : null
-  const phone = typeof body.phone === 'string' ? body.phone.trim() : null
+  // 10.12.2026: номер приводимо до +380XXXXXXXXX тією ж логікою, що й на оформленні
+  const rawPhone = typeof body.phone === 'string' ? body.phone.trim() : ''
+  const phone = rawPhone ? normalizePhone(rawPhone) || null : null
 
   if (!email && !phone) {
     return NextResponse.json(
@@ -40,8 +42,8 @@ export async function POST(request: Request) {
   if (email && !EMAIL_RE.test(email)) {
     return NextResponse.json({ error: 'Некоректний email' }, { status: 400 })
   }
-  if (phone && !PHONE_RE.test(phone)) {
-    return NextResponse.json({ error: 'Некоректний телефон' }, { status: 400 })
+  if (rawPhone && (!phone || phoneError(phone))) {
+    return NextResponse.json({ error: (phone && phoneError(phone)) || 'Некоректний телефон' }, { status: 400 })
   }
 
   try {

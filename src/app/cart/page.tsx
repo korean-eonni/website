@@ -53,6 +53,12 @@ export default function CartPage() {
   const unavailableIds = new Set(
     items.filter((i) => isUnavailable(i.product ?? {})).map((i) => i.id),
   )
+  // Позиції, де в кошику більше, ніж лишилось на складі (10.12.2026) — теж блокують оформлення.
+  const tooManyIds = new Set(
+    items
+      .filter((i) => !isUnavailable(i.product ?? {}) && i.quantity > maxOrderable(i.product ?? {}))
+      .map((i) => i.id),
+  )
   // Promo holds only while EVERY item from the test bundle is still in the cart.
   const cartIds = new Set(items.map((i) => i.product_id))
   const bundlePresent = promoItems.length > 0 && promoItems.every((id) => cartIds.has(id))
@@ -156,6 +162,11 @@ export default function CartPage() {
                           {unavailableIds.has(item.id) && (
                             <p className="mt-1.5 inline-flex items-center gap-1.5 self-start rounded-full bg-[#FFF4F4] border border-[#F3C6C6] px-2.5 py-1 text-[12px] font-semibold text-[#9B2C2C]">
                               Немає в наявності — приберіть із кошика
+                            </p>
+                          )}
+                          {tooManyIds.has(item.id) && (
+                            <p className="mt-1.5 inline-flex items-center gap-1.5 self-start rounded-full bg-[#FFF4F4] border border-[#F3C6C6] px-2.5 py-1 text-[12px] font-semibold text-[#9B2C2C]">
+                              На складі лише {maxOrderable(item.product ?? {})} шт — зменште кількість
                             </p>
                           )}
                           {/* Mobile price — mirrors the desktop column, discount included */}
@@ -354,13 +365,15 @@ export default function CartPage() {
                     <span className="font-bebas text-[32px] text-black">₴{total.toFixed(0)}</span>
                   </div>
 
-                  {unavailableIds.size > 0 ? (
+                  {unavailableIds.size > 0 || tooManyIds.size > 0 ? (
                     <div className="mt-6">
                       <div className="w-full py-4 bg-[#E5E5E5] text-[#888888] text-center font-semibold text-[16px] rounded-lg cursor-not-allowed select-none">
                         Оформити замовлення
                       </div>
                       <p className="mt-2 text-[13px] leading-[18px] text-[#9B2C2C] text-center">
-                        У кошику є {unavailableIds.size === 1 ? 'товар, якого' : 'товари, яких'} немає в наявності. {unavailableIds.size === 1 ? 'Приберіть його' : 'Приберіть їх'}, щоб продовжити.
+                        {unavailableIds.size > 0
+                          ? <>У кошику є {unavailableIds.size === 1 ? 'товар, якого' : 'товари, яких'} немає в наявності. {unavailableIds.size === 1 ? 'Приберіть його' : 'Приберіть їх'}, щоб продовжити.</>
+                          : <>Деяких товарів у кошику більше, ніж лишилось на складі. Зменште кількість, щоб продовжити.</>}
                       </p>
                     </div>
                   ) : (
