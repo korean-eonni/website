@@ -14,8 +14,12 @@ const UA_MOBILE_CODES = new Set([
  * typing "067…") is dropped instead of silently eating the last digit.
  */
 export function toSubscriberDigits(raw: string): string {
-  let d = (raw || '').replace(/\D/g, '')
-  if (d.startsWith('380') && d.length > 9) d = d.slice(3)
+  const s = (raw || '').trim()
+  let d = s.replace(/\D/g, '')
+  // "+380…" — завжди наш префікс, навіть поки номер ще не дописаний (поле зберігає
+  // "+380" + те, що набрано). Без цього "+3806" читалось як "3806" і цифри плутались.
+  if (/^\+\s*3\s*8\s*0/.test(s)) d = d.slice(3)
+  else if (d.startsWith('380') && d.length > 9) d = d.slice(3)
   else if (d.startsWith('80') && d.length > 9) d = d.slice(2)
   d = d.replace(/^0+/, '')
   return d.slice(0, 9)
