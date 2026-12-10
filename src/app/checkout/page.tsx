@@ -75,6 +75,9 @@ function StepIndicator({ currentStep }: { currentStep: number }) {
   )
 }
 
+/** Скільки точок Нової Пошти малюємо в списку одразу (решта — через пошук). */
+const WAREHOUSE_SHOW_LIMIT = 300
+
 export default function CheckoutPage() {
   const router = useRouter()
   const { items, subtotal, clearCart, giftMasks, loading: cartLoading, refreshCart, promoCode: giftPromoCode, removePromo, globeGift, clearGlobeGift } = useCart()
@@ -994,7 +997,12 @@ export default function CheckoutPage() {
                                 />
                                 {showWarehouseDropdown && filteredWarehouses.length > 0 && (
                                   <div className="absolute z-10 w-full mt-1 bg-[#E2F9FF] border border-[#E5E5E5] rounded-lg shadow-lg max-h-[250px] overflow-y-auto">
-                                    {filteredWarehouses.map((warehouse) => (
+                                    {filteredWarehouses.length > WAREHOUSE_SHOW_LIMIT && (
+                                      <p className="px-4 py-2 text-[13px] text-[#666] border-b border-[#F0F0F0]">
+                                        Усього {filteredWarehouses.length} {npDeliveryType === 'postomat' ? 'поштоматів' : 'відділень'} — введіть номер або вулицю, щоб швидко знайти свій.
+                                      </p>
+                                    )}
+                                    {filteredWarehouses.slice(0, WAREHOUSE_SHOW_LIMIT).map((warehouse) => (
                                       <button
                                         key={warehouse.Ref}
                                         type="button"
