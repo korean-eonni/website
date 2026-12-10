@@ -59,7 +59,8 @@ export async function POST(request: Request) {
         for (let page = 1; page <= MAX_PAGES; page++) {
           let rows: any[] | null = null
           // Нова Пошта інколи не відповідає з першого разу — пробуємо ще раз.
-          for (let attempt = 0; attempt < 2 && rows === null; attempt++) {
+          for (let attempt = 0; attempt < 3 && rows === null; attempt++) {
+            if (attempt > 0) await new Promise((r) => setTimeout(r, 400 * attempt))
             try {
               rows = await fetchPage(typeRef, page)
             } catch (e) {
@@ -96,7 +97,8 @@ export async function POST(request: Request) {
     // Усі точки міста одним списком; поштомати й відділення розділяємо за категорією.
     const filtered = kind === 'postomat'
       ? cityPoints.filter((w) => w.CategoryOfWarehouse === 'Postomat')
-      : cityPoints.filter((w) => w.CategoryOfWarehouse !== 'Postomat')
+      // Склади фулфілменту — не пункти видачі, покупцю їх не показуємо.
+      : cityPoints.filter((w) => w.CategoryOfWarehouse !== 'Postomat' && w.CategoryOfWarehouse !== 'Fulfillment')
     const data = { data: filtered }
 
     const warehouses = data.data.map((w: any) => ({
