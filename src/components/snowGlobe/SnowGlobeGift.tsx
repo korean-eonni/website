@@ -21,31 +21,12 @@ let autoOpenedThisLoad = false
 const AUTO_OPEN_MS = 2000 // 10.12.2026: через 2 с після входу на сайт
 
 /**
- * Покупець закрив кулю (хрестиком) — пам'ятаємо це на пристрої НАЗАВЖДИ, і сама
- * вона більше не вискакує. Без подарунка в кошику й поки кулю не закрили — вона
- * відкривається при кожному заході на сайт. Відкрити її вручну завжди можна
- * кнопкою «Струснути кулю» в кошику.
- * (13.12.2026 було 24 год; 13.12 пізніше — за її проханням зроблено постійним.)
+ * Закриття хрестиком НЕ запам'ятовується між заходами: куля просто зникає на цей
+ * сеанс (прапорець autoOpenedThisLoad не дає їй відкритись ще раз під час тих самих
+ * відвідин), а коли згорнути/закрити сайт і зайти знову — вона з'являється знову.
+ * Назавжди автопоказ зупиняє лише обраний подарунок (!globeGift у canPlay).
+ * Відкрити її вручну завжди можна кнопкою «Струснути кулю» в кошику.
  */
-const DISMISS_KEY = 'eonni_globe_dismissed_at'
-// Запасна пам'ять на випадок, коли localStorage недоступне (приватний режим тощо).
-let dismissedThisLoad = false
-function dismissedBefore(): boolean {
-  if (dismissedThisLoad) return true
-  try {
-    if (sessionStorage.getItem(DISMISS_KEY)) return true
-  } catch { /* ignore */ }
-  try {
-    return Number(localStorage.getItem(DISMISS_KEY) || 0) > 0
-  } catch {
-    return false
-  }
-}
-function rememberDismiss() {
-  dismissedThisLoad = true
-  try { sessionStorage.setItem(DISMISS_KEY, '1') } catch { /* ignore */ }
-  try { localStorage.setItem(DISMISS_KEY, String(Date.now())) } catch { /* ignore */ }
-}
 
 /**
  * 13.12.2026: автовідкриття — лише коли людина ще нічого не робить. Якщо за ці 2 с
@@ -72,7 +53,7 @@ function scheduleIdleOpen(open: () => void): () => void {
   const timer = setTimeout(() => {
     if (done) return
     cancel()
-    if (!dismissedBefore()) open()
+    open()
   }, AUTO_OPEN_MS)
   events.forEach((e) => window.addEventListener(e, onInteract, { capture: true, passive: true }))
   return cancel
@@ -117,7 +98,7 @@ export default function SnowGlobeGift() {
         engineRef.current = createSnowGlobe(rootRef.current, {
           gifts: GLOBE_GIFTS.map(({ productId, name, short }) => ({ productId, name, short })),
           onPick: (id: string) => chooseRef.current(id),
-          onClose: () => { rememberDismiss(); setOpen(false) },
+          onClose: () => { setOpen(false) },
           getCart: findCart,
           cartEmpty: () => cartEmptyRef.current,
           onLanded: (id: string) => setSavedId(id),
@@ -140,7 +121,7 @@ export default function SnowGlobeGift() {
   useEffect(() => {
     if (!canPlay) return
     if (autoOpenedThisLoad) return
-    if (noAutoHere || dismissedBefore()) return
+    if (noAutoHere) return
     return scheduleIdleOpen(openGlobe)
   }, [canPlay, noAutoHere, openGlobe])
 
@@ -150,7 +131,7 @@ export default function SnowGlobeGift() {
     if (!canPlay) return
     const onShow = (e: PageTransitionEvent) => {
       if (!e.persisted) return
-      if (noAutoHere || dismissedBefore()) return
+      if (noAutoHere) return
       autoOpenedThisLoad = false
       cancelIdle?.()
       cancelIdle = scheduleIdleOpen(openGlobe)
