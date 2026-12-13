@@ -10,6 +10,8 @@ export const GIFT_SET_IDS: ReadonlySet<string> = new Set([
   '2fe3463d-4ee4-4c28-8945-a7e5239828af', // Подарунковий набір «Сяяння та рівний тон»
   'f23f0ef0-d677-462c-b87e-ccc504c7dfdb', // Torriden, Dive-In Set
   '907da5d6-7d50-4ae7-97ea-18dc3a2706f8', // Medicube, Rosemary PDRN Set
+  '15dc6bd3-d891-4d63-b042-d58a9ef0c16a', // Подарунковий набір «Без висипань» (Red, 13.12.2026)
+  '7200c410-6a8f-4031-8700-fe1e6ec5cff2', // Подарунковий набір «Чисті пори» (Zero Pore, 13.12.2026)
 ])
 
 /** SQL-умова «не набір» для listProducts (id — наші константи). */
