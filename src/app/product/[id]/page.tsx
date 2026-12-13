@@ -74,17 +74,29 @@ type SimilarProduct = {
 // ============ STAR RATING ============
 // Stars are always shown fully filled (5/5) per design — the underlying review
 // data still drives the count link below.
-function StarRating({ reviewCount }: { rating: number; reviewCount: number }) {
+function StarRating({ rating, reviewCount }: { rating: number; reviewCount: number }) {
+  // 13.12.2026: раніше завжди показувало «5.0» з п'ятьма зірками навіть при 0 відгуків —
+  // це виглядало несправжньо. Тепер — реальна оцінка, а без відгуків — запрошення.
+  if (!reviewCount || reviewCount <= 0) {
+    return (
+      <Link href="#reviews" className="text-[14px] text-[#7C83C9] underline">
+        Ще немає відгуків — залиште перший
+      </Link>
+    )
+  }
+  const value = Math.max(0, Math.min(5, rating || 0))
+  const m10 = reviewCount % 10, m100 = reviewCount % 100
+  const word = m10 === 1 && m100 !== 11 ? 'відгук' : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? 'відгуки' : 'відгуків'
   return (
     <div className="flex items-center gap-2">
-      <div className="flex gap-0.5">
+      <div className="flex gap-0.5" aria-label={`Оцінка ${value.toFixed(1)} з 5`}>
         {[1, 2, 3, 4, 5].map((star) => (
           <svg
             key={star}
-            width="20"
-            height="20"
+            width="18"
+            height="18"
             viewBox="0 0 20 20"
-            fill="#E57373"
+            fill={value >= star - 0.25 ? '#E57373' : 'none'}
             stroke="#E57373"
             strokeWidth="1.5"
           >
@@ -92,9 +104,9 @@ function StarRating({ reviewCount }: { rating: number; reviewCount: number }) {
           </svg>
         ))}
       </div>
-      <span className="text-[16px] font-normal text-black">5.0</span>
-      <Link href="#reviews" className="text-[16px] text-[#7C83C9] underline">
-        ({reviewCount} відгуків)
+      <span className="text-[15px] font-normal text-black">{value.toFixed(1)}</span>
+      <Link href="#reviews" className="text-[15px] text-[#7C83C9] underline">
+        ({reviewCount} {word})
       </Link>
     </div>
   )
@@ -948,6 +960,37 @@ type RoutineStep =
   | 'cleanser' | 'toner' | 'serum' | 'cream' | 'spf' | 'mask'
   | 'eye' | 'lip' | 'hair' | 'body' | 'device' | 'supplement' | 'other'
 
+/** Компактні теги під кнопками: перші кілька, решта — за «+N». */
+function ProductTags({ tags }: { tags?: string | null }) {
+  const [open, setOpen] = useState(false)
+  const list = (tags || '').split(',').map((t) => t.trim()).filter(Boolean)
+  if (list.length === 0) return null
+  const LIMIT = 6
+  const shown = open ? list : list.slice(0, LIMIT)
+  return (
+    <div className="mt-4 w-full max-w-[605px] flex flex-wrap items-center gap-1">
+      {shown.map((tag, i) => (
+        <Link
+          key={i}
+          href={`/catalog?tag=${encodeURIComponent(tag)}`}
+          className="text-[11px] leading-[16px] px-2 py-[1px] rounded-full bg-[#F5F3FF] text-[#4348AE] hover:bg-[#E7DEFF] transition-colors"
+        >
+          {tag}
+        </Link>
+      ))}
+      {list.length > LIMIT && (
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          className="text-[11px] leading-[16px] px-2 py-[1px] rounded-full text-[#4348AE] underline"
+        >
+          {open ? 'згорнути' : `+${list.length - LIMIT}`}
+        </button>
+      )}
+    </div>
+  )
+}
+
 function routineStep(name?: string | null, subcategory?: string | null, tags?: string | null): RoutineStep {
   const s = `${subcategory || ''} ${name || ''} ${tags || ''}`.toLowerCase()
   if (/spf|sun ?cream|sunscreen|сонцезахис/.test(s)) return 'spf'
@@ -1478,17 +1521,17 @@ export default function ProductPage() {
 
             {/* Right: Product Info */}
             <div className="flex flex-col">
-              <h1 className="font-gilroy text-[28px] sm:text-[32px] lg:text-[36px] leading-[1.2] font-semibold text-black mb-4">
+              <h1 className="font-gilroy text-[21px] sm:text-[32px] lg:text-[36px] leading-[1.25] font-semibold text-black mb-2 sm:mb-4">
                 {product.name}
               </h1>
 
-              <div className="mb-6">
+              <div className="mb-3 sm:mb-6">
                 <StarRating rating={rating} reviewCount={reviewCount} />
               </div>
 
               {/* Regular price only — the registered-customer discount is applied
                   and shown in the cart, not while browsing. */}
-              <div className="flex items-baseline gap-3 mb-6">
+              <div className="flex items-baseline gap-3 mb-4 sm:mb-6">
                 <span className={`text-[32px] font-semibold ${product.original_price && product.original_price > (product.sale_price ?? 0) ? 'text-[#E84A8A]' : 'text-black'}`}>
                   ₴{product.sale_price ?? 0}
                 </span>
@@ -1503,27 +1546,6 @@ export default function ProductPage() {
                   </>
                 )}
               </div>
-
-              {product.tags && product.tags.trim() && (
-                <div className="mb-6">
-                  <p className="text-[14px] text-[#666666] mb-2">Теги</p>
-                  <div className="flex flex-wrap gap-2">
-                    {product.tags
-                      .split(',')
-                      .map((t) => t.trim())
-                      .filter(Boolean)
-                      .map((tag, i) => (
-                        <Link
-                          key={i}
-                          href={`/catalog?tag=${encodeURIComponent(tag)}`}
-                          className="text-[13px] leading-tight px-3 py-1.5 rounded-full bg-[#F5F3FF] text-[#4348AE] hover:bg-[#E7DEFF] transition-colors"
-                        >
-                          {tag}
-                        </Link>
-                      ))}
-                  </div>
-                </div>
-              )}
 
               {volumeOptions.length > 0 && (
                 <div className="mb-6">
@@ -1582,7 +1604,7 @@ export default function ProductPage() {
                 </div>
               ) : (
               <>
-              <div className="mb-6">
+              <div className="mb-4 sm:mb-6">
                 <label className="block text-[14px] text-[#666666] mb-2">Кількість</label>
                 <QuantitySelector quantity={quantity} onQuantityChange={setQuantity} max={orderLimit} />
               </div>
@@ -1631,6 +1653,10 @@ export default function ProductPage() {
               </div>
               </>
               )}
+
+              {/* Теги — після кнопок покупки й компактно (13.12.2026): на телефоні
+                  великі теги відсували «Додати в кошик» за межі екрана. */}
+              <ProductTags tags={product.tags} />
             </div>
           </div>
         </div>

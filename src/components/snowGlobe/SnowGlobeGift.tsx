@@ -20,6 +20,27 @@ const HIDDEN_PREFIXES = ['/admin', '/checkout', '/orders', '/account']
 let autoOpenedThisLoad = false
 const AUTO_OPEN_MS = 2000 // 10.12.2026: через 2 с після входу на сайт
 
+/**
+ * 13.12.2026: покупець закрив кулю — пам'ятаємо це на пристрої 24 год і сама
+ * вона більше не вискакує (раніше з'являлась знову після переходів і
+ * перекривала покупку). Відкрити її можна кнопкою «Струснути кулю» в кошику.
+ */
+const DISMISS_KEY = 'eonni_globe_dismissed_at'
+const DISMISS_MS = 24 * 60 * 60 * 1000
+function dismissedRecently(): boolean {
+  try {
+    const at = Number(localStorage.getItem(DISMISS_KEY) || 0)
+    return at > 0 && Date.now() - at < DISMISS_MS
+  } catch {
+    return false
+  }
+}
+function rememberDismiss() {
+  try { localStorage.setItem(DISMISS_KEY, String(Date.now())) } catch { /* ignore */ }
+}
+/** На цих сторінках куля сама не відкривається — там іде покупка (у кошику є своя кнопка). */
+const NO_AUTO_PREFIXES = ['/cart', '/wishlist']
+
 /** Видима іконка кошика в хедері (на мобільному та десктопі різні екземпляри). */
 function findCart(): HTMLElement | null {
   const all = Array.from(document.querySelectorAll<HTMLElement>('button[aria-label="Кошик"]'))
@@ -44,6 +65,7 @@ export default function SnowGlobeGift() {
 
   const hiddenHere = HIDDEN_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + '/'))
   const canPlay = GLOBE_ENABLED && !globeGift && !hiddenHere
+  const noAutoHere = NO_AUTO_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + '/'))
 
   const openGlobe = useCallback(async () => {
     autoOpenedThisLoad = true
@@ -56,7 +78,7 @@ export default function SnowGlobeGift() {
         engineRef.current = createSnowGlobe(rootRef.current, {
           gifts: GLOBE_GIFTS.map(({ productId, name, short }) => ({ productId, name, short })),
           onPick: (id: string) => chooseRef.current(id),
-          onClose: () => setOpen(false),
+          onClose: () => { rememberDismiss(); setOpen(false) },
           getCart: findCart,
           cartEmpty: () => cartEmptyRef.current,
           onLanded: (id: string) => setSavedId(id),
@@ -79,9 +101,12 @@ export default function SnowGlobeGift() {
   useEffect(() => {
     if (!canPlay) return
     if (autoOpenedThisLoad) return
-    const t = setTimeout(openGlobe, AUTO_OPEN_MS)
+    if (noAutoHere || dismissedRecently()) return
+    const t = setTimeout(() => {
+      if (!dismissedRecently()) openGlobe()
+    }, AUTO_OPEN_MS)
     return () => clearTimeout(t)
-  }, [canPlay, openGlobe])
+  }, [canPlay, noAutoHere, openGlobe])
 
   // Браузер відновив сторінку з кешу (кнопка «назад», повернення до вкладки на телефоні) —
   // це теж нове відкриття сайту.
@@ -89,12 +114,13 @@ export default function SnowGlobeGift() {
     if (!canPlay) return
     const onShow = (e: PageTransitionEvent) => {
       if (!e.persisted) return
+      if (noAutoHere || dismissedRecently()) return
       autoOpenedThisLoad = false
-      setTimeout(openGlobe, AUTO_OPEN_MS)
+      setTimeout(() => { if (!dismissedRecently()) openGlobe() }, AUTO_OPEN_MS)
     }
     window.addEventListener('pageshow', onShow)
     return () => window.removeEventListener('pageshow', onShow)
-  }, [canPlay, openGlobe])
+  }, [canPlay, noAutoHere, openGlobe])
 
   // Кнопка «Струснути кулю» в кошику — відкриваємо кулю на вимогу.
   useEffect(() => {

@@ -1,6 +1,6 @@
 'use client'
 
-import { matchesSearch, searchTerms } from '@/lib/searchMatch'
+import { searchScore, searchTerms } from '@/lib/searchMatch'
 import { subcategoriesOf } from '@/lib/subcategories'
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import ExclusiveProducts from '@/components/sections/ExclusiveProducts'
@@ -78,6 +78,11 @@ function bucketLabelFromUrlSlug(slug: string | null | undefined): string | null 
 // filter always visible and usable, and it starts matching the exact `skin_type`
 // field automatically the moment that column is filled from the sheet.
 const SKIN_TYPE_OPTIONS = ['Суха', 'Нормальна', 'Комбінована', 'Жирна', 'Чутлива']
+/** «суха» і «Суха» — одне й те саме значення (13.12.2026: у фільтрі були дублікати). */
+function canonSkinType(raw: string): string {
+  const t = raw.trim().replace(/\s+/g, ' ').toLowerCase()
+  return t ? t.charAt(0).toUpperCase() + t.slice(1) : ''
+}
 const SKIN_TYPE_KEYWORDS: Record<string, string[]> = {
   'Суха': ['сух', 'зневодн', 'зволож', 'живл', 'церамід', 'гіалурон'],
   'Нормальна': ['нормальн', 'всіх тип', 'будь-як', 'універсал', 'баланс', 'зволож', 'сяйв', 'догляд', 'вітамін', 'пружн'],
@@ -149,6 +154,13 @@ function isBundle(p: Product): boolean {
 }
 
 const PRODUCTS_PER_PAGE = 20
+
+function plural(n: number, one: string, few: string, many: string): string {
+  const m10 = n % 10, m100 = n % 100
+  if (m10 === 1 && m100 !== 11) return one
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few
+  return many
+}
 
 function Checkbox({ checked, onChange, label }: { checked: boolean; onChange: (checked: boolean) => void; label: string }) {
   return (
@@ -491,6 +503,16 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
   const [products, setProducts] = useState<Product[]>(initialProducts || [])
   const [loading, setLoading] = useState(!(initialProducts && initialProducts.length > 0))
   const [filtersOpen, setFiltersOpen] = useState(false)
+  // Панель фільтрів на телефоні відкрита — сторінка під нею не прокручується.
+  useEffect(() => {
+    if (!filtersOpen) return
+    const mq = window.matchMedia('(max-width: 1023px)')
+    if (!mq.matches) return
+    const html = document.documentElement
+    const prev = html.style.overflow
+    html.style.overflow = 'hidden'
+    return () => { html.style.overflow = prev }
+  }, [filtersOpen])
   
   const [displayCount, setDisplayCount] = useState(PRODUCTS_PER_PAGE)
   const [loadingMore, setLoadingMore] = useState(false)
@@ -670,7 +692,7 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
       if (inTargetBucket) subcategoriesOf(p).forEach((s) => subcategories.add(s))
       if (p.skin_type) {
         p.skin_type.split(',').forEach(st => {
-          const trimmed = st.trim()
+          const trimmed = canonSkinType(st)
           if (trimmed) skinTypes.add(trimmed)
         })
       }
@@ -709,6 +731,22 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
     }
   }, [products, categoryParam, ingredientsById])
 
+  // Пошук: бал збігу для кожного товару (0 — не підходить). Слова в будь-якому
+  // порядку, з дрібними помилками, кирилицею чи латиницею — див. lib/searchMatch.
+  const searchScores = useMemo(() => {
+    if (!searchParam) return null
+    const terms = searchTerms(searchParam)
+    if (terms.length === 0) return null
+    const map = new Map<string, number>()
+    for (const p of products) {
+      const haystack = [p.name, p.brand, p.tags, p.category, ...subcategoriesOf(p), ingredientsById[p.id]]
+        .filter(Boolean)
+        .join(' ')
+      map.set(p.id, searchScore(haystack, terms, p.name))
+    }
+    return map
+  }, [products, searchParam, ingredientsById])
+
   // Filter products
   // Everything except the stock tab, so each tab can be counted on its own.
   const filteredIgnoringStock = useMemo(() => {
@@ -717,23 +755,8 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
     // Search filter — word-based AND match, order-independent. Every word in the
     // query must appear somewhere in the product's searchable text, so "крем рожевий"
     // also finds "Рожевий зволожувальний крем". Splits on any whitespace.
-    if (searchParam) {
-      const words = searchTerms(searchParam)
-      if (words.length > 0) {
-        result = result.filter(p => {
-          const haystack = [
-            p.name,
-            p.brand,
-            p.tags,
-            p.category,
-            ...subcategoriesOf(p),
-            ingredientsById[p.id],
-          ]
-            .filter(Boolean)
-            .join(' ')
-          return matchesSearch(haystack, words)
-        })
-      }
+    if (searchParam && searchScores) {
+      result = result.filter(p => (searchScores.get(p.id) ?? 0) > 0)
     }
     
     // Category filter from URL (face/body/hair/health) → normalized bucket label
@@ -835,8 +858,10 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
     if (selectedSkinTypes.length > 0) {
       result = result.filter(p => {
         if (p.skin_type) {
-          const productTypes = p.skin_type.split(',').map(s => s.trim())
-          if (selectedSkinTypes.some(st => productTypes.some(pt => pt.includes(st)))) return true
+          const productTypes = p.skin_type.split(',').map(canonSkinType)
+          // «Усі типи» підходить до будь-якого обраного типу шкіри.
+          if (productTypes.some(pt => pt.startsWith('Усі') || pt.startsWith('Всі') || pt.startsWith('Будь'))) return true
+          if (selectedSkinTypes.some(st => productTypes.some(pt => pt.includes(canonSkinType(st))))) return true
         }
         const hay = [p.name, p.tags, ingredientsById[p.id], ...subcategoriesOf(p)]
           .filter(Boolean).join(' ').toLowerCase()
@@ -867,7 +892,7 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
     }
 
     return result
-  }, [products, searchParam, categoryParam, newParam, exclusiveParam, concernParam, saleParam, tagParam, winterParam, setsParam, priceRange, selectedSkinTypes, selectedBrands, selectedVolumes, selectedIngredients, selectedCategories, selectedSubcategories, onSaleOnly, minRating, ingredientsById])
+  }, [products, searchParam, searchScores, categoryParam, newParam, exclusiveParam, concernParam, saleParam, tagParam, winterParam, setsParam, priceRange, selectedSkinTypes, selectedBrands, selectedVolumes, selectedIngredients, selectedCategories, selectedSubcategories, onSaleOnly, minRating, ingredientsById])
 
   // How many of the current selection sit in each stock tab. Drives both hiding
   // empty tabs and stepping back from one that would show nothing.
@@ -918,6 +943,11 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
           if (da !== db) return da - db
           return compareByColor(a.id, b.id)
         })
+        // Під час пошуку типове сортування — «найкращий збіг»: спершу товари, де
+        // всі слова знайдено точно й у назві, потім — знайдені з помилкою.
+        if (searchScores) {
+          sorted.sort((a, b) => (searchScores.get(b.id) ?? 0) - (searchScores.get(a.id) ?? 0))
+        }
         break
       case 'price-desc':
         sorted.sort((a, b) => (b.sale_price ?? 0) - (a.sale_price ?? 0))
@@ -953,7 +983,7 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
     }
 
     return { items: sorted, relaxedStock: relaxed }
-  }, [filteredIgnoringStock, stockTab, sortBy])
+  }, [filteredIgnoringStock, stockTab, sortBy, searchScores])
   
   const displayedProducts = useMemo(() => {
     return filteredProducts.slice(0, displayCount)
@@ -1176,16 +1206,32 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
             {/* Filters Sidebar */}
             <aside className="w-full lg:w-[260px] flex-shrink-0">
               <button
-                onClick={() => setFiltersOpen(!filtersOpen)}
-                className="lg:hidden w-[150px] h-[40px] px-[24px] py-[10px] border border-black flex items-center gap-[10px] mb-6"
+                onClick={() => setFiltersOpen(true)}
+                className="lg:hidden min-w-[150px] h-[40px] px-[24px] py-[10px] border border-black flex items-center gap-[10px] mb-6"
               >
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
                   <path d="M2 4h12M4 8h8M6 12h4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
                 </svg>
-                <span className="font-gilroy text-[14px]">ФІЛЬТРИ</span>
+                <span className="font-gilroy text-[14px]">ФІЛЬТРИ{activeFilters.length > 0 ? ` · ${activeFilters.length}` : ''}</span>
               </button>
-              
-              <div className={`${filtersOpen ? 'block' : 'hidden'} lg:block space-y-6`}>
+
+              {/* 13.12.2026: на телефоні фільтри — окрема панель на весь екран із кнопкою
+                  «Показати N товарів», а не довгий список, що відсуває товари вниз. */}
+              <div
+                className={`${filtersOpen ? 'fixed inset-0 z-[200] block overflow-y-auto overscroll-contain bg-[#E2F9FF] px-6 pb-28' : 'hidden'} lg:static lg:z-auto lg:block lg:overflow-visible lg:bg-transparent lg:p-0 space-y-6`}
+                data-lenis-prevent
+              >
+                <div className="lg:hidden sticky top-0 z-10 -mx-6 flex items-center justify-between bg-[#E2F9FF] px-6 py-4 border-b border-black/10">
+                  <span className="font-bebas uppercase text-[26px] leading-none text-black">Фільтри</span>
+                  <button
+                    type="button"
+                    aria-label="Закрити фільтри"
+                    onClick={() => setFiltersOpen(false)}
+                    className="grid h-10 w-10 place-items-center rounded-full hover:bg-black/5"
+                  >
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                  </button>
+                </div>
                 <p className="font-gilroy text-[18px] leading-[24px] text-black">
                   Результати: {filteredProducts.length}
                 </p>
@@ -1343,11 +1389,35 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
                     </button>
                   )}
                 </FilterSection>
+
+                {filtersOpen && (
+                  <div className="lg:hidden fixed inset-x-0 bottom-0 z-[201] flex gap-3 bg-[#E2F9FF] px-6 pt-3 pb-[max(16px,env(safe-area-inset-bottom))] shadow-[0_-6px_18px_rgba(0,0,0,0.08)]">
+                    {activeFilters.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={clearAllFilters}
+                        className="h-[50px] px-4 border border-black font-gilroy text-[14px] text-black"
+                      >
+                        Очистити
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFiltersOpen(false)
+                        requestAnimationFrame(() => document.getElementById('catalog-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+                      }}
+                      className="flex-1 h-[50px] bg-[#4348AE] text-white font-semibold text-[15px] uppercase tracking-wide"
+                    >
+                      {filteredProducts.length > 0 ? `Показати ${filteredProducts.length} ${plural(filteredProducts.length, 'товар', 'товари', 'товарів')}` : 'Нічого не знайдено'}
+                    </button>
+                  </div>
+                )}
               </div>
             </aside>
             
             {/* Products Grid */}
-            <div className="flex-1">
+            <div id="catalog-results" className="flex-1 scroll-mt-28">
               {/* Active filters and sort */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
                 <div className="flex flex-wrap items-center gap-2">
@@ -1371,7 +1441,7 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
                     onChange={(e) => setSortBy(e.target.value as 'color' | 'price-desc' | 'price-asc' | 'newest')}
                     className="font-gilroy text-[14px] text-black bg-transparent border-none outline-none cursor-pointer"
                   >
-                    <option value="color">За кольором</option>
+                    <option value="color">{searchParam ? 'Найкращий збіг' : 'Рекомендовані'}</option>
                     <option value="price-desc">За ціною (від більшої до меншої)</option>
                     <option value="price-asc">За ціною (від меншої до більшої)</option>
                     <option value="newest">Новинки</option>

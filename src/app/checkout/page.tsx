@@ -190,6 +190,10 @@ export default function CheckoutPage() {
   const [warehousesLoaded, setWarehousesLoaded] = useState(false)
   const [warehousesFailed, setWarehousesFailed] = useState(false)
   const [warehousesRetry, setWarehousesRetry] = useState(0)
+  // Запасний шлях, якщо список Нової Пошти так і не завантажився: покупець
+  // пише номер відділення / поштомату сам, менеджер перевірить його.
+  const [manualWarehouse, setManualWarehouse] = useState('')
+  const [manualWarehouseMode, setManualWarehouseMode] = useState(false)
   const [address, setAddress] = useState('')
   const [showCityDropdown, setShowCityDropdown] = useState(false)
   const [showWarehouseDropdown, setShowWarehouseDropdown] = useState(false)
@@ -315,29 +319,39 @@ export default function CheckoutPage() {
 
     setWarehousesLoaded(false)
     setWarehousesFailed(false)
+    let alive = true
     const timer = setTimeout(async () => {
-      try {
-        const res = await fetch('/api/nova-poshta/warehouses', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ cityRef: selectedCity.Ref, search: warehouseSearch, kind: npDeliveryType }),
-        })
-        if (res.ok) {
-          const data = await res.json()
-          setWarehouses(data.warehouses || [])
-          setWarehousesLoaded(true)
-        } else {
-          setWarehouses([])
-          setWarehousesFailed(true)
+      // Збій Нової Пошти зазвичай миттєвий — тихо пробуємо ще двічі, і лише
+      // тоді показуємо покупцю повідомлення (13.12.2026).
+      for (let attempt = 0; attempt < 3 && alive; attempt++) {
+        if (attempt > 0) await new Promise((r) => setTimeout(r, 1500 * attempt))
+        if (!alive) return
+        try {
+          const res = await fetch('/api/nova-poshta/warehouses', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ cityRef: selectedCity.Ref, search: warehouseSearch, kind: npDeliveryType }),
+          })
+          if (res.ok) {
+            const data = await res.json()
+            if (!alive) return
+            setWarehouses(data.warehouses || [])
+            setWarehousesLoaded(true)
+            return
+          }
+        } catch (err) {
+          console.error('Failed to load warehouses:', err)
         }
-      } catch (err) {
-        console.error('Failed to load warehouses:', err)
-        setWarehouses([])
-        setWarehousesFailed(true)
       }
+      if (!alive) return
+      setWarehouses([])
+      setWarehousesFailed(true)
     }, 300)
 
-    return () => clearTimeout(timer)
+    return () => {
+      alive = false
+      clearTimeout(timer)
+    }
   }, [selectedCity, shippingMethod, npDeliveryType, warehouseSearch, warehousesRetry])
 
   // Nova Poshta courier: street autocomplete for the selected settlement (debounced).
@@ -378,6 +392,17 @@ export default function CheckoutPage() {
       : w.CategoryOfWarehouse !== 'Postomat'
   )
 
+  // Що саме покупець обрав для доставки — для замовлення і для зведення на кроці оплати.
+  const warehouseLabel =
+    shippingMethod === 'nova_poshta' && npDeliveryType !== 'courier'
+      ? manualWarehouseMode && !selectedWarehouse
+        ? manualWarehouse.trim()
+          ? `${npDeliveryType === 'postomat' ? 'Поштомат' : 'Відділення'} №${manualWarehouse.trim().replace(/^№\s*/, '')} (вказано вручну)`
+          : ''
+        : selectedWarehouse?.Description || ''
+      : ''
+  const courierAddress = `${(selectedStreet || streetSearch).trim()}, буд. ${houseNumber}${apartment.trim() ? `, кв. ${apartment.trim()}` : ''}`
+
   const validateStep1 = () => {
     if (!firstName.trim()) return 'Введіть ім\'я'
     if (!lastName.trim()) return 'Введіть прізвище'
@@ -394,6 +419,8 @@ export default function CheckoutPage() {
       if (npDeliveryType === 'courier') {
         if (!(selectedStreet || streetSearch).trim()) return 'Вкажіть вулицю'
         if (!houseNumber.trim()) return 'Введіть номер будинку'
+      } else if (manualWarehouseMode) {
+        if (!manualWarehouse.trim()) return npDeliveryType === 'postomat' ? 'Вкажіть номер поштомату' : 'Вкажіть номер відділення'
       } else if (!selectedWarehouse) {
         return npDeliveryType === 'postomat' ? 'Оберіть поштомат' : 'Оберіть відділення'
       }
@@ -513,10 +540,10 @@ export default function CheckoutPage() {
         phone: paymentMethod === 'bank_transfer' && bankPhone.trim() ? bankPhone.trim() : phone,
         shippingMethod,
         shippingCity: selectedCity?.Description || null,
-        shippingWarehouse: selectedWarehouse?.Description || null,
+        shippingWarehouse: warehouseLabel || null,
         shippingAddress:
           shippingMethod === 'nova_poshta' && npDeliveryType === 'courier'
-            ? `${(selectedStreet || streetSearch).trim()}, буд. ${houseNumber}${apartment.trim() ? `, кв. ${apartment.trim()}` : ''}`
+            ? courierAddress
             : address || null,
         paymentMethod,
         promoCode: promoActive ? 'SKINTEST10' : null,
@@ -1018,13 +1045,52 @@ export default function CheckoutPage() {
                                     ))}
                                   </div>
                                 )}
-                                {warehousesFailed && (
-                                  <p className="mt-2 text-[13px] text-red-600">
-                                    Не вдалося завантажити список Нової Пошти.{' '}
+                                {selectedCity && !warehousesLoaded && !warehousesFailed && !selectedWarehouse && !manualWarehouseMode && (
+                                  <p className="mt-2 text-[13px] text-[#999]">Завантажуємо {npDeliveryType === 'postomat' ? 'поштомати' : 'відділення'}…</p>
+                                )}
+                                {warehousesFailed && !selectedWarehouse && !manualWarehouseMode && (
+                                  <div className="mt-2 rounded-lg border border-[#F5D0A9] bg-[#FFF7ED] px-4 py-3 text-[13px] text-[#9A3412]">
+                                    Нова Пошта зараз відповідає повільно.{' '}
                                     <button type="button" className="underline font-medium" onClick={() => setWarehousesRetry((n) => n + 1)}>
                                       Спробувати ще раз
+                                    </button>{' '}
+                                    або{' '}
+                                    <button type="button" className="underline font-medium" onClick={() => { setManualWarehouseMode(true); setShowWarehouseDropdown(false) }}>
+                                      вказати номер {npDeliveryType === 'postomat' ? 'поштомату' : 'відділення'} вручну
                                     </button>
-                                  </p>
+                                  </div>
+                                )}
+                                {!selectedWarehouse && !manualWarehouseMode && warehousesLoaded && (
+                                  <button
+                                    type="button"
+                                    className="mt-2 text-[13px] text-[#4348AE] underline"
+                                    onClick={() => { setManualWarehouseMode(true); setShowWarehouseDropdown(false) }}
+                                  >
+                                    Не знаходите своє? Вкажіть номер вручну
+                                  </button>
+                                )}
+                                {manualWarehouseMode && !selectedWarehouse && (
+                                  <div className="mt-3 rounded-lg border border-[#DCD4F5] bg-[#F5F3FF] p-4">
+                                    <label className="block text-[14px] text-[#666] mb-2">
+                                      Номер {npDeliveryType === 'postomat' ? 'поштомату' : 'відділення'} *
+                                    </label>
+                                    <input
+                                      type="text"
+                                      inputMode="numeric"
+                                      value={manualWarehouse}
+                                      onChange={(e) => setManualWarehouse(e.target.value)}
+                                      className="w-full h-[50px] px-4 border border-[#BBBBBB] rounded-lg font-gilroy text-[16px] outline-none focus:border-[#4348AE] transition-colors bg-white"
+                                      placeholder="Наприклад, 25"
+                                    />
+                                    <p className="mt-2 text-[13px] text-[#666]">Ми перевіримо адресу і за потреби уточнимо її телефоном.</p>
+                                    <button
+                                      type="button"
+                                      className="mt-2 text-[13px] text-[#4348AE] underline"
+                                      onClick={() => { setManualWarehouseMode(false); setWarehousesRetry((n) => n + 1) }}
+                                    >
+                                      Обрати зі списку
+                                    </button>
+                                  </div>
                                 )}
                                 {showWarehouseDropdown && warehousesLoaded && filteredWarehouses.length === 0 && (
                                   <p className="mt-2 text-[13px] text-[#999]">{warehouseSearch ? 'Нічого не знайдено за цим запитом.' : (npDeliveryType === 'postomat' ? 'У цьому населеному пункті поштоматів не знайдено — оберіть відділення.' : 'У цьому населеному пункті відділень не знайдено.')}</p>
@@ -1153,6 +1219,47 @@ export default function CheckoutPage() {
                 {/* Step 3: Payment */}
                 {step === 3 && (
                   <div>
+                    {/* 13.12.2026: коротке зведення даних перед підтвердженням — з можливістю змінити. */}
+                    <div className="mb-8 rounded-[16px] border border-[#DCD4F5] bg-white/70 p-4 sm:p-5">
+                      <div className="flex items-center justify-between gap-3 mb-3">
+                        <h3 className="font-bebas text-[22px] leading-none text-black">Перевірте дані</h3>
+                      </div>
+                      <dl className="space-y-2.5 text-[14px] leading-[20px]">
+                        <div className="flex gap-3">
+                          <dt className="w-[96px] flex-shrink-0 text-[#666]">Одержувач</dt>
+                          <dd className="flex-1 min-w-0 text-black break-words">{`${firstName} ${lastName}`.trim()}</dd>
+                          <button type="button" onClick={() => setStep(1)} className="flex-shrink-0 text-[13px] text-[#4348AE] underline">Змінити</button>
+                        </div>
+                        <div className="flex gap-3">
+                          <dt className="w-[96px] flex-shrink-0 text-[#666]">Телефон</dt>
+                          <dd className="flex-1 min-w-0 text-black break-words">{phone}{email.trim() ? <span className="text-[#666]"> · {email.trim()}</span> : null}</dd>
+                        </div>
+                        <div className="flex gap-3">
+                          <dt className="w-[96px] flex-shrink-0 text-[#666]">Місто</dt>
+                          <dd className="flex-1 min-w-0 text-black break-words">
+                            {shippingMethod === 'nova_poshta'
+                              ? selectedCity
+                                ? `${selectedCity.Description}${selectedCity.AreaDescription && !selectedCity.Description?.includes(selectedCity.AreaDescription) ? `, ${selectedCity.AreaDescription} обл.` : ''}`
+                                : '—'
+                              : address.split(',')[0]?.trim() || '—'}
+                          </dd>
+                          <button type="button" onClick={() => setStep(2)} className="flex-shrink-0 text-[13px] text-[#4348AE] underline">Змінити</button>
+                        </div>
+                        <div className="flex gap-3">
+                          <dt className="w-[96px] flex-shrink-0 text-[#666]">
+                            {shippingMethod === 'nova_poshta'
+                              ? npDeliveryType === 'courier' ? 'Адреса' : npDeliveryType === 'postomat' ? 'Поштомат' : 'Відділення'
+                              : 'Адреса'}
+                          </dt>
+                          <dd className="flex-1 min-w-0 text-black break-words">
+                            {shippingMethod === 'nova_poshta'
+                              ? npDeliveryType === 'courier' ? `Кур'єр: ${courierAddress}` : warehouseLabel || '—'
+                              : address.split(',').slice(1).join(',').trim() || '—'}
+                          </dd>
+                        </div>
+                      </dl>
+                    </div>
+
                     <h2 className="font-bebas text-[28px] text-black mb-6">Спосіб оплати</h2>
 
                     <div className="space-y-3 mb-8">
@@ -1173,10 +1280,22 @@ export default function CheckoutPage() {
                           </svg>
                         </div>
                         <div className="flex-grow">
-                          <p className="font-medium">Накладний платіж</p>
-                          <p className="text-[13px] text-[#666]">Оплата при отриманні</p>
+                          <p className="font-medium">Накладений платіж</p>
+                          <p className="text-[13px] text-[#666]">Оплата при отриманні, без передоплати</p>
                         </div>
                       </label>
+
+                      {paymentMethod === 'cash_on_delivery' && (
+                        <div className="p-4 border border-[#F5E1B0] bg-[#FFFBEB] rounded-lg text-[13px] leading-[20px] text-[#6B4E16]">
+                          <p>• Усю суму <span className="font-semibold">₴{total.toFixed(0)}</span> ви сплачуєте у відділенні після огляду посилки — готівкою або карткою.</p>
+                          <p>• Передоплата не потрібна.</p>
+                          <p>
+                            • Нова Пошта додатково бере свою комісію за грошовий переказ: ~20 ₴ + 2% від суми
+                            {total > 0 && <> (для цього замовлення ≈ {Math.round(20 + total * 0.02)} ₴)</>}.
+                          </p>
+                          <p>• {freeShipping ? 'Доставка для вас безкоштовна.' : 'Вартість доставки — за тарифами Нової Пошти, сплачується при отриманні.'}</p>
+                        </div>
+                      )}
 
                       {/* Platon — hosted form: card / Apple Pay / Google Pay / Privat24 / installments */}
                       <label className={`flex items-center gap-4 p-4 border rounded-lg cursor-pointer transition-colors ${
