@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import Footer from '@/components/layout/Footer'
@@ -35,6 +35,31 @@ type Weights = {
 type Question = { id: string; text: string; multi?: boolean; options: { label: string; w: Weights }[] }
 
 /** «19 питань» (або «18–19 питань», якщо для різної статі кількість різна). */
+// ── Лічильник для адмінки (13.12.2026): початок, результат, «додати весь догляд» ──
+const RUN_KEY = 'eonni_skintest_run'
+function newRunId(): string {
+  const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
+  try { sessionStorage.setItem(RUN_KEY, id) } catch { /* ignore */ }
+  return id
+}
+function currentRunId(): string {
+  try {
+    const id = sessionStorage.getItem(RUN_KEY)
+    if (id) return id
+  } catch { /* ignore */ }
+  return newRunId()
+}
+function trackSkinTest(kind: 'start' | 'complete' | 'add_all', extra: { skinType?: string; gender?: string | null } = {}) {
+  try {
+    const body = JSON.stringify({ runId: kind === 'start' ? newRunId() : currentRunId(), kind, ...extra })
+    if (navigator.sendBeacon) {
+      navigator.sendBeacon('/api/skin-test/event', new Blob([body], { type: 'application/json' }))
+    } else {
+      void fetch('/api/skin-test/event', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true })
+    }
+  } catch { /* лічильник не повинен заважати тесту */ }
+}
+
 function questionCountLabel(): string {
   const counts = (['female', 'male', 'na'] as Gender[]).map((g) => buildQuestions(g).length)
   const min = Math.min(...counts), max = Math.max(...counts)
@@ -529,6 +554,14 @@ export default function SkinTestPage() {
     }
   }, [result])
 
+  // Тест щойно завершено (а не відновлено з пам'яті вкладки) — рахуємо результат.
+  const justFinishedRef = useRef(false)
+  useEffect(() => {
+    if (!done || !result || !justFinishedRef.current) return
+    justFinishedRef.current = false
+    trackSkinTest('complete', { skinType: result.type, gender })
+  }, [done, result, gender])
+
   // Fetch matched products once the profile is resolved.
   useEffect(() => {
     if (!done || !result) return
@@ -568,6 +601,7 @@ export default function SkinTestPage() {
       localStorage.setItem('eonni_promo_items', JSON.stringify(recs.map((r) => r.id)))
     } catch { /* ignore */ }
     setAddedAll(true)
+    trackSkinTest('add_all', { skinType: result?.type, gender })
     setTimeout(() => setAddedAll(false), 2500)
   }
 
@@ -591,7 +625,10 @@ export default function SkinTestPage() {
 
   const goNext = () => {
     if (current < questions.length - 1) setCurrent((c) => c + 1)
-    else setDone(true)
+    else {
+      justFinishedRef.current = true
+      setDone(true)
+    }
   }
 
   // Single-choice: select + auto-advance. Multi-choice: toggle and wait for "Далі".
@@ -670,7 +707,7 @@ export default function SkinTestPage() {
                   <button
                     key={g.v}
                     type="button"
-                    onClick={() => setGender(g.v)}
+                    onClick={() => { setGender(g.v); trackSkinTest('start', { gender: g.v }) }}
                     className="h-[54px] rounded-[14px] border border-[#E5E5E5] hover:border-[#4348AE] hover:bg-[#F5F3FF] font-gilroy text-[16px] text-black transition-colors"
                   >
                     {g.label}

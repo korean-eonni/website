@@ -292,6 +292,12 @@ export default async function AdminPage({
             >
               Google Ads
             </a>
+            <a
+              href="/admin/skin-test"
+              className="h-10 px-4 rounded-lg border border-[#4348AE] text-[#4348AE] uppercase text-[14px] flex items-center hover:bg-[#F5F3FF] transition-colors"
+            >
+              Skin Test
+            </a>
             <form action={logoutAction}>
               <button
                 type="submit"
