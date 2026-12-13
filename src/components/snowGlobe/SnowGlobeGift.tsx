@@ -27,7 +27,13 @@ const AUTO_OPEN_MS = 2000 // 10.12.2026: через 2 с після входу �
  */
 const DISMISS_KEY = 'eonni_globe_dismissed_at'
 const DISMISS_MS = 24 * 60 * 60 * 1000
+// Запасна пам'ять на випадок, коли localStorage недоступне (приватний режим тощо).
+let dismissedThisLoad = false
 function dismissedRecently(): boolean {
+  if (dismissedThisLoad) return true
+  try {
+    if (sessionStorage.getItem(DISMISS_KEY)) return true
+  } catch { /* ignore */ }
   try {
     const at = Number(localStorage.getItem(DISMISS_KEY) || 0)
     return at > 0 && Date.now() - at < DISMISS_MS
@@ -36,7 +42,40 @@ function dismissedRecently(): boolean {
   }
 }
 function rememberDismiss() {
+  dismissedThisLoad = true
+  try { sessionStorage.setItem(DISMISS_KEY, '1') } catch { /* ignore */ }
   try { localStorage.setItem(DISMISS_KEY, String(Date.now())) } catch { /* ignore */ }
+}
+
+/**
+ * 13.12.2026: автовідкриття — лише коли людина ще нічого не робить. Якщо за ці 2 с
+ * вона натиснула кнопку чи посилання (кошик, меню, пошук) або почала щось
+ * вводити — куля сама не вискакує (раніше могла відкритись саме в момент
+ * натискання мінікошика). Просте гортання сторінки автовідкриття не скасовує.
+ */
+function scheduleIdleOpen(open: () => void): () => void {
+  let done = false
+  const events: Array<keyof WindowEventMap> = ['click', 'keydown']
+  const cancel = () => {
+    if (done) return
+    done = true
+    clearTimeout(timer)
+    events.forEach((e) => window.removeEventListener(e, onInteract, true))
+  }
+  // Людина вже щось робить — до наступного відкриття сайту сама куля не з'являється.
+  const onInteract = (e: Event) => {
+    const t = e.target as Element | null
+    if (e.type === 'click' && !t?.closest?.('a,button,input,select,textarea,label,[role="button"]')) return
+    autoOpenedThisLoad = true
+    cancel()
+  }
+  const timer = setTimeout(() => {
+    if (done) return
+    cancel()
+    if (!dismissedRecently()) open()
+  }, AUTO_OPEN_MS)
+  events.forEach((e) => window.addEventListener(e, onInteract, { capture: true, passive: true }))
+  return cancel
 }
 /** На цих сторінках куля сама не відкривається — там іде покупка (у кошику є своя кнопка). */
 const NO_AUTO_PREFIXES = ['/cart', '/wishlist']
@@ -102,10 +141,7 @@ export default function SnowGlobeGift() {
     if (!canPlay) return
     if (autoOpenedThisLoad) return
     if (noAutoHere || dismissedRecently()) return
-    const t = setTimeout(() => {
-      if (!dismissedRecently()) openGlobe()
-    }, AUTO_OPEN_MS)
-    return () => clearTimeout(t)
+    return scheduleIdleOpen(openGlobe)
   }, [canPlay, noAutoHere, openGlobe])
 
   // Браузер відновив сторінку з кешу (кнопка «назад», повернення до вкладки на телефоні) —
@@ -116,10 +152,12 @@ export default function SnowGlobeGift() {
       if (!e.persisted) return
       if (noAutoHere || dismissedRecently()) return
       autoOpenedThisLoad = false
-      setTimeout(() => { if (!dismissedRecently()) openGlobe() }, AUTO_OPEN_MS)
+      cancelIdle?.()
+      cancelIdle = scheduleIdleOpen(openGlobe)
     }
+    let cancelIdle: (() => void) | null = null
     window.addEventListener('pageshow', onShow)
-    return () => window.removeEventListener('pageshow', onShow)
+    return () => { cancelIdle?.(); window.removeEventListener('pageshow', onShow) }
   }, [canPlay, noAutoHere, openGlobe])
 
   // Кнопка «Струснути кулю» в кошику — відкриваємо кулю на вимогу.

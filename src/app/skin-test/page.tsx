@@ -34,6 +34,17 @@ type Weights = {
 
 type Question = { id: string; text: string; multi?: boolean; options: { label: string; w: Weights }[] }
 
+/** «19 питань» (або «18–19 питань», якщо для різної статі кількість різна). */
+function questionCountLabel(): string {
+  const counts = (['female', 'male', 'na'] as Gender[]).map((g) => buildQuestions(g).length)
+  const min = Math.min(...counts), max = Math.max(...counts)
+  const word = (n: number) => {
+    const m10 = n % 10, m100 = n % 100
+    return m10 === 1 && m100 !== 11 ? 'питання' : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? 'питання' : 'питань'
+  }
+  return min === max ? `${max} ${word(max)}` : `${min}–${max} ${word(max)}`
+}
+
 function buildQuestions(gender: Gender): Question[] {
   const breakoutCycleOption =
     gender === 'female'
@@ -421,6 +432,7 @@ export default function SkinTestPage() {
   }, [restored, gender, answers, current, done])
 
   const questions = useMemo(() => (gender ? buildQuestions(gender) : []), [gender])
+  const QUESTION_COUNT_LABEL = useMemo(() => questionCountLabel(), [])
 
   const result = useMemo(() => {
     if (!done || !gender) return null
@@ -627,6 +639,17 @@ export default function SkinTestPage() {
               <p className="mt-3 text-center font-gilroy text-[15px] text-[#666] max-w-[560px] mx-auto">
                 Оцінюємо за 4 ознаками: жирність, чутливість, пігментація, ознаки старіння — і добираємо повний догляд.
               </p>
+              {/* 13.12.2026: скільки питань і умова знижки — одразу, до початку тесту. */}
+              <div className="mt-6 mx-auto max-w-[560px] grid gap-3 sm:grid-cols-2 text-left">
+                <div className="rounded-[16px] bg-white/80 ring-1 ring-[#DCD3F7] px-4 py-3">
+                  <p className="font-gilroy font-semibold text-[15px] text-black">{QUESTION_COUNT_LABEL} · близько 3 хвилин</p>
+                  <p className="mt-1 font-gilroy text-[13px] leading-[19px] text-[#666]">Результат одразу після останнього питання, реєстрація не потрібна.</p>
+                </div>
+                <div className="rounded-[16px] bg-white/80 ring-1 ring-[#F6C9E2] px-4 py-3">
+                  <p className="font-gilroy font-semibold text-[15px] text-[#E84A8A]">−10% на підібраний догляд</p>
+                  <p className="mt-1 font-gilroy text-[13px] leading-[19px] text-[#666]">Знижка діє, якщо додати в кошик увесь рекомендований догляд кнопкою «Додати весь догляд у кошик». Зі знижкою за реєстрацію — до −20% на перше замовлення.</p>
+                </div>
+              </div>
             </>
           )}
 

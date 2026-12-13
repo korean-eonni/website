@@ -115,6 +115,9 @@ export default function SkinTestTab() {
               Не знаєш, який у тебе тип шкіри? Пройди короткий тест, дізнайся результат
               і отримай свій ідеальний догляд зі знижкою 10%.
             </p>
+            <p className="mt-3 font-gilroy text-[13px] leading-[19px] text-[#7A7590]">
+              18–19 питань, близько 3 хвилин. Знижка −10% діє, якщо додати в кошик увесь рекомендований догляд.
+            </p>
             <Link
               href="/skin-test"
               onClick={() => setOpen(false)}
