@@ -21,22 +21,22 @@ let autoOpenedThisLoad = false
 const AUTO_OPEN_MS = 2000 // 10.12.2026: через 2 с після входу на сайт
 
 /**
- * 13.12.2026: покупець закрив кулю — пам'ятаємо це на пристрої 24 год і сама
- * вона більше не вискакує (раніше з'являлась знову після переходів і
- * перекривала покупку). Відкрити її можна кнопкою «Струснути кулю» в кошику.
+ * Покупець закрив кулю (хрестиком) — пам'ятаємо це на пристрої НАЗАВЖДИ, і сама
+ * вона більше не вискакує. Без подарунка в кошику й поки кулю не закрили — вона
+ * відкривається при кожному заході на сайт. Відкрити її вручну завжди можна
+ * кнопкою «Струснути кулю» в кошику.
+ * (13.12.2026 було 24 год; 13.12 пізніше — за її проханням зроблено постійним.)
  */
 const DISMISS_KEY = 'eonni_globe_dismissed_at'
-const DISMISS_MS = 24 * 60 * 60 * 1000
 // Запасна пам'ять на випадок, коли localStorage недоступне (приватний режим тощо).
 let dismissedThisLoad = false
-function dismissedRecently(): boolean {
+function dismissedBefore(): boolean {
   if (dismissedThisLoad) return true
   try {
     if (sessionStorage.getItem(DISMISS_KEY)) return true
   } catch { /* ignore */ }
   try {
-    const at = Number(localStorage.getItem(DISMISS_KEY) || 0)
-    return at > 0 && Date.now() - at < DISMISS_MS
+    return Number(localStorage.getItem(DISMISS_KEY) || 0) > 0
   } catch {
     return false
   }
@@ -72,7 +72,7 @@ function scheduleIdleOpen(open: () => void): () => void {
   const timer = setTimeout(() => {
     if (done) return
     cancel()
-    if (!dismissedRecently()) open()
+    if (!dismissedBefore()) open()
   }, AUTO_OPEN_MS)
   events.forEach((e) => window.addEventListener(e, onInteract, { capture: true, passive: true }))
   return cancel
@@ -140,7 +140,7 @@ export default function SnowGlobeGift() {
   useEffect(() => {
     if (!canPlay) return
     if (autoOpenedThisLoad) return
-    if (noAutoHere || dismissedRecently()) return
+    if (noAutoHere || dismissedBefore()) return
     return scheduleIdleOpen(openGlobe)
   }, [canPlay, noAutoHere, openGlobe])
 
@@ -150,7 +150,7 @@ export default function SnowGlobeGift() {
     if (!canPlay) return
     const onShow = (e: PageTransitionEvent) => {
       if (!e.persisted) return
-      if (noAutoHere || dismissedRecently()) return
+      if (noAutoHere || dismissedBefore()) return
       autoOpenedThisLoad = false
       cancelIdle?.()
       cancelIdle = scheduleIdleOpen(openGlobe)
