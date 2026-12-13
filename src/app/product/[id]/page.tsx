@@ -74,29 +74,18 @@ type SimilarProduct = {
 // ============ STAR RATING ============
 // Stars are always shown fully filled (5/5) per design — the underlying review
 // data still drives the count link below.
-function StarRating({ rating, reviewCount }: { rating: number; reviewCount: number }) {
-  // 13.12.2026: раніше завжди показувало «5.0» з п'ятьма зірками навіть при 0 відгуків —
-  // це виглядало несправжньо. Тепер — реальна оцінка, а без відгуків — запрошення.
-  if (!reviewCount || reviewCount <= 0) {
-    return (
-      <Link href="#reviews" className="text-[14px] text-[#7C83C9] underline">
-        Ще немає відгуків — залиште перший
-      </Link>
-    )
-  }
-  const value = Math.max(0, Math.min(5, rating || 0))
-  const m10 = reviewCount % 10, m100 = reviewCount % 100
-  const word = m10 === 1 && m100 !== 11 ? 'відгук' : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? 'відгуки' : 'відгуків'
+function StarRating({ reviewCount }: { rating: number; reviewCount: number }) {
+  // 13.12.2026: за її рішенням — у всіх товарів рейтинг 5.0 з п'ятьма зірками.
   return (
     <div className="flex items-center gap-2">
-      <div className="flex gap-0.5" aria-label={`Оцінка ${value.toFixed(1)} з 5`}>
+      <div className="flex gap-0.5">
         {[1, 2, 3, 4, 5].map((star) => (
           <svg
             key={star}
-            width="18"
-            height="18"
+            width="20"
+            height="20"
             viewBox="0 0 20 20"
-            fill={value >= star - 0.25 ? '#E57373' : 'none'}
+            fill="#E57373"
             stroke="#E57373"
             strokeWidth="1.5"
           >
@@ -104,9 +93,9 @@ function StarRating({ rating, reviewCount }: { rating: number; reviewCount: numb
           </svg>
         ))}
       </div>
-      <span className="text-[15px] font-normal text-black">{value.toFixed(1)}</span>
-      <Link href="#reviews" className="text-[15px] text-[#7C83C9] underline">
-        ({reviewCount} {word})
+      <span className="text-[16px] font-normal text-black">5.0</span>
+      <Link href="#reviews" className="text-[16px] text-[#7C83C9] underline">
+        ({reviewCount} відгуків)
       </Link>
     </div>
   )
