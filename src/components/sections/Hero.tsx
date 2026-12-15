@@ -205,10 +205,11 @@ export default function Hero({ bf = false }: { bf?: boolean }) {
     if (on && new URLSearchParams(window.location.search).get('bf')) setPaused(true)
   }, [])
 
-  // Black Friday poster first, SKIN PROFILE second. Узимку першим — WINTER GLOW.
+  // Black Friday poster first, SKIN PROFILE second. Узимку (16.12.2026, власниця):
+  // першим — «Новорічні бокси» (подарункові набори), другим — WINTER GLOW.
   const slides: ('bf' | 'winter' | 'gifts' | 'skin')[] = [
     ...(showBf ? (['bf'] as const) : []),
-    ...(WINTER_DECOR ? (['winter', 'gifts'] as const) : []),
+    ...(WINTER_DECOR ? (['gifts', 'winter'] as const) : []),
     ...(SHOW_SKIN_PROFILE_SLIDE || !WINTER_DECOR ? (['skin'] as const) : []),
   ]
   const count = slides.length
