@@ -172,9 +172,12 @@ function editDistance(a: string, b: string, max: number): number {
   return prev[b.length]
 }
 
-/** Скільки помилок пробачаємо: коротким словам — жодної, довгим — до двох. */
+/**
+ * Скільки помилок пробачаємо: коротким словам — жодної, довгим — до двох.
+ * 15.12.2026: до 4 літер включно — без помилок (раніше «маск» ≈ «маса» з «масажер»).
+ */
 function allowedTypos(len: number): number {
-  if (len < 4) return 0
+  if (len < 5) return 0
   if (len < 8) return 1
   return 2
 }
@@ -187,6 +190,9 @@ function termScore(term: SearchTerm, text: string, words: string[]): number {
     if (k === 0 || /\d/.test(v)) continue
     for (const w of words) {
       if (w.length + k < v.length) continue
+      // Перша літера має збігатися: інакше «педи» (pedi) ≈ «Medi» з Medicube/Mediheal,
+      // і пошук «педи» видавав 130 товарів замість 20 (15.12.2026).
+      if (w[0] !== v[0]) continue
       // Початок слова (основа без закінчення) або ціле слово.
       if (editDistance(v, w.slice(0, v.length), k) <= k) return 1
       if (editDistance(v, w, k) <= k) return 1

@@ -16,13 +16,10 @@ const DIAMOND = (
  * коротким описом і кнопкою «Почати» → /skin-test. Кнопка чату й «Подарунок у
  * кулі» стоять вище плашки (див. SKIN_TAB_LIFT_PX).
  */
-const HIDDEN_PREFIXES = ['/skin-test', '/admin', '/checkout', '/orders', '/cart']
-
-/** Наскільки піднімати «Подарунок у кулі» на телефоні, коли плашка видима. */
-export const SKIN_TAB_LIFT_PX = 46
-
+// 15.12.2026: плашка лишається ТІЛЬКИ на головній (на телефоні внизу екрана вона
+// закривала текст: «Кількість» на товарі, назву першого товару в каталозі).
 export function skinTabVisible(pathname: string): boolean {
-  return !HIDDEN_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + '/'))
+  return pathname === '/'
 }
 
 export const OPEN_SKIN_TEST_EVENT = 'eonni:open-skin-test'
@@ -64,14 +61,6 @@ export default function SkinTestTab() {
 
   useEffect(() => setOpen(false), [pathname])
 
-  // Шапку на телефоні перетягнули вниз екрана — не накриваємо її плашкою.
-  const [headerDocked, setHeaderDocked] = useState(false)
-  useEffect(() => {
-    const onDock = (e: Event) => setHeaderDocked(!!(e as CustomEvent<{ atBottom: boolean }>).detail?.atBottom)
-    document.addEventListener('capsule-dock', onDock)
-    return () => document.removeEventListener('capsule-dock', onDock)
-  }, [])
-
   // На головній корінець стоїть на верхньому краї блакитного блоку (SkinTestStub у page.tsx)
   useEffect(() => {
     const onOpen = () => setOpen(true)
@@ -83,8 +72,6 @@ export default function SkinTestTab() {
 
   return (
     <>
-      {pathname !== '/' && !headerDocked && <SkinTestStub fixed />}
-
       {open && (
         <div
           className="fixed inset-0 z-[1000] flex items-center justify-center p-4 bg-[rgba(20,22,60,0.35)] backdrop-blur-[6px]"

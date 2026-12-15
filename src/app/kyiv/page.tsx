@@ -8,7 +8,7 @@ import { FREE_SHIPPING_THRESHOLD } from '@/lib/shipping'
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://eonni.com.ua').trim().replace(/\/$/, '')
 
 export const metadata: Metadata = {
-  title: 'Корейська косметика в Києві — магазин eonni',
+  title: { absolute: 'Корейська косметика в Києві — магазин eonni' },
   description:
     'Купити корейську косметику в Києві з відправленням у день замовлення. Магазин eonni: оригінальна K-beauty від Medicube, Mediheal, Torriden, UNOVE, VT Cosmetics. Доставка по всій Україні Новою Поштою.',
   keywords: [
@@ -174,7 +174,7 @@ export default function KyivPage() {
               <p className="mt-2 font-gilroy text-[15px] leading-[22px] text-[#4A5061]">
                 Працюємо безпосередньо з офіційними представниками Medicube, Mediheal,
                 Torriden, UNOVE, VT&nbsp;Cosmetics, LACTOFIT, VITAHALO, BIOHEAL&nbsp;BOH,
-                CJ&nbsp;WELLCARE, INNERLAB та ARDIEM. Кожен товар має сертифікати
+                CJ&nbsp;WELLCARE, INNERLAB, ARDIEM, BB&nbsp;LAB та Skinfood. Кожен товар має сертифікати
                 автентичності.
               </p>
             </div>

@@ -227,6 +227,8 @@ export default function CartPage() {
                       {/* Remove */}
                       <button
                         onClick={() => removeItem(item.id)}
+                        aria-label="Видалити з кошика"
+                        title="Видалити з кошика"
                         className="w-8 h-8 flex items-center justify-center text-[#999] hover:text-[#DC2626] transition-colors"
                       >
                         <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">

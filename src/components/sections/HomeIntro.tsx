@@ -17,7 +17,7 @@ export default function HomeIntro() {
           eonni — оригінальна K-beauty з доставкою по всій Україні.
           Догляд за обличчям, тілом і волоссям, корейські БАДи, маски та косметичні девайси
           від офіційних брендів — Medicube, Mediheal, Torriden, UNOVE, VT&nbsp;Cosmetics,
-          LACTOFIT, VITAHALO, BIOHEAL&nbsp;BOH, CJ&nbsp;WELLCARE, INNERLAB та ARDIEM.
+          LACTOFIT, VITAHALO, BIOHEAL&nbsp;BOH, CJ&nbsp;WELLCARE, INNERLAB, ARDIEM, BB&nbsp;LAB та Skinfood.
           Нова Пошта по
           Україні. Повернення протягом 14&nbsp;днів.
         </p>

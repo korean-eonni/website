@@ -8,7 +8,7 @@ import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
   alternates: { canonical: '/about' },
-  title: 'Про нас | eonni — Корейська косметика в Україні',
+  title: { absolute: 'Про нас | eonni — Корейська косметика в Україні' },
   description:
     'eonni — інтернет-магазин оригінальної корейської косметики в Україні. Експертний підбір догляду, швидка доставка, 100% автентичність продукції. Дізнайтесь більше про нашу історію та цінності.',
   keywords: 'корейська косметика, K-beauty, догляд за шкірою, оригінальна косметика, eonni, купити корейську косметику',
@@ -324,12 +324,6 @@ export default function AboutPage() {
                 className="inline-flex h-[50px] px-10 items-center justify-center rounded-[12px] bg-black text-white uppercase font-gilroy text-[16px] font-semibold transition-opacity hover:opacity-80"
               >
                 Переглянути каталог
-              </Link>
-              <Link
-                href="/blog"
-                className="inline-flex h-[50px] px-10 items-center justify-center rounded-[12px] bg-[#E2F9FF] text-black uppercase font-gilroy text-[16px] font-semibold transition-colors hover:bg-[#F8F7FB] border border-[#E5E5E5]"
-              >
-                Читати блог
               </Link>
             </div>
           </div>

@@ -7,7 +7,7 @@ import { FREE_SHIPPING_THRESHOLD } from '@/lib/shipping'
 
 export const metadata: Metadata = {
   alternates: { canonical: '/payment-delivery' },
-  title: 'Доставка та оплата | eonni — Умови доставки корейської косметики',
+  title: { absolute: 'Доставка та оплата | eonni — Умови доставки корейської косметики' },
   description:
     `Доставка Новою Поштою по всій Україні. Безкоштовна доставка від ${FREE_SHIPPING_THRESHOLD} ₴. Оплата онлайн або при отриманні. Замовлення до 16:00 у робочі дні відправляємо того ж дня.`,
   keywords: 'доставка косметики, Нова Пошта, оплата онлайн, накладений платіж, eonni',

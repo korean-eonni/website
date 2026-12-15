@@ -804,7 +804,8 @@ export default function SkinTestPage() {
                 </div>
               )}
 
-              {(result.aging || result.outcome.some((o) => o.concern === 'anti-aging')) && (
+              {/* При вагітності ретиноїди з добірки прибрано — поради щодо них не показуємо (15.12.2026) */}
+              {!result.pregnant && (result.aging || result.outcome.some((o) => o.concern === 'anti-aging')) && (
                 <div className="mt-4 text-left bg-[#F5F3FF] border border-[#DCD4F5] rounded-[14px] p-4 sm:p-5 max-w-[640px] mx-auto">
                   <p className="font-gilroy font-bold text-[14px] leading-[20px] text-[#4348AE] mb-2">Якщо у вашому догляді є ретиноїди</p>
                   <ul className="font-gilroy text-[13.5px] leading-[20px] text-[#444] space-y-1.5 list-disc pl-4">

@@ -12,7 +12,7 @@ const DEFAULT_LIMIT = 24
 const MAX_LIMIT = 200
 
 /**
- * GET /api/products?category=<name>&limit=<n>&page=<n>&exclude=<id>&ids=<id,id,…>&fields=<a,b,c>
+ * GET /api/products?category=<name>&subcategory=<name>&limit=<n>&page=<n>&exclude=<id>&ids=<id,id,…>&fields=<a,b,c>
  *
  * Returns active products, optionally filtered by category and limited. The
  * product detail page uses this for the "similar products" carousel — before
@@ -37,6 +37,8 @@ export async function GET(request: Request) {
   try {
     const url = new URL(request.url)
     const category = url.searchParams.get('category')?.trim() || null
+    // Підкатегорія (напр. «Креми») — для «Схожих товарів» на сторінці товару (15.12.2026).
+    const subcategory = url.searchParams.get('subcategory')?.trim() || null
     const exclude = url.searchParams.get('exclude')?.trim() || null
 
     const rawFields = url.searchParams.get('fields')?.trim() || null
@@ -75,6 +77,9 @@ export async function GET(request: Request) {
     const where = ["is_active = 1", NOT_GIFT_SET_SQL]
     if (category) {
       where.push(`LOWER(category) = ${escapeLiteral(category.toLowerCase())}`)
+    }
+    if (subcategory) {
+      where.push(`LOWER(subcategory) = ${escapeLiteral(subcategory.toLowerCase())}`)
     }
     if (exclude) {
       where.push(`id <> ${escapeLiteral(exclude)}`)

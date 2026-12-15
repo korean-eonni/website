@@ -276,6 +276,7 @@ export default function CartDropdown() {
                     {/* Remove Button */}
                     <button
                       onClick={() => removeItem(item.id)}
+                      aria-label="Видалити з кошика"
                       className="p-1 text-[#999] hover:text-[#DC2626] transition-colors self-start"
                     >
                       <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">

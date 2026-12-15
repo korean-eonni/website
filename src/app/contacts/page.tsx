@@ -18,7 +18,7 @@ const contactMethods = [
     title: 'Instagram',
     value: '@eonni.korean.cosmetics',
     subtext: 'Новинки та акції',
-    href: 'https://www.instagram.com/eonni.korean.cosmetics?igsh=eGV0ZmMyZHFmdjQ2&utm_source=qr',
+    href: 'https://www.instagram.com/eonni.korean.cosmetics/',
     action: 'Підписатися',
     tone: '#FFE8F0',
   },
@@ -317,7 +317,7 @@ export default function ContactsPage() {
         <div className="max-w-[1440px] mx-auto px-6 sm:px-8 lg:px-[72px] xl:px-[100px]">
           <div className="rounded-[28px] bg-[#F8F7FB] p-8 sm:p-10">
             <h3 className="font-bebas uppercase text-[28px] text-black text-center mb-8">Корисні посилання</h3>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <Link
                 href="/payment-delivery"
                 className="rounded-[16px] bg-[#E2F9FF] p-5 text-center hover:shadow-[0_8px_25px_rgba(0,0,0,0.08)] transition-shadow"
@@ -335,12 +335,6 @@ export default function ContactsPage() {
                 className="rounded-[16px] bg-[#E2F9FF] p-5 text-center hover:shadow-[0_8px_25px_rgba(0,0,0,0.08)] transition-shadow"
               >
                 <p className="font-gilroy font-semibold text-[16px] text-black">Каталог</p>
-              </Link>
-              <Link
-                href="/blog"
-                className="rounded-[16px] bg-[#E2F9FF] p-5 text-center hover:shadow-[0_8px_25px_rgba(0,0,0,0.08)] transition-shadow"
-              >
-                <p className="font-gilroy font-semibold text-[16px] text-black">Блог</p>
               </Link>
             </div>
           </div>

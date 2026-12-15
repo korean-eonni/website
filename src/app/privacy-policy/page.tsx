@@ -6,7 +6,7 @@ import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
   alternates: { canonical: '/privacy-policy' },
-  title: 'Політика конфіденційності | eonni — Захист персональних даних',
+  title: { absolute: 'Політика конфіденційності | eonni — Захист персональних даних' },
   description:
     'Політика конфіденційності інтернет-магазину eonni. Дізнайтесь, які дані ми збираємо, як їх використовуємо та захищаємо відповідно до законодавства України.',
   keywords: 'політика конфіденційності, захист даних, персональні дані, GDPR, eonni',

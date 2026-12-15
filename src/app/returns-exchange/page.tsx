@@ -6,7 +6,7 @@ import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
   alternates: { canonical: '/returns-exchange' },
-  title: 'Повернення та обмін | eonni — Умови повернення косметики',
+  title: { absolute: 'Повернення та обмін | eonni — Умови повернення косметики' },
   description:
     'Умови повернення та обміну товарів в eonni. 14 днів на повернення товарів, які підлягають поверненню. Дізнайтесь про правила та процедуру.',
   keywords: 'повернення косметики, обмін товару, 14 днів повернення, eonni',

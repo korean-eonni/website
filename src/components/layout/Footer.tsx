@@ -9,6 +9,7 @@ const catalogLinks = [
   { label: 'Волосся', href: '/catalog?category=hair' },
   { label: 'Тіло', href: '/catalog?category=body' },
   { label: 'Health & Care', href: '/catalog?category=health' },
+  { label: 'Косметичні девайси', href: '/catalog?category=devices' },
   { label: 'Тестери та аксесуари', href: '/catalog?category=testers' },
   { label: 'Знижки', href: '/catalog?sale=true' },
 ]
@@ -22,7 +23,6 @@ const accountLinks = [
 const serviceLinks = [
   { label: 'Повернення та обмін', href: '/returns-exchange' },
   { label: 'Доставка та оплата', href: '/payment-delivery' },
-  { label: 'Блог', href: '/blog' },
 ]
 
 const companyLinks = [
@@ -82,7 +82,7 @@ export default function Footer() {
               </Magnetic>
               <Magnetic strength={10}>
                 <a
-                  href="https://www.instagram.com/eonni.korean.cosmetics?igsh=eGV0ZmMyZHFmdjQ2&utm_source=qr"
+                  href="https://www.instagram.com/eonni.korean.cosmetics/"
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Instagram"

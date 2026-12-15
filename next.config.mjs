@@ -29,6 +29,12 @@ const nextConfig = {
         destination: 'https://eonni.com.ua/:path*',
         permanent: true,
       },
+      // Блог тимчасово прибрано (15.12.2026): статті застаріли й радили бренди,
+      // яких немає в магазині. Код сторінок лишився в src/app/blog — власниця
+      // зробить блог заново; тоді досить прибрати ці два правила й повернути
+      // посилання «Блог» у шапку, підвал, sitemap, «Про нас» і «Контакти».
+      { source: '/blog', destination: '/', permanent: false },
+      { source: '/blog/:slug*', destination: '/', permanent: false },
     ]
   },
 };

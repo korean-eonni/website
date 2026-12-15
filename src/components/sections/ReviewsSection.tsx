@@ -17,34 +17,12 @@ type Review = {
   verified?: boolean
 }
 
-const STATIC_REVIEWS: Review[] = [
-  {
-    id: '1',
-    date: '29.08.2026',
-    name: 'Тетяна Т.',
-    rating: 5,
-    text: 'Замовляла тонер Torriden Dive-In та сироватку Medicube Hyaluronic Multi Peptide. Доставка швидка, все запаковано дуже акуратно. Продукти оригінальні, шкіра вже після тижня виглядає набагато краще!',
-    avatarGradient: 'from-[#FFE8F0] to-[#FFC9DC]',
-    verified: true,
-  },
-  {
-    id: '2',
-    date: '12.01.2026',
-    name: 'Марія С.',
-    rating: 5,
-    text: 'Нарешті знайшла магазин з адекватними цінами на корейську косметику! Консультант допомогла підібрати рутину для комбінованої шкіри. Дуже задоволена!',
-    avatarGradient: 'from-[#EDE6FF] to-[#BCC2F4]',
-    verified: true,
-  },
-  {
-    id: '3',
-    date: '10.01.2026',
-    name: 'Анна П.',
-    rating: 5,
-    text: 'Вже третє замовлення роблю в eonni. Завжди все приходить вчасно, додають пробники та милі подарунки. Рекомендую всім, хто шукає якісний K-beauty!',
-    avatarGradient: 'from-[#E2F9FF] to-[#BFEEFD]',
-    verified: true,
-  },
+// 15.12.2026: три вписані вручну відгуки видалено на прохання власниці — тепер
+// показуються лише справжні відгуки, схвалені в адмінці.
+const AVATAR_GRADIENTS = [
+  'from-[#FFE8F0] to-[#FFC9DC]',
+  'from-[#EDE6FF] to-[#BCC2F4]',
+  'from-[#E2F9FF] to-[#BFEEFD]',
 ]
 
 function StarIcon({ filled }: { filled: boolean }) {
@@ -66,7 +44,7 @@ function StarIcon({ filled }: { filled: boolean }) {
 
 export default function ReviewsSection() {
   const [showForm, setShowForm] = useState(false)
-  // Схвалені в адмінці відгуки про магазин — першими, далі постійні.
+  // Схвалені в адмінці відгуки про магазин.
   const [shopReviews, setShopReviews] = useState<Review[]>([])
 
   useEffect(() => {
@@ -74,7 +52,6 @@ export default function ReviewsSection() {
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         const list = Array.isArray(d?.reviews) ? d.reviews : []
-        const gradients = STATIC_REVIEWS.map((r) => r.avatarGradient)
         setShopReviews(
           list.map((r: { id: string; created_at: string; author_name: string; rating: number; content: string }, i: number) => ({
             id: r.id,
@@ -82,14 +59,14 @@ export default function ReviewsSection() {
             name: r.author_name,
             rating: r.rating,
             text: r.content,
-            avatarGradient: gradients[i % gradients.length],
+            avatarGradient: AVATAR_GRADIENTS[i % AVATAR_GRADIENTS.length],
           })),
         )
       })
       .catch(() => {})
   }, [])
 
-  const reviews = [...shopReviews, ...STATIC_REVIEWS].slice(0, 6)
+  const reviews = shopReviews.slice(0, 6)
 
   return (
     <section className="relative bg-[#E2F9FF] py-16 sm:py-20 lg:py-24 overflow-hidden">
@@ -127,6 +104,12 @@ export default function ReviewsSection() {
           productId={SHOP_REVIEW_ID}
         />
 
+        {reviews.length === 0 && (
+          <p className="font-gilroy text-[16px] sm:text-[18px] leading-[26px] text-black/70 max-w-[640px]">
+            Тут з’являться відгуки наших клієнток. Поділіться своїми враженнями першою — натисніть «Залишити відгук».
+          </p>
+        )}
+
         {/* Reviews Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
           {reviews.map((review) => (
@@ -143,7 +126,7 @@ export default function ReviewsSection() {
               </span>
 
               {/* Top row: rating + date */}
-              <div className="flex items-center justify-between mb-5 relative">
+              <div className="flex items-center justify-between gap-3 mb-5 pr-12 relative">
                 <div className="flex items-center gap-1">
                   {[1, 2, 3, 4, 5].map((star) => (
                     <StarIcon key={star} filled={star <= review.rating} />

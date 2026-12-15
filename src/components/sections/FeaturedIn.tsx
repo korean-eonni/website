@@ -15,6 +15,8 @@ export default function FeaturedIn() {
     'CJ WELLCARE',
     'INNERLAB',
     'ARDIEM',
+    'BB LAB',
+    'SKINFOOD',
   ]
 
   // Triple the brands array for seamless infinite scroll

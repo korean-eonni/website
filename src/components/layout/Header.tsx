@@ -318,7 +318,6 @@ export default function Header() {
     { label: 'Про нас', href: '/about', hasDropdown: true, dropdownItems: aboutLinks },
     { label: 'Акції та подарунки', href: '/promotions' },
     { label: 'Знижки', href: '/catalog?sale=true' },
-    { label: 'Блог', href: '/blog' },
   ]
 
   const fullscreenLinks: Array<{
@@ -359,12 +358,13 @@ export default function Header() {
             </div>
 
             <nav
-              className="hidden lg:flex flex-1 items-center justify-center gap-7 xl:gap-9 text-[15px] xl:text-[17px] leading-[18px] tracking-[0.01em]"
+              className="hidden lg:flex flex-1 min-w-0 items-center justify-center gap-3 xl:gap-5 min-[1440px]:gap-7 2xl:gap-9 ml-4 xl:ml-6 min-[1440px]:ml-8 text-[14px] xl:text-[16px] min-[1440px]:text-[17px] leading-[18px] tracking-[0.01em] whitespace-nowrap"
             >
               {navLinks.map((link) => (
                 <div
                   key={link.label}
-                  className="relative z-30"
+                  // На вузьких ноутбуках (1024–1279) «Знижки» не влазять — вони є на сторінці «Акції та подарунки».
+                  className={`relative z-30 ${link.href === '/catalog?sale=true' ? 'hidden xl:block' : ''}`}
                   onMouseEnter={() => link.hasDropdown && openDD(link.label)}
                   onMouseLeave={() => link.hasDropdown && scheduleCloseDD()}
                 >

@@ -6,7 +6,7 @@ import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
   alternates: { canonical: '/business-terms' },
-  title: 'Умови ведення бізнесу | eonni — Публічна оферта',
+  title: { absolute: 'Умови ведення бізнесу | eonni — Публічна оферта' },
   description:
     'Публічна оферта інтернет-магазину eonni. Умови оформлення замовлення, оплати, доставки, повернення товару та відповідальність сторін.',
   keywords: 'публічна оферта, умови покупки, договір, правила магазину, eonni',

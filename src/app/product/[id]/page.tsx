@@ -74,6 +74,14 @@ type SimilarProduct = {
 // ============ STAR RATING ============
 // Stars are always shown fully filled (5/5) per design — the underlying review
 // data still drives the count link below.
+/** 1 відгук, 2 відгуки, 5 відгуків. */
+function reviewsWord(n: number): string {
+  const m10 = n % 10, m100 = n % 100
+  if (m10 === 1 && m100 !== 11) return 'відгук'
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return 'відгуки'
+  return 'відгуків'
+}
+
 function StarRating({ reviewCount }: { rating: number; reviewCount: number }) {
   // 13.12.2026: за її рішенням — у всіх товарів рейтинг 5.0 з п'ятьма зірками.
   return (
@@ -95,7 +103,7 @@ function StarRating({ reviewCount }: { rating: number; reviewCount: number }) {
       </div>
       <span className="text-[16px] font-normal text-black">5.0</span>
       <Link href="#reviews" className="text-[16px] text-[#7C83C9] underline">
-        ({reviewCount} відгуків)
+        ({reviewCount} {reviewsWord(reviewCount)})
       </Link>
     </div>
   )
@@ -1405,13 +1413,27 @@ export default function ProductPage() {
         // Схожі товари та відгуки — паралельно й у фоні: вони не залежать
         // одне від одного й нижче на сторінці.
         void Promise.all([
-          fetch(`/api/products?category=${encodeURIComponent(data.category || '')}&limit=6`)
-            .then((r) => (r.ok ? r.json() : null))
-            .then((similar) => {
-              if (!similar) return
-              setSimilarProducts(Array.isArray(similar) ? similar : similar.products || [])
-            })
-            .catch(() => {}),
+          // Схожі = той самий вид засобу (до крему — креми), без самого товару.
+          // Якщо в підкатегорії замало — доповнюємо товарами з категорії (15.12.2026).
+          (async () => {
+            const load = async (qs: string): Promise<SimilarProduct[]> => {
+              const r = await fetch(`/api/products?${qs}&exclude=${encodeURIComponent(data.id)}&limit=8`)
+              if (!r.ok) return []
+              const j = await r.json()
+              return Array.isArray(j) ? j : j.products || []
+            }
+            let list: SimilarProduct[] = data.subcategory
+              ? await load(`subcategory=${encodeURIComponent(data.subcategory)}`)
+              : []
+            if (list.length < 4 && data.category) {
+              const more = await load(`category=${encodeURIComponent(data.category)}`)
+              const seen = new Set(list.map((p) => p.id))
+              list = [...list, ...more.filter((p) => !seen.has(p.id))].slice(0, 8)
+            }
+            // Те, що можна купити зараз, — першим.
+            list.sort((a, b) => Number(!!a.coming_soon) - Number(!!b.coming_soon))
+            setSimilarProducts(list)
+          })().catch(() => {}),
           fetchReviews(data.id).catch(() => {}),
         ])
       } catch (err) {

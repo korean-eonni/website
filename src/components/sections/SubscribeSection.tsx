@@ -195,7 +195,7 @@ export default function SubscribeSection() {
             <div className="mt-4 flex items-center gap-4">
               <Magnetic strength={10}>
                 <a
-                  href="https://www.instagram.com/eonni.korean.cosmetics?igsh=eGV0ZmMyZHFmdjQ2&utm_source=qr"
+                  href="https://www.instagram.com/eonni.korean.cosmetics/"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-12 h-12 rounded-full bg-white border border-white flex items-center justify-center shadow-[0_4px_16px_rgba(96,70,163,0.08)] hover:bg-white hover:shadow-[0_6px_22px_rgba(96,70,163,0.18)] transition-shadow duration-300"
