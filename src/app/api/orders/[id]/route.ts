@@ -18,7 +18,7 @@ export const dynamic = 'force-dynamic'
 /** Те, що бачить покупець: без службових полів (код кошика, реклама, внутрішні примітки). */
 function publicOrder(order: Order) {
   const rest: Record<string, unknown> = { ...order }
-  for (const key of ['cart_session', 'ad_attribution', 'stock_released_at', 'payment_returned_at']) delete rest[key]
+  for (const key of ['cart_session', 'ad_attribution', 'visit_source', 'stock_released_at', 'payment_returned_at']) delete rest[key]
   // Службові причини скасування дописуються через « | » — покупцеві лишаємо тільки його коментар.
   const notes = typeof rest.notes === 'string' ? rest.notes.split(' | ')[0].trim() || null : rest.notes
   return { ...rest, notes }

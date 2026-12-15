@@ -1,4 +1,5 @@
 import { sanitizeAdAttribution } from '@/lib/adAttribution'
+import { sanitizeVisitSource } from '@/lib/visitSource'
 import { NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { getSessionByToken, clearCart, userHasOrders, ensureUserSchema } from '@/lib/userStore'
@@ -244,6 +245,8 @@ export async function POST(request: Request) {
         cart_session: cartSession,
         // Клік з Google Ads (ключове слово, кампанія), якщо замовлення прийшло з реклами.
         ad_attribution: sanitizeAdAttribution(data.adAttribution),
+        // Звідки прийшов покупець (будь-яке джерело, не лише реклама).
+        visit_source: sanitizeVisitSource(data.visitSource),
       },
       lines,
       gifts: [

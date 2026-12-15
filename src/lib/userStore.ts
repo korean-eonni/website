@@ -61,6 +61,8 @@ export type Order = {
   cart_session?: string | null
   /** JSON of the Google Ads click that led to this order (see adAttribution.ts). */
   ad_attribution?: string | null
+  /** JSON: звідки покупець прийшов на сайт — будь-яке джерело (див. visitSource.ts). */
+  visit_source?: string | null
   /** Коли покупець повернувся з Platon на сторінку «Дякуємо» (оплата карткою).
    *  Це ще НЕ підтвердження оплати (його дає лише callback Platon), але таке
    *  замовлення не скасовується автоматично й позначається в адмінці. */
@@ -209,6 +211,7 @@ export async function ensureUserSchema() {
     sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS stock_released_at TEXT;`,
     sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS cart_session TEXT;`,
     sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS ad_attribution TEXT;`,
+    sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS visit_source TEXT;`,
     sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_returned_at TEXT;`,
     // Посилка: яка коробка пішла і що поклали в подарунок (для підрахунку витрат).
     sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS parcel_box TEXT;`,

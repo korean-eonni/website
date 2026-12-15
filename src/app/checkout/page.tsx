@@ -17,6 +17,7 @@ import Link from 'next/link'
 import PhoneInput from '@/components/ui/PhoneInput'
 import { phoneError } from '@/lib/phone'
 import { readAdAttribution } from '@/lib/adAttribution'
+import { readVisitSource } from '@/lib/visitSource'
 import { rememberPendingPayment, forgetPendingPayment } from '@/components/PendingPaymentWatcher'
 
 type ShippingMethod = 'nova_poshta' | 'ukrposhta'
@@ -554,6 +555,8 @@ export default function CheckoutPage() {
         globeGiftId: globeGift?.productId ?? null,
         notes,
         adAttribution: readAdAttribution(),
+        // Звідки людина прийшла на сайт (Instagram, Google, прямий захід…) — для адмінки.
+        visitSource: readVisitSource(),
         // Send ONLY product id + quantity. Server re-fetches prices and
         // computes the total — never trust client-supplied amounts.
         items: items.map(item => ({

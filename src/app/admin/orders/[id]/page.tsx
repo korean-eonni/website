@@ -17,6 +17,7 @@ import {
 import { deleteOrder, releaseOrderStock } from '@/lib/reservation'
 import DeleteOrderButton from '@/components/admin/DeleteOrderButton'
 import { computeOrderMoney } from '@/lib/orderProfit'
+import { orderSource } from '@/lib/visitSource'
 
 export const dynamic = 'force-dynamic'
 
@@ -269,6 +270,21 @@ export default async function AdminOrderDetailPage({ params }: { params: { id: s
             </p>
           )}
         </section>
+
+        {/* Where the customer came from */}
+        {(() => {
+          const src = orderSource(order)
+          return (
+            <section className="bg-white rounded-2xl border border-[#E5E5E5] p-5 mt-4">
+              <h2 className="text-[15px] font-semibold mb-2">Звідки прийшов покупець</h2>
+              <Row label="Джерело">
+                <span className="font-semibold">{src.label}</span>
+                {src.detail ? <span className="text-[#666]"> — {src.detail}</span> : null}
+              </Row>
+              {src.landing && <Row label="Перша сторінка">{src.landing}</Row>}
+            </section>
+          )
+        })()}
 
         {/* Items — with photo, prices, cost and the real plus per line */}
         <section className="bg-white rounded-2xl border border-[#E5E5E5] p-5 mt-4">

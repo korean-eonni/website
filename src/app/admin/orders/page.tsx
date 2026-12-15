@@ -3,6 +3,7 @@ import { isAuthed } from '@/lib/adminAuth'
 import { getAllOrders, getAllUsers, type Order, type User } from '@/lib/userStore'
 import { updateCustomerAction, deleteCustomerAction } from './actions'
 import ConfirmDeleteButton from './ConfirmDeleteButton'
+import { orderSource } from '@/lib/visitSource'
 
 export const dynamic = 'force-dynamic'
 
@@ -262,6 +263,7 @@ function OrderCard({ o, registered }: { o: Order; registered: boolean }) {
             {SHIPPING_LABELS[o.shipping_method] || o.shipping_method}
             {shipLine ? ` — ${shipLine}` : ''}
           </p>
+          <p className="text-[13px] text-[#4348AE] mt-1">Звідки: {orderSource(o).label}</p>
         </div>
         {/* right: sum + payment + status */}
         <div className="text-right shrink-0">
