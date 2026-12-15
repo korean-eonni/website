@@ -22,7 +22,6 @@ export function createSnowGlobe(
 ): GlobeEngine {
   const cleanups = []
   root.innerHTML = GLOBE_MARKUP
-  try{ if(navigator.audioSession) navigator.audioSession.type='ambient'; }catch(e){}
 
 const reduce = false;
 const LITE = matchMedia('(pointer:coarse)').matches; // телефон: менше частинок, нижча роздільність снігу. Ефекти показуємо завжди (у Windows часто вимкнено «Показувати анімацію»)
@@ -316,12 +315,12 @@ function tick(){
 /* ---------- sound (Web Audio, no files): modern & soft — airy textures, warm pad, gentle pop. No bells. ---------- */
 const SFX=(()=>{
   let ac=null, out=null, space=null, muted=false, noiseBuf=null;
-  // 15.12.2026: звуки кулі ГРАЮТЬ ПОВЕРХ музики людини, а не зупиняють її.
-  // Раніше тут був «режим відтворення» (playback) і безперервний тихий аудіофайл —
-  // через це на iPhone музика в навушниках зупинялась і не вмикалась, поки людина на
-  // сайті. Тепер «ambient»: звук змішується з музикою; у беззвучному режимі куля тиха.
+  // 16.12.2026: «режим відтворення» (playback) лише поки куля відкрита — тоді куля звучить
+  // і в беззвучному режимі iPhone («ambient» з 15.12 глушив її повністю). Безперервного тихого
+  // файлу більше немає, а після закриття кулі режим повертається на «auto» (див. sleep),
+  // тож музика людини не блокується, поки вона на сайті.
   function keepAlive(){
-    try{ if(navigator.audioSession && navigator.audioSession.type!=='ambient') navigator.audioSession.type='ambient'; }catch(e){}
+    try{ if(navigator.audioSession && navigator.audioSession.type!=='playback') navigator.audioSession.type='playback'; }catch(e){} // 16.12: «ambient» глушив кулю в беззвучному режимі iPhone
   }
   // Готуємо звук заздалегідь, поки куля просто стоїть (без звуку, контекст «заснулий»).
   // Раніше все це рахувалося в момент натискання «Струсни кулю» — і куля підвисала на пів секунди.
@@ -384,7 +383,7 @@ const SFX=(()=>{
   }
   return {
     unlock:init,
-    sleep(){ try{ if(ac && ac.state==='running') ac.suspend(); }catch(e){} },
+    sleep(){ try{ if(ac && ac.state==='running') ac.suspend(); }catch(e){} try{ if(navigator.audioSession) navigator.audioSession.type='auto'; }catch(e){} },
     toggle(){muted=!muted; return muted;},
     warm(){ build(); },
     shake(){ if(!init()||muted) return; const t=ac.currentTime;
