@@ -783,10 +783,11 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
       result = result.filter(p => p.is_exclusive === 1)
     }
 
-    // Набори — тільки у вкладці «Подарункові набори», більше ніде
+    // Набори — у вкладці «Подарункові набори» і (16.12.2026, власниця) у «Знижки»:
+    // там мають бути ВСІ товари зі знижкою, а набори продаються з −10%. Більше ніде.
     if (setsParam === '1') {
       result = result.filter(p => GIFT_SET_IDS.has(p.id))
-    } else {
+    } else if (saleParam !== 'true') {
       result = result.filter(p => !GIFT_SET_IDS.has(p.id))
     }
 
