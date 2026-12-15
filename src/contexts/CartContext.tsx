@@ -248,7 +248,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         const newly = giftMasksForSubtotal(nextSubtotal).slice(prevN, nextN)
         setGiftFly({ id: Date.now(), masks: newly })
       }
-      // Новорічні сніжинки + звук (WinterCartBurst слухає цю подію)
+      // Новорічні сніжинки (WinterCartBurst слухає цю подію), без звуку
       window.dispatchEvent(new CustomEvent(CART_ADDED_EVENT))
       return true
     } catch {
