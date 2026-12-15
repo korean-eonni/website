@@ -22,6 +22,7 @@ export function createSnowGlobe(
 ): GlobeEngine {
   const cleanups = []
   root.innerHTML = GLOBE_MARKUP
+  try{ if(navigator.audioSession) navigator.audioSession.type='ambient'; }catch(e){}
 
 const reduce = false;
 const LITE = matchMedia('(pointer:coarse)').matches; // телефон: менше частинок, нижча роздільність снігу. Ефекти показуємо завжди (у Windows часто вимкнено «Показувати анімацію»)
@@ -132,6 +133,11 @@ const back=makeSnow($('snowBack'),'back'), front=makeSnow($('snowFront'),'front'
 
 /* ---------- game ---------- */
 let shakes=0, busy=false, order=[], pred=null;
+// 15.12.2026: номер «сеансу» кулі. Закрили кулю посеред струсу — усе, що ще мало
+// статися (маски, політ, звуки, іскри), скасовується. Раніше куля зникала, а маски
+// без кулі все одно вилітали зі звуком.
+let gen=0;
+const alive=g=>g===gen && ov.classList.contains('on');
 const ov=$('ov'), slotsEl=$('slots'), slots=[...slotsEl.children], inside=$('inside');
 
 const LOGO_D = (document.querySelector('.lg2 path')||{getAttribute:()=>''}).getAttribute('d') || '';
@@ -153,18 +159,21 @@ function predHtml(anim){ return `<div class="plate ${anim?'mat':''}"><div class=
 function openGlobe(){
   // маски декодуємо заздалегідь, щоб не підвисало, коли вони з'являються
   [1,2,3,4].forEach(n=>{ try{ const im=new Image(); im.src='/snow-globe/mask'+n+'.png'; im.decode&&im.decode().catch(()=>{}); }catch(e){} });
+  gen++; root.querySelectorAll('.flyer').forEach(f=>f.remove());
   shakes=0; busy=false; ov.classList.remove('busy'); order=[...GIFTS].sort(()=>Math.random()-.5);
   pred=PREDICTIONS[Math.floor(Math.random()*PREDICTIONS.length)];
   slots.forEach(s=>s.innerHTML=''); slotsEl.classList.remove('choose','picked'); $('pickTitle').classList.remove('on');
   render(`<div class="plate start mat"><h3>Струсни кулю, щоб отримати подарунок до новорічних свят від <span role="img" aria-label="eonni" style="display:inline-block;width:3.45em;height:1.15em;vertical-align:-.12em;background:currentColor;-webkit-mask:url(/logo.svg) no-repeat top left/100% auto;mask:url(/logo.svg) no-repeat top left/100% auto"></span>&nbsp;♡</h3></div>`, btnHtml('first'));
   ov.classList.add('on'); back.start(); front.start(); setTimeout(()=>{ const w=()=>{ try{SFX.warm()}catch(e){} }; (window.requestIdleCallback||setTimeout)(w,{timeout:1500}); },900); setTimeout(()=>{back.size();front.size();},80);
 }
-function closeGlobe(){ if(!ov.classList.contains('on')) return; ov.classList.remove('on'); setTimeout(()=>SFX.sleep(),2500); setTimeout(()=>{ if(!ov.classList.contains('on')){ back.stop(); front.stop(); } },900); opts.onClose && opts.onClose(picked); }
+function closeGlobe(){ if(!ov.classList.contains('on')) return; ov.classList.remove('on');
+  if(busy){ gen++; busy=false; ov.classList.remove('busy'); root.querySelectorAll('.flyer').forEach(f=>f.remove()); slots.forEach(s=>s.innerHTML=''); render('',''); } setTimeout(()=>SFX.sleep(),2500); setTimeout(()=>{ if(!ov.classList.contains('on')){ back.stop(); front.stop(); } },900); opts.onClose && opts.onClose(picked); }
 let picked=false;
 
 async function doShake(){
   // Один струс: у кулі з'являються одразу три маски, разом вилітають нагору — і людина обирає одну.
-  if(busy||shakes>=1||slotsEl.classList.contains('choose')) return; busy=true;
+  if(!ov.classList.contains('on')||busy||shakes>=1||slotsEl.classList.contains('choose')) return; busy=true;
+  const g0=gen;
   shakes=1;
   render('','');                                         // кнопка зникає
   ov.classList.add('busy');                              // розмиття фону вимикаємо — воно найважче під час появи масок
@@ -173,14 +182,17 @@ async function doShake(){
   const bz=$('bliz'); bz.classList.remove('on'); void bz.offsetWidth; bz.classList.add('on');
   if(navigator.vibrate) try{navigator.vibrate([40,40,60])}catch(e){}
   await wait(1050);
+  if(!alive(g0)) return;
   // передбачення + три маски проявляються В КУЛІ
   const three=order.slice(0,3);
   render(predHtml(true), `<div class="inmasks">${three.map((g,k)=>`<div class="inmask mat ${g.cls}" id="sgx-inmask${k}" style="animation-delay:${k*.12}s"></div>`).join('')}</div>`);
-  three.forEach((g,k)=>{ const m=$('inmask'+k); if(!m) return; setTimeout(()=>{ const r=m.getBoundingClientRect(); sparkle(r.left+r.width/2, r.top+r.height/2, 22, .7); SFX.appear(k); }, k*120+250); });
+  three.forEach((g,k)=>{ const m=$('inmask'+k); if(!m) return; setTimeout(()=>{ if(!alive(g0)) return; const r=m.getBoundingClientRect(); sparkle(r.left+r.width/2, r.top+r.height/2, 22, .7); SFX.appear(k); }, k*120+250); });
   await wait(1500);
+  if(!alive(g0)) return;
   // усі три вилітають з кулі нагору, з невеликим зсувом у часі
   back.pause(); front.pause();                          // поки маски летять — сніг стоїть
-  await Promise.all(three.map((g,k)=>wait(k*140).then(()=>{ const m=$('inmask'+k); return m ? flyOut(m, slots[k], g) : null; })));
+  await Promise.all(three.map((g,k)=>wait(k*140).then(()=>{ if(!alive(g0)) return null; const m=$('inmask'+k); return m ? flyOut(m, slots[k], g, g0) : null; })));
+  if(!alive(g0)) return;
   render(predHtml(false), `<div class="choose-pill mat">Обери одну маску вгорі ↑</div>`);
   slotsEl.classList.add('choose'); $('pickTitle').classList.add('on'); busy=false;
   back.resume(); front.resume();
@@ -202,7 +214,7 @@ function trailAlong(sx,sy,cx,cy,ex,ey,ease,T,k){
     trail(x,y,last.x,last.y,k); last={x,y}; if(t<1) requestAnimationFrame(step);})(t0);
 }
 
-function flyOut(m, slot, g){
+function flyOut(m, slot, g, g0){
   return new Promise(res=>{
     const from=m.getBoundingClientRect();
     const el=document.createElement('div'); el.className='gift '+g.cls; slot.appendChild(el);
@@ -217,7 +229,7 @@ function flyOut(m, slot, g){
     const T=1350;
     const a=f.animate(pathFrames(sx,sy,cx,cy,ex,ey,easeInOut,1,sc,6),{duration:T,easing:'linear',fill:'forwards'});
     trailAlong(sx,sy,cx,cy,ex,ey,easeInOut,T,.5); SFX.whoosh(1.35,.6);
-    a.onfinish=()=>{ el.style.visibility=''; f.remove();
+    a.onfinish=()=>{ el.style.visibility=''; f.remove(); if(!alive(g0)){ res(); return; }
       el.animate([{transform:'translateY(-6px) scale(1.04)'},{transform:'translateY(2px) scale(.99)'},{transform:'none'}],{duration:450,easing:'ease-out'});
       addCap(slot,g); sparkle(ex,ey,18,.6); res(); };
   });
@@ -304,14 +316,12 @@ function tick(){
 /* ---------- sound (Web Audio, no files): modern & soft — airy textures, warm pad, gentle pop. No bells. ---------- */
 const SFX=(()=>{
   let ac=null, out=null, space=null, muted=false, noiseBuf=null;
-  // iPhone у беззвучному режимі глушить Web Audio, але не звичайне аудіо. Щоб звуки кулі
-  // було чути, як і звук виграшу: просимо «режим відтворення» (iOS 17+) і тримаємо
-  // увімкненим тихий аудіофайл — тоді iPhone пропускає й звуки кулі.
-  let keep=null;
+  // 15.12.2026: звуки кулі ГРАЮТЬ ПОВЕРХ музики людини, а не зупиняють її.
+  // Раніше тут був «режим відтворення» (playback) і безперервний тихий аудіофайл —
+  // через це на iPhone музика в навушниках зупинялась і не вмикалась, поки людина на
+  // сайті. Тепер «ambient»: звук змішується з музикою; у беззвучному режимі куля тиха.
   function keepAlive(){
-    try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){}
-    try{ if(!keep){ keep=new Audio('/snow-globe/silence.mp3'); keep.loop=true; keep.volume=0.01; keep.setAttribute('playsinline',''); }
-      if(keep.paused) keep.play().catch(()=>{}); }catch(e){}
+    try{ if(navigator.audioSession && navigator.audioSession.type!=='ambient') navigator.audioSession.type='ambient'; }catch(e){}
   }
   // Готуємо звук заздалегідь, поки куля просто стоїть (без звуку, контекст «заснулий»).
   // Раніше все це рахувалося в момент натискання «Струсни кулю» — і куля підвисала на пів секунди.
@@ -374,7 +384,7 @@ const SFX=(()=>{
   }
   return {
     unlock:init,
-    sleep(){ try{ keep && keep.pause(); }catch(e){} },
+    sleep(){ try{ if(ac && ac.state==='running') ac.suspend(); }catch(e){} },
     toggle(){muted=!muted; return muted;},
     warm(){ build(); },
     shake(){ if(!init()||muted) return; const t=ac.currentTime;
@@ -428,7 +438,8 @@ $('snd').addEventListener('click',()=>{const m=SFX.toggle();$('snd').classList.t
 ov.addEventListener('click',e=>{ if(e.target===ov) closeGlobe(); });
 // Браузер вмикає звук лише після дотику/кліку. Тому «будимо» звук при будь-якому дотику до сайту,
 // інакше, якщо кулю струснули телефоном (без дотику), звуків кулі не чути.
-const wakeSound=()=>{ if(!ov.classList.contains('on')) return; try{ SFX.unlock(); }catch(e){} };
+// Лише дотик до самої кулі (не до хрестика, кнопки звуку чи фону): закрити кулю без звуку.
+const wakeSound=e=>{ if(!ov.classList.contains('on')) return; const t=e.target; if(!t||!t.closest||!t.closest('#sgx-globe')) return; try{ SFX.unlock(); }catch(err){} };
 ['touchend','pointerdown','click','keydown'].forEach(t=>{ addEventListener(t,wakeSound,{capture:true,passive:true}); cleanups.push(()=>removeEventListener(t,wakeSound,{capture:true})); });
 const onKey=e=>{ if(e.key==='Escape') closeGlobe(); }; addEventListener('keydown',onKey); cleanups.push(()=>removeEventListener('keydown',onKey));
 return { open: openGlobe, close: closeGlobe, destroy(){ back.stop(); front.stop(); cleanups.forEach(fn=>fn()); root.innerHTML=''; } };

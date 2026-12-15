@@ -3,6 +3,7 @@
 import './winter.css'
 import { useEffect } from 'react'
 import { WINTER_DECOR, CART_ADDED_EVENT } from '@/lib/winterDecor'
+import { mixWithOtherAudio } from '@/lib/audioMix'
 
 const FLAKE =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M12 2l-2.5 2.5M12 2l2.5 2.5M12 22l-2.5-2.5M12 22l2.5-2.5"/></svg>'
@@ -25,6 +26,7 @@ function findCart(): HTMLElement | null {
 export default function WinterCartBurst() {
   useEffect(() => {
     if (!WINTER_DECOR) return
+    mixWithOtherAudio()
     let ac: AudioContext | null = null
     let out: GainNode | null = null
     let space: ConvolverNode | null = null
@@ -61,10 +63,21 @@ export default function WinterCartBurst() {
         if (ac.state === 'suspended') void ac.resume()
       } catch { /* без звуку */ }
     }
+    // 15.12.2026: звук «прокидається» лише на натискання кнопки (додати в кошик) і
+    // засинає через кілька секунд тиші — раніше він вмикався від будь-якого дотику
+    // до сайту й на iPhone зупиняв музику людини.
+    let idle: ReturnType<typeof setTimeout> | null = null
+    const sleepSoon = () => {
+      if (idle) clearTimeout(idle)
+      idle = setTimeout(() => { if (ac && ac.state === 'running') void ac.suspend() }, 4000)
+    }
     const onDown = (e: PointerEvent) => {
       lastX = e.clientX
       lastY = e.clientY
+      const t = e.target as Element | null
+      if (!t?.closest?.('button')) return
       unlock()
+      sleepSoon()
     }
 
     const tw = (t: number, f: number, vol: number, dec: number, pan: number) => {
@@ -109,7 +122,9 @@ export default function WinterCartBurst() {
 
     const onAdded = () => {
       try {
-        chime()
+        if (ac && ac.state === 'suspended') void ac.resume().then(() => chime()).catch(() => {})
+        else chime()
+        sleepSoon()
         const cx = lastX
         const cy = lastY
         for (let k = 0; k < 14; k++) {
@@ -162,6 +177,7 @@ export default function WinterCartBurst() {
     return () => {
       window.removeEventListener('pointerdown', onDown, { capture: true })
       window.removeEventListener(CART_ADDED_EVENT, onAdded)
+      if (idle) clearTimeout(idle)
       void ac?.close()
     }
   }, [])

@@ -8,6 +8,7 @@ import { useCart } from '@/contexts/CartContext'
 import { GLOBE_ENABLED, GLOBE_GIFTS } from '@/lib/globeGift'
 import type { GlobeEngine } from './engine'
 import { OPEN_GLOBE_EVENT } from '@/components/cart/PromoGift'
+import { mixWithOtherAudio } from '@/lib/audioMix'
 
 /** Сторінки, де куля не з'являється (оформлення, оплата, адмінка). */
 const HIDDEN_PREFIXES = ['/admin', '/checkout', '/orders', '/account']
@@ -196,6 +197,7 @@ function GiftSavedModal({
   // Звук виграшу (Mixkit «Ethereal fairy win», вкорочений до 1,3 с).
   useEffect(() => {
     try {
+      mixWithOtherAudio()
       const a = new Audio('/snow-globe/gift-saved.mp3')
       a.volume = 0.6
       a.play().catch(() => {})
