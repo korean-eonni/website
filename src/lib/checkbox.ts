@@ -51,6 +51,17 @@ export function salePayload(order: Order, items: OrderItem[], tax: number) {
   }
 }
 
+// Resolve 23:50 Kyiv using the offset at the end of the local day, including DST transition days.
+export function closingTime(now: Date) {
+  const fmt = new Intl.DateTimeFormat('en-GB', {timeZone:'Europe/Kyiv', year:'numeric',
+    month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
+  const parts = (d: Date) => Object.fromEntries(fmt.formatToParts(d).map(x=>[x.type,Number(x.value)]))
+  const day = parts(now)
+  const evening = Date.UTC(day.year,day.month-1,day.day,20,0)
+  const local = parts(new Date(evening))
+  return new Date(evening + ((23-local.hour)*60 + 50-local.minute)*60000)
+}
+
 export async function issue(order: Order, items: OrderItem[], retry: boolean) {
   const payload = salePayload(order, items, Number(process.env.CHECKBOX_TAX_CODE))
   const license = process.env.CHECKBOX_LICENSE_KEY
@@ -78,8 +89,20 @@ export async function issue(order: Order, items: OrderItem[], retry: boolean) {
   const path = 'receipts/' + payload.id
   let receipt = retry ? await api(path) : null
   if (!receipt) {
-    const shift = await api('cashier/shift')
+    const auto = process.env.CHECKBOX_AUTO_SHIFT === 'true'
+    const close = closingTime(new Date())
+    if (auto && Date.now() >= close.getTime()-30000) throw Error('day closing')
+    let shift = await api('cashier/shift')
+    if (auto && !shift && info.has_shift === false && info.offline_mode === false) {
+      await api('shifts', { auto_close_at: close.toISOString() })
+      for (let attempt=0; attempt<4; attempt++) {
+        await new Promise(resolve=>setTimeout(resolve,750))
+        shift = await api('cashier/shift')
+        if (shift?.status === 'OPENED') break
+      }
+    }
     if (shift?.status !== 'OPENED' || shift.cash_register?.id !== info.id) throw Error('shift')
+    if (auto && Date.now() >= close.getTime()-30000) throw Error('day closing')
     receipt = await api('receipts/sell', payload)
   }
   if (receipt?.status === 'CREATED') receipt = await api(path)
