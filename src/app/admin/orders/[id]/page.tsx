@@ -1,3 +1,6 @@
+import { saleId } from '@/lib/checkbox'
+import { receiptState } from '@/lib/checkboxQueue'
+import Shipment from './Shipment'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { isAuthed } from '@/lib/adminAuth'
@@ -19,6 +22,7 @@ import DeleteOrderButton from '@/components/admin/DeleteOrderButton'
 import { computeOrderMoney } from '@/lib/orderProfit'
 import { orderSource } from '@/lib/visitSource'
 
+export const maxDuration = 60
 export const dynamic = 'force-dynamic'
 
 const STATUS_LABELS: Record<Order['status'], string> = {
@@ -128,7 +132,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   )
 }
 
-export default async function AdminOrderDetailPage({ params }: { params: { id: string } }) {
+export default async function AdminOrderDetailPage({ params, searchParams }: { params: { id: string }; searchParams: { np?: string } }) {
   if (!isAuthed()) {
     return (
       <main className="min-h-screen bg-[#F8F7FB] flex items-center justify-center p-6">
@@ -154,6 +158,7 @@ export default async function AdminOrderDetailPage({ params }: { params: { id: s
     getParcelPhotos(order.id),
     getBoxPrices(),
   ])
+  const receipt = await receiptState(order.id)
   const m = computeOrderMoney(order, items, boxPrices)
   const anyFromCard = m.lines.some((l) => l.fromCurrentCard)
 
@@ -233,10 +238,13 @@ export default async function AdminOrderDetailPage({ params }: { params: { id: s
           {/* Delivery */}
           <section className="bg-white rounded-2xl border border-[#E5E5E5] p-5">
             <h2 className="text-[15px] font-semibold mb-2">Доставка</h2>
-            <Row label="Спосіб">{SHIPPING_LABELS[order.shipping_method] || order.shipping_method}</Row>
+            <Row label="Checkbox">{receipt.startsWith('Чек №') ?
+            <a href={`https://api.checkbox.ua/api/v1/receipts/${saleId(order.id)}/pdf`} target="_blank" rel="noreferrer" className="text-[#4348AE] underline">{receipt} · PDF</a> : receipt}</Row>
+          <Row label="Спосіб">{SHIPPING_LABELS[order.shipping_method] || order.shipping_method}</Row>
             {order.shipping_city && <Row label="Місто">{order.shipping_city}</Row>}
             {order.shipping_warehouse && <Row label="Відділення">{order.shipping_warehouse}</Row>}
             {order.shipping_address && <Row label="Адреса">{order.shipping_address}</Row>}
+            <Shipment o={order} subtotal={items.reduce((n,i)=>n+i.price*i.quantity,0)} error={searchParams.np} />
           </section>
         </div>
 

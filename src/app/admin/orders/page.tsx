@@ -261,6 +261,8 @@ function OrderCard({ o, registered }: { o: Order; registered: boolean }) {
           <p className="text-[13px] text-[#555]">{o.email}</p>
           <p className="text-[13px] text-[#777] mt-1">
             {SHIPPING_LABELS[o.shipping_method] || o.shipping_method}
+            {o.tracking_number && <span className="block text-[#4348AE]">ТТН {o.tracking_number} · {o.np_status}</span>}
+            {o.fiscal_code && <span className="block text-emerald-700">Чек № {o.fiscal_code}</span>}
             {shipLine ? ` — ${shipLine}` : ''}
           </p>
           <p className="text-[13px] text-[#4348AE] mt-1">Звідки: {orderSource(o).label}</p>

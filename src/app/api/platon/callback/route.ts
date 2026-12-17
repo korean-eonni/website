@@ -1,3 +1,4 @@
+import { processSale } from '@/lib/checkboxQueue'
 import { NextResponse } from 'next/server'
 import { verifyPlatonCallback } from '@/lib/platon'
 import { getOrderById, markPendingOrderPaid, markPaidAfterAutoCancel, clearCart } from '@/lib/userStore'
@@ -71,6 +72,7 @@ export async function POST(request: Request) {
         )
       }
     }
+    await processSale(orderId).catch(() => console.error('Checkbox: pending', orderId))
   } else if (order.payment_status === 'pending' && body.status && body.status !== 'SALE') {
     // Platon шле callback переважно на успіх, але якщо прийшла відмова —
     // не тримаємо товар до кінця строку резерву, повертаємо одразу.

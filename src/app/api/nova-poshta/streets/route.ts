@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server'
 export const dynamic = 'force-dynamic'
 
 const NOVA_POSHTA_API = 'https://api.novaposhta.ua/v2.0/json/'
-const API_KEY = process.env.NOVA_POSHTA_API_KEY || ''
+const API_KEY = process.env.EONNI_NP_KEY?.trim() || process.env.NOVA_POSHTA_API_KEY?.trim() || ''
 
 /**
  * POST /api/nova-poshta/streets  { settlementRef, search }

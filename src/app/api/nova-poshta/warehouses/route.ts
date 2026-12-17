@@ -4,7 +4,7 @@ export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
 const NOVA_POSHTA_API = 'https://api.novaposhta.ua/v2.0/json/'
-const API_KEY = process.env.NOVA_POSHTA_API_KEY || ''
+const API_KEY = process.env.EONNI_NP_KEY?.trim() || process.env.NOVA_POSHTA_API_KEY?.trim() || ''
 
 const PAGE_SIZE = 500
 const MAX_PAGES = 40

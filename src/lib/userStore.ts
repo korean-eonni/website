@@ -1,3 +1,4 @@
+import { checkboxEnabled } from './checkbox'
 import { sql } from '@vercel/postgres'
 import { randomUUID } from 'crypto'
 import bcrypt from 'bcryptjs'
@@ -43,7 +44,7 @@ export type Order = {
   shipping_city: string | null
   shipping_warehouse: string | null
   shipping_address: string | null
-  payment_method: 'platon' | 'card' | 'cash_on_delivery'
+  payment_method: 'platon' | 'card' | 'cash_on_delivery' | 'bank_transfer'
   payment_status: 'pending' | 'paid' | 'failed' | 'refunded'
   first_name: string
   last_name: string
@@ -51,6 +52,9 @@ export type Order = {
   email: string
   notes: string | null
   tracking_number: string | null
+  np_destination?: string | null
+  np_status?: string | null
+  fiscal_code?: string | null
   created_at: string
   updated_at: string
   /** Коли товар із цього замовлення повернули на склад (null — ще не повертали).
@@ -179,6 +183,15 @@ export async function ensureUserSchema() {
         updated_at TEXT NOT NULL
       );
     `,
+    sql`CREATE TABLE IF NOT EXISTS eonni_receipts (
+      order_id TEXT PRIMARY KEY, fiscal_code TEXT,
+      attempts INTEGER NOT NULL DEFAULT 0, retry_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )`,
+    sql`CREATE TABLE IF NOT EXISTS np_shipments (
+      order_id TEXT PRIMARY KEY, ttn TEXT UNIQUE, state TEXT NOT NULL,
+      checked_at TIMESTAMPTZ, accepted_at TIMESTAMPTZ, collected_at TIMESTAMPTZ,
+      stopped BOOLEAN NOT NULL DEFAULT FALSE, started TIMESTAMPTZ NOT NULL DEFAULT now()
+    )`,
     // Order items table
     sql`
       CREATE TABLE IF NOT EXISTS order_items (
@@ -208,6 +221,8 @@ export async function ensureUserSchema() {
 
   // Колонки, додані пізніше — на давно створеній таблиці їх ще немає.
   await Promise.all([
+    sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS np_destination TEXT`,
+    sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS np_status TEXT`,
     sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS stock_released_at TEXT;`,
     sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS cart_session TEXT;`,
     sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS ad_attribution TEXT;`,
@@ -630,7 +645,7 @@ export async function setBoxPrices(prices: BoxPrices): Promise<void> {
 
 export async function getAllOrders(limit = 100): Promise<Order[]> {
   await ensureUserSchema()
-  const { rows } = await sql<Order>`SELECT * FROM orders ORDER BY created_at DESC LIMIT ${limit}`
+  const { rows } = await sql<Order>`SELECT o.*, r.fiscal_code FROM orders o LEFT JOIN eonni_receipts r ON o.id=r.order_id ORDER BY o.created_at DESC LIMIT ${limit}`
   return rows
 }
 
@@ -748,9 +763,14 @@ export async function markPendingOrderPaid(id: string): Promise<boolean> {
   await ensureUserSchema()
   const now = new Date().toISOString()
   const { rows } = await sql`
-    UPDATE orders SET payment_status = 'paid', updated_at = ${now}
+    WITH paid AS (UPDATE orders SET payment_status = 'paid', updated_at = ${now}
     WHERE id = ${id} AND payment_status = 'pending' AND status <> 'cancelled' AND stock_released_at IS NULL
-    RETURNING id
+    RETURNING id, payment_method
+    ), queued AS (
+      INSERT INTO eonni_receipts(order_id)
+      SELECT id FROM paid WHERE payment_method='platon' AND ${checkboxEnabled()}
+      ON CONFLICT DO NOTHING
+    ) SELECT id FROM paid
   `
   return rows.length > 0
 }
@@ -765,12 +785,18 @@ export async function markPaidAfterAutoCancel(id: string, note: string): Promise
   await ensureUserSchema()
   const now = new Date().toISOString()
   await sql`
-    UPDATE orders
+    WITH paid AS (UPDATE orders
     SET payment_status = 'paid',
         status = 'pending',
         notes = COALESCE(notes, '') || ${' | ' + note},
         updated_at = ${now}
-    WHERE id = ${id}
+    WHERE id = ${id} AND payment_status NOT IN ('paid','refunded')
+    RETURNING id, payment_method
+    ), queued AS (
+      INSERT INTO eonni_receipts(order_id)
+      SELECT id FROM paid WHERE payment_method='platon' AND ${checkboxEnabled()}
+      ON CONFLICT DO NOTHING
+    ) SELECT id FROM paid
   `
 }
 

@@ -540,6 +540,8 @@ export default function CheckoutPage() {
         email,
         phone: paymentMethod === 'bank_transfer' && bankPhone.trim() ? bankPhone.trim() : phone,
         shippingMethod,
+        npCity: selectedCity?.Ref,
+        npPoint: npDeliveryType === 'courier' ? null : selectedWarehouse?.Ref,
         shippingCity: selectedCity?.Description || null,
         shippingWarehouse: warehouseLabel || null,
         shippingAddress:

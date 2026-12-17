@@ -23,6 +23,7 @@ type Order = {
   email: string
   notes: string | null
   tracking_number: string | null
+  np_status?: string | null
   created_at: string
 }
 
@@ -260,7 +261,7 @@ export default function OrderDetailPage() {
                     {order.tracking_number && (
                       <p className="text-[14px] mt-2">
                         <span className="text-[#666]">ТТН: </span>
-                        <span className="text-[#4348AE] font-medium">{order.tracking_number}</span>
+                        <span className="text-[#4348AE] font-medium"><a target="_blank" rel="noreferrer" className="underline" href={'https://tracking.novaposhta.ua/#/uk/'+order.tracking_number}>{order.tracking_number} ↗</a>{order.np_status && <small className="block">{order.np_status.split(' · Звірте')[0]}</small>}</span>
                       </p>
                     )}
                   </div>

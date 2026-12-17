@@ -29,6 +29,7 @@ type Order = {
   total_amount: number
   created_at: string
   tracking_number: string | null
+  np_status?: string | null
   first_name: string
   last_name: string
   phone: string
@@ -678,7 +679,7 @@ function OrderTrackingCard({ order }: { order: Order }) {
         <p className="sm:col-span-2">
           <span className="text-[#666]">ТТН: </span>
           {order.tracking_number ? (
-            <span className="font-semibold">{order.tracking_number}</span>
+            <span className="font-semibold"><a target="_blank" rel="noreferrer" className="underline" href={'https://tracking.novaposhta.ua/#/uk/'+order.tracking_number}>{order.tracking_number} ↗</a>{order.np_status && <small className="block">{order.np_status.split(' · Звірте')[0]}</small>}</span>
           ) : (
             <span className="text-[#666]">буде додано після відправлення</span>
           )}

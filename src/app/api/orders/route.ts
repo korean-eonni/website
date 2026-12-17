@@ -241,6 +241,10 @@ export async function POST(request: Request) {
         email: emailNorm,
         notes: `${notes ?? ''}${promoNote}`,
         tracking_number: null,
+        np_destination: JSON.stringify({
+          city: String(data.npCity || '').slice(0,36),
+          point: String(data.npPoint || '').slice(0,36),
+        }),
         // Щоб callback Platon міг очистити саме цей кошик після оплати.
         cart_session: cartSession,
         // Клік з Google Ads (ключове слово, кампанія), якщо замовлення прийшло з реклами.
