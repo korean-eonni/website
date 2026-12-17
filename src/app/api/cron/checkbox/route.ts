@@ -1,3 +1,4 @@
+import { verifyCheckbox } from '@/lib/checkbox'
 import { NextResponse } from 'next/server'
 import { retryMail, verifyMailbox } from '@/lib/receiptMail'
 import { retrySales } from '@/lib/checkboxQueue'
@@ -14,6 +15,9 @@ export async function GET(request: Request) {
   await ensureUserSchema()
   if (new URL(request.url).searchParams.get('verify') === 'smtp') {
     return NextResponse.json({ smtp: await verifyMailbox().catch(() => false) })
+  }
+  if (new URL(request.url).searchParams.get('verify') === 'checkbox') {
+    return NextResponse.json(await verifyCheckbox().catch(() => ({ error: 'checkbox-unavailable' })))
   }
   const [pending] = await Promise.all([retrySales(), retryMail()])
   return NextResponse.json({ pending })

@@ -62,8 +62,7 @@ export function closingTime(now: Date) {
   return new Date(evening + ((23-local.hour)*60 + 50-local.minute)*60000)
 }
 
-export async function issue(order: Order, items: OrderItem[], retry: boolean) {
-  const payload = salePayload(order, items, Number(process.env.CHECKBOX_TAX_CODE))
+async function checkboxSession() {
   const license = process.env.CHECKBOX_LICENSE_KEY
   const pin = process.env.CHECKBOX_PIN
   const register = process.env.CHECKBOX_FISCAL_NUMBER
@@ -86,6 +85,30 @@ export async function issue(order: Order, items: OrderItem[], retry: boolean) {
   headers.Authorization = 'Bearer ' + auth.access_token
   const info = await api('cash-registers/info')
   if (info.is_test !== false || String(info.fiscal_number) !== register) throw Error('register')
+  return { api, info }
+}
+
+// Authenticated health check only. Never open a shift or create a receipt here.
+export async function verifyCheckbox() {
+  if (!checkboxEnabled()) return { enabled: false }
+  const { api, info } = await checkboxSession()
+  const [me,shift] = await Promise.all([api('cashier/me'),api('cashier/shift')])
+  return {
+    enabled: true,
+    eonni: String(info.number) === '6' && /eonni/i.test(info.title || ''),
+    cashier: Boolean(me.organization?.id && me.organization.id === info.organization_id &&
+      !me.blocked && !me.is_test && Date.parse(me.certificate_end) > Date.now() && me.signature_type === 'DEPOSITSIGN'),
+    autoShift: process.env.CHECKBOX_AUTO_SHIFT === 'true',
+    online: info.offline_mode === false,
+    shift: !shift && info.has_shift === false ? 'closed' :
+      shift?.cash_register?.id === info.id && shift.status === 'OPENED' ? 'open' : 'check',
+    tax: Number(process.env.CHECKBOX_TAX_CODE),
+  }
+}
+
+export async function issue(order: Order, items: OrderItem[], retry: boolean) {
+  const payload = salePayload(order, items, Number(process.env.CHECKBOX_TAX_CODE))
+  const { api, info } = await checkboxSession()
   const path = 'receipts/' + payload.id
   let receipt = retry ? await api(path) : null
   if (!receipt) {
