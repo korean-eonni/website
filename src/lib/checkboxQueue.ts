@@ -1,8 +1,7 @@
 import { sql } from '@vercel/postgres'
 import { getOrderById, getOrderItems } from './userStore'
-import { eligible, issue } from './checkbox'
-
-import { checkboxEnabled as enabled } from './checkbox'
+import { eligible, issue, checkboxEnabled as enabled } from './checkbox'
+import { deliverReceipt, recipient } from './receiptMail'
 
 export async function receiptState(id: string) {
   const { rows } = await sql`SELECT fiscal_code, attempts FROM eonni_receipts WHERE order_id = ${id}`
@@ -24,7 +23,14 @@ export async function processSale(id: string) {
   const order = await getOrderById(id)
   if (!order || !eligible(order)) return
   const code = await issue(order, items, rows[0].attempts > 1)
-  await sql`UPDATE eonni_receipts SET fiscal_code = ${code} WHERE order_id = ${id}`
+  const email = recipient(order.email || '')
+  await sql`WITH issued AS (
+    UPDATE eonni_receipts SET fiscal_code=${code} WHERE order_id=${id} RETURNING order_id
+  ) INSERT INTO receipt_mail(order_id,destination,state)
+    SELECT i.order_id,coalesce(nullif(${email}::text,''),c.destination,''),
+      CASE WHEN ${email}::text<>'' OR c.destination IS NOT NULL THEN 'queued' ELSE 'missing' END
+    FROM issued i LEFT JOIN receipt_contacts c ON c.order_id=i.order_id ON CONFLICT DO NOTHING`
+  await deliverReceipt(id)
 }
 
 export async function retrySales() {

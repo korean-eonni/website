@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { retryMail, verifyMailbox } from '@/lib/receiptMail'
 import { retrySales } from '@/lib/checkboxQueue'
 import { ensureUserSchema } from '@/lib/userStore'
 
@@ -11,5 +12,9 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
   }
   await ensureUserSchema()
-  return NextResponse.json({ pending: await retrySales() })
+  if (new URL(request.url).searchParams.get('verify') === 'smtp') {
+    return NextResponse.json({ smtp: await verifyMailbox().catch(() => false) })
+  }
+  const [pending] = await Promise.all([retrySales(), retryMail()])
+  return NextResponse.json({ pending })
 }

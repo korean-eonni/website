@@ -1,5 +1,6 @@
 import { saleId } from '@/lib/checkbox'
 import { receiptState } from '@/lib/checkboxQueue'
+import ReceiptMail from './ReceiptMail'
 import Shipment from './Shipment'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
@@ -132,7 +133,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   )
 }
 
-export default async function AdminOrderDetailPage({ params, searchParams }: { params: { id: string }; searchParams: { np?: string } }) {
+export default async function AdminOrderDetailPage({ params, searchParams }: { params: { id: string }; searchParams: { np?: string; mail?: string } }) {
   if (!isAuthed()) {
     return (
       <main className="min-h-screen bg-[#F8F7FB] flex items-center justify-center p-6">
@@ -240,7 +241,8 @@ export default async function AdminOrderDetailPage({ params, searchParams }: { p
             <h2 className="text-[15px] font-semibold mb-2">Доставка</h2>
             <Row label="Checkbox">{receipt.startsWith('Чек №') ?
             <a href={`https://api.checkbox.ua/api/v1/receipts/${saleId(order.id)}/pdf`} target="_blank" rel="noreferrer" className="text-[#4348AE] underline">{receipt} · PDF</a> : receipt}</Row>
-          <Row label="Спосіб">{SHIPPING_LABELS[order.shipping_method] || order.shipping_method}</Row>
+            <ReceiptMail id={order.id} email={order.email} invalid={searchParams.mail==='invalid'} />
+            <Row label="Спосіб">{SHIPPING_LABELS[order.shipping_method] || order.shipping_method}</Row>
             {order.shipping_city && <Row label="Місто">{order.shipping_city}</Row>}
             {order.shipping_warehouse && <Row label="Відділення">{order.shipping_warehouse}</Row>}
             {order.shipping_address && <Row label="Адреса">{order.shipping_address}</Row>}

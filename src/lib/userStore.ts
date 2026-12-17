@@ -187,6 +187,13 @@ export async function ensureUserSchema() {
       order_id TEXT PRIMARY KEY, fiscal_code TEXT,
       attempts INTEGER NOT NULL DEFAULT 0, retry_at TIMESTAMPTZ NOT NULL DEFAULT now()
     )`,
+    sql`CREATE TABLE IF NOT EXISTS receipt_contacts (
+      order_id TEXT PRIMARY KEY, destination TEXT NOT NULL
+    )`,
+    sql`CREATE TABLE IF NOT EXISTS receipt_mail (
+      order_id TEXT PRIMARY KEY, destination TEXT NOT NULL, state TEXT NOT NULL,
+      attempts INTEGER NOT NULL DEFAULT 0, next_try TIMESTAMPTZ NOT NULL DEFAULT now(), sent_at TIMESTAMPTZ
+    )`,
     sql`CREATE TABLE IF NOT EXISTS np_shipments (
       order_id TEXT PRIMARY KEY, ttn TEXT UNIQUE, state TEXT NOT NULL,
       checked_at TIMESTAMPTZ, accepted_at TIMESTAMPTZ, collected_at TIMESTAMPTZ,

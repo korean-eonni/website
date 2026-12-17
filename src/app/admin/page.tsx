@@ -263,6 +263,9 @@ export default async function AdminPage({
             >
               Замовлення
             </a>
+            <a href="/admin/mail" className="h-10 px-4 rounded-lg border border-[#4348AE] text-[#4348AE] uppercase text-[14px] flex items-center hover:bg-[#F5F3FF]">
+              Пошта
+            </a>
             <a
               href="/admin/restock"
               className="h-10 px-4 rounded-lg border border-[#4348AE] text-[#4348AE] uppercase text-[14px] flex items-center hover:bg-[#F5F3FF] transition-colors"

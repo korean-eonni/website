@@ -871,6 +871,7 @@ export default function CheckoutPage() {
                         className="w-full h-[50px] px-4 border border-[#BBBBBB] rounded-lg font-gilroy text-[16px] outline-none focus:border-[#4348AE] transition-colors"
                         placeholder="your@email.com"
                       />
+                      <p className="text-sm text-[#666] mt-1">Після оформлення фіскального чека надішлемо його на цю адресу.</p>
                     </div>
 
                     <div className="mt-4">
