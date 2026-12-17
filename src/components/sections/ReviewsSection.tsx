@@ -15,6 +15,8 @@ type Review = {
   avatarGradient: string
   /** «Підтверджена покупка» — лише для перевірених відгуків. */
   verified?: boolean
+  /** Відповідь магазину на відгук. */
+  reply?: string | null
 }
 
 // 15.12.2026: три вписані вручну відгуки видалено на прохання власниці — тепер
@@ -53,13 +55,14 @@ export default function ReviewsSection() {
       .then((d) => {
         const list = Array.isArray(d?.reviews) ? d.reviews : []
         setShopReviews(
-          list.map((r: { id: string; created_at: string; author_name: string; rating: number; content: string }, i: number) => ({
+          list.map((r: { id: string; created_at: string; author_name: string; rating: number; content: string; reply?: string | null }, i: number) => ({
             id: r.id,
             date: new Date(r.created_at).toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit', year: 'numeric' }),
             name: r.author_name,
             rating: r.rating,
             text: r.content,
             avatarGradient: AVATAR_GRADIENTS[i % AVATAR_GRADIENTS.length],
+            reply: r.reply ?? null,
           })),
         )
       })
@@ -143,6 +146,18 @@ export default function ReviewsSection() {
               >
                 {review.text}
               </p>
+
+              {/* Відповідь магазину */}
+              {review.reply && (
+                <div className="-mt-2 mb-6 rounded-[16px] bg-[#F3F2FB] p-4 border-l-[3px] border-[#4348AE]">
+                  <p className="font-gilroy text-[13px] leading-[17px] font-semibold text-[#4348AE]">
+                    Відповідь eonni
+                  </p>
+                  <p className="mt-1 font-gilroy text-[14px] leading-[20px] text-black/75 whitespace-pre-line">
+                    {review.reply}
+                  </p>
+                </div>
+              )}
 
               {/* Author */}
               <div className="flex items-center gap-3 pt-5 border-t border-black/8">

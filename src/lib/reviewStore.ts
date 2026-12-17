@@ -11,6 +11,8 @@ export type Review = {
   content: string
   is_verified_purchase: boolean
   is_approved: boolean
+  reply: string | null
+  reply_at: string | null
   created_at: string
   updated_at: string
 }
@@ -49,6 +51,10 @@ async function ensureReviewsSchema() {
   await sql`
     CREATE INDEX IF NOT EXISTS idx_reviews_product_id ON reviews(product_id);
   `
+
+  // Відповідь магазину на відгук (пишеться в адмінці, показується під відгуком).
+  await sql`ALTER TABLE reviews ADD COLUMN IF NOT EXISTS reply TEXT;`
+  await sql`ALTER TABLE reviews ADD COLUMN IF NOT EXISTS reply_at TIMESTAMP WITH TIME ZONE;`
 }
 
 /**
@@ -135,8 +141,31 @@ export async function createReview(input: CreateReviewInput): Promise<Review> {
     content: input.content,
     is_verified_purchase: false,
     is_approved: false,
+    reply: null,
+    reply_at: null,
     created_at: now,
     updated_at: now,
+  }
+}
+
+/**
+ * Зберегти (або прибрати) відповідь магазину на відгук.
+ * Порожній текст очищає відповідь.
+ */
+export async function setReviewReply(id: string, reply: string): Promise<void> {
+  if (!usePostgres) return
+
+  await ensureReviewsSchema()
+
+  const trimmed = reply.trim()
+  if (trimmed) {
+    await sql`
+      UPDATE reviews SET reply = ${trimmed}, reply_at = NOW(), updated_at = NOW() WHERE id = ${id}
+    `
+  } else {
+    await sql`
+      UPDATE reviews SET reply = NULL, reply_at = NULL, updated_at = NOW() WHERE id = ${id}
+    `
   }
 }
 

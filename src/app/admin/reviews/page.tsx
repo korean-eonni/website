@@ -14,6 +14,8 @@ type Review = {
   content: string
   is_verified_purchase: boolean
   is_approved: boolean
+  reply: string | null
+  reply_at: string | null
   created_at: string
   updated_at: string
 }
@@ -60,6 +62,26 @@ export default function AdminReviewsPage() {
       }
     } catch (error) {
       console.error('Failed to approve review:', error)
+    } finally {
+      setActionLoading(null)
+    }
+  }
+
+  const handleReply = async (reviewId: string, reply: string) => {
+    setActionLoading(reviewId)
+    try {
+      const response = await fetch('/api/admin/reviews', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: reviewId, action: 'reply', reply }),
+      })
+      if (response.ok) {
+        await fetchReviews()
+      } else {
+        alert('Не вдалося зберегти відповідь. Спробуйте ще раз.')
+      }
+    } catch (error) {
+      console.error('Failed to save reply:', error)
     } finally {
       setActionLoading(null)
     }
@@ -150,6 +172,7 @@ export default function AdminReviewsPage() {
                   review={review}
                   onApprove={handleApprove}
                   onDelete={handleDelete}
+                  onReply={handleReply}
                   actionLoading={actionLoading}
                   formatDate={formatDate}
                   isPending
@@ -176,6 +199,7 @@ export default function AdminReviewsPage() {
                   review={review}
                   onApprove={handleApprove}
                   onDelete={handleDelete}
+                  onReply={handleReply}
                   actionLoading={actionLoading}
                   formatDate={formatDate}
                 />
@@ -192,6 +216,7 @@ function ReviewCard({
   review,
   onApprove,
   onDelete,
+  onReply,
   actionLoading,
   formatDate,
   isPending = false,
@@ -199,11 +224,13 @@ function ReviewCard({
   review: Review
   onApprove: (id: string) => void
   onDelete: (id: string) => void
+  onReply: (id: string, reply: string) => void
   actionLoading: string | null
   formatDate: (date: string) => string
   isPending?: boolean
 }) {
   const isLoading = actionLoading === review.id
+  const [replyText, setReplyText] = useState(review.reply || '')
 
   return (
     <div className={`bg-[#E2F9FF] rounded-lg shadow p-6 ${isPending ? 'border-l-4 border-yellow-400' : ''}`}>
@@ -268,6 +295,38 @@ function ReviewCard({
               <span className="ml-3 text-green-600">✓ Підтверджена покупка</span>
             )}
           </p>
+
+          {/* Відповідь магазину */}
+          <div className="mt-4 border-t border-black/10 pt-4">
+            <label className="block text-sm font-semibold text-gray-700 mb-1">
+              Відповідь eonni {review.reply ? '(опублікована під відгуком)' : ''}
+            </label>
+            <textarea
+              value={replyText}
+              onChange={(e) => setReplyText(e.target.value)}
+              rows={2}
+              placeholder="Напишіть відповідь на відгук…"
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white"
+            />
+            <div className="flex flex-wrap gap-2 mt-2">
+              <button
+                onClick={() => onReply(review.id, replyText)}
+                disabled={isLoading || replyText.trim() === (review.reply || '').trim()}
+                className="px-4 py-2 bg-[#4348AE] text-white rounded-lg hover:bg-[#363a92] transition-colors disabled:opacity-50 text-sm font-medium"
+              >
+                {isLoading ? '...' : review.reply ? 'Оновити відповідь' : 'Зберегти відповідь'}
+              </button>
+              {review.reply && (
+                <button
+                  onClick={() => { setReplyText(''); onReply(review.id, '') }}
+                  disabled={isLoading}
+                  className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors disabled:opacity-50 text-sm font-medium"
+                >
+                  Видалити відповідь
+                </button>
+              )}
+            </div>
+          </div>
         </div>
 
         {/* Actions */}

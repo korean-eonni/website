@@ -748,6 +748,8 @@ type Review = {
   content: string
   is_verified_purchase: boolean
   is_approved: boolean
+  reply: string | null
+  reply_at: string | null
   created_at: string
   updated_at: string
 }
@@ -907,6 +909,17 @@ function ProductReviewsSection({
                       >
                         {isExpanded ? 'Згорнути' : 'Читати далі'}
                       </button>
+                    )}
+
+                    {review.reply && (
+                      <div className="mt-5 rounded-[14px] bg-white/70 p-4 border-l-4 border-[#7C83C9]">
+                        <p className="font-gilroy text-[14px] leading-[18px] font-semibold text-[#4348AE]">
+                          Відповідь eonni
+                        </p>
+                        <p className="mt-1 font-gilroy text-[15px] leading-[21px] text-black/80 whitespace-pre-line">
+                          {review.reply}
+                        </p>
+                      </div>
                     )}
                   </div>
                 )

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { getAllReviews, approveReview, deleteReview } from '@/lib/reviewStore'
+import { getAllReviews, approveReview, deleteReview, setReviewReply } from '@/lib/reviewStore'
 import { isAuthedRequest } from '@/lib/adminAuth'
 
 export const dynamic = 'force-dynamic'
@@ -34,6 +34,12 @@ export async function PATCH(request: Request) {
     if (action === 'approve') {
       await approveReview(id)
       return NextResponse.json({ success: true, message: 'Review approved' })
+    }
+
+    if (action === 'reply') {
+      const reply = typeof body.reply === 'string' ? body.reply.slice(0, 2000) : ''
+      await setReviewReply(id, reply)
+      return NextResponse.json({ success: true, message: 'Reply saved' })
     }
 
     return NextResponse.json({ error: 'Invalid action' }, { status: 400 })
