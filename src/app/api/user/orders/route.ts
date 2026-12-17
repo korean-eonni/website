@@ -1,3 +1,4 @@
+import { publicItem, publicOrder } from '@/lib/storefrontOrder'
 import { NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import {
@@ -33,7 +34,7 @@ export async function GET() {
     // email гостьові замовлення більше не підтягуємо.
     const buckets = await Promise.all([
       getUserOrders(session.user_id),
-      user?.phone && user.phone_verified !== false ? getGuestOrdersByPhone(user.phone) : Promise.resolve([] as Order[]),
+      user?.phone && user.phone_verified === true ? getGuestOrdersByPhone(user.phone) : Promise.resolve([] as Order[]),
     ])
 
     // De-duplicate by order id, then sort newest → oldest.
@@ -49,7 +50,7 @@ export async function GET() {
     const ordersWithItems = await Promise.all(
       orders.map(async (order) => {
         const items = await getOrderItems(order.id)
-        return { ...order, items }
+        return { ...publicOrder(order), items: items.map(publicItem) }
       })
     )
 

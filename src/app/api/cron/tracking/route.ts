@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
-import { refreshShipments } from '@/lib/nova'
+import { retrySales } from '@/lib/checkboxQueue'
+import { refreshShipments, verifySender } from '@/lib/nova'
 import { ensureUserSchema } from '@/lib/userStore'
 
 export const dynamic = 'force-dynamic'
@@ -10,6 +11,12 @@ export async function GET(request: Request) {
   if (!secret || request.headers.get('authorization') !== 'Bearer ' + secret) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
   }
+  if (new URL(request.url).searchParams.get('verify') === 'sender') {
+    return NextResponse.json(await verifySender().catch(() => ({ error: 'sender-unavailable' })))
+  }
+  const start = Date.now()
   await ensureUserSchema()
-  return NextResponse.json({ checked: await refreshShipments() })
+  const checked = await refreshShipments()
+  if (checked && Date.now() - start < 15000) await retrySales()
+  return NextResponse.json({ checked })
 }

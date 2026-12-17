@@ -212,6 +212,7 @@ export default function CheckoutPage() {
   // Рахунок ФОП: клієнт лишає номер, менеджер передзвонює й надсилає реквізити.
   // Замовлення створюється одразу — саме з цим номером.
   const [bankPhone, setBankPhone] = useState('')
+  const [managerOrder, setManagerOrder] = useState('')
   const [showManagerModal, setShowManagerModal] = useState(false)
   // Wrong phone → the message sits right under the field, the cursor goes there,
   // and everything else the customer filled in stays exactly as it was.
@@ -629,6 +630,7 @@ export default function CheckoutPage() {
       // Рахунок ФОП: замовлення вже в адмінці, далі з клієнтом працює менеджер.
       if (paymentMethod === 'bank_transfer') {
         await clearCart()
+        setManagerOrder(orderId)
         setShowManagerModal(true)
         return
       }
@@ -657,6 +659,9 @@ export default function CheckoutPage() {
               <h1 className="font-bebas uppercase text-[34px] leading-[38px] sm:text-[40px] sm:leading-[44px] text-black">
                 Дякуємо за замовлення!
               </h1>
+              <Link href={'/orders/' + managerOrder} className="mt-4 block text-[#4348AE] underline">
+                Переглянути замовлення № {managerOrder}
+              </Link>
               <p className="mt-4 font-gilroy text-[16px] leading-[24px] text-[#444]">
                 Найближчим часом з вами звʼяжеться наш менеджер для уточнення інформації.
               </p>

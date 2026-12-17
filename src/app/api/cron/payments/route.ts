@@ -95,8 +95,9 @@ export async function GET(request: Request) {
 function looksPaid(status: unknown): boolean {
   if (!status || typeof status !== 'object') return false
   const flat = JSON.stringify(status).toUpperCase()
-  if (flat.includes('"SALE"') || flat.includes('APPROVED') || flat.includes('"SETTLED"')) {
-    return !flat.includes('DECLINED') && !flat.includes('REVERSED')
+  if (flat.includes('"SALE"') || flat.includes('"APPROVED"') || flat.includes('"SETTLED"')) {
+    return !flat.includes('DECLINED') && !flat.includes('REVERSED') &&
+      !/NOT[ _-]?APPROVED|REFUNDED|CANCELLED|FAILED/.test(flat)
   }
   return false
 }

@@ -50,6 +50,8 @@ export async function POST(request: Request) {
     return new NextResponse('OK', { status: 200 })
   }
 
+  if (order.payment_method !== 'platon') return new NextResponse('Wrong method', { status: 409 })
+
   // 10.12.2026: справжню оплату не губимо ніколи. Якщо замовлення вже скасоване
   // (таймером, самим покупцем чи в адмінці) — повертаємо його в роботу з приміткою.
   if (body.status === 'SALE' && order.payment_status !== 'paid') {

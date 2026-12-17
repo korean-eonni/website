@@ -1,3 +1,4 @@
+import { guestProof } from '@/lib/storefrontOrder'
 import { sanitizeAdAttribution } from '@/lib/adAttribution'
 import { sanitizeVisitSource } from '@/lib/visitSource'
 import { NextResponse } from 'next/server'
@@ -37,6 +38,9 @@ export async function POST(request: Request) {
       items,
     } = data
 
+    if (!['platon','cash_on_delivery','bank_transfer'].includes(paymentMethod)) {
+      return NextResponse.json({ error: 'Оберіть спосіб оплати' }, { status: 400 })
+    }
     if (!firstName || !lastName || !phone) {
       return NextResponse.json({ error: 'Заповніть всі обов\'язкові поля' }, { status: 400 })
     }
@@ -282,12 +286,18 @@ export async function POST(request: Request) {
     // (send `order` + `lines` to the bot endpoint). Keep it best-effort so a
     // notification failure never breaks a successfully placed order.
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       success: true,
       orderId: created.orderId,
       totalAmount,
       message: 'Замовлення успішно створено',
     })
+    const proof = !userId && guestProof(created.orderId)
+    if (proof) response.cookies.set('eonni_order', proof, {
+      path: '/api/orders/' + created.orderId, httpOnly: true, sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production', maxAge: 90 * 86400,
+    })
+    return response
   } catch (error) {
     console.error('Failed to create order:', error)
     return NextResponse.json({ error: 'Помилка створення замовлення' }, { status: 500 })

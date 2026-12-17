@@ -31,6 +31,9 @@ export async function POST(request: Request) {
   if (!order) {
     return NextResponse.json({ error: 'order-not-found' }, { status: 404 })
   }
+  if (order.payment_method !== 'platon') {
+    return NextResponse.json({ error: 'wrong-payment-method' }, { status: 409 })
+  }
   if (order.payment_status === 'paid') {
     return NextResponse.json(
       { error: 'order-already-paid', message: 'Це замовлення вже оплачено.' },

@@ -1,5 +1,7 @@
 'use client'
 
+import Receipt from './Receipt'
+
 import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import Footer from '@/components/layout/Footer'
@@ -78,6 +80,9 @@ function formatDate(iso: string) {
 export default function OrderDetailPage() {
   const params = useParams()
   const orderId = params.id as string
+  const [onlinePaid, setOnlinePaid] = useState(false)
+  const [queued, setQueued] = useState(false)
+  const [receipt, setReceipt] = useState<string | null>(null)
   const [order, setOrder] = useState<Order | null>(null)
   const [items, setItems] = useState<OrderItem[]>([])
   const [loading, setLoading] = useState(true)
@@ -104,6 +109,8 @@ export default function OrderDetailPage() {
             setUnauthorized(true)
             return
           }
+          setQueued(!!data.receiptQueued)
+          setReceipt(data.receiptUrl || null)
           setOrder(data.order)
           setItems(data.items || [])
         }
@@ -131,7 +138,7 @@ export default function OrderDetailPage() {
 
   const status = order ? STATUS_CONFIG[order.status] || STATUS_CONFIG.pending : null
   const payStatus = order
-    ? PAYMENT_STATUS_CONFIG[order.payment_status] || PAYMENT_STATUS_CONFIG.pending
+    ? PAYMENT_STATUS_CONFIG[onlinePaid ? 'paid' : order.payment_status] || PAYMENT_STATUS_CONFIG.pending
     : null
   const shipLine = order
     ? [order.shipping_city, order.shipping_warehouse || order.shipping_address].filter(Boolean).join(', ')
@@ -280,6 +287,7 @@ export default function OrderDetailPage() {
                     )}
                   </div>
                 </div>
+                <Receipt key={order.id} order={order} queued={queued} initial={receipt} onPaid={setOnlinePaid} />
                 {order.notes && (
                   <div className="mt-6 pt-6 border-t border-[#D7EEF5]">
                     <h3 className="text-[14px] text-[#999] uppercase tracking-wider mb-2">Коментар</h3>

@@ -712,13 +712,16 @@ function OrderHistoryCard({ order, index }: { order: Order; index: number }) {
       style={{ backgroundColor: ORDER_TINTS[index % ORDER_TINTS.length] }}
     >
       <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-        <p className="font-bebas text-[20px] text-black leading-tight">#{order.id.slice(0, 8)}</p>
+        <p className="font-bebas text-[20px] text-black leading-tight">#{order.id}</p>
         <StatusBadge status={order.status} />
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 text-[14px]">
         <span className="text-black/65">{new Date(order.created_at).toLocaleDateString('uk-UA')}</span>
         <span className="font-semibold">₴{Number(order.total_amount).toFixed(0)}</span>
       </div>
+      {order.tracking_number && <p className="mt-2 text-sm font-medium text-[#4348AE]">
+        ТТН {order.tracking_number}{order.np_status && ' · ' + order.np_status}
+      </p>}
       {order.items && order.items.length > 0 && (
         <p className="mt-2 text-[13px] text-black/60 line-clamp-1">
           {order.items.map((i) => i.product_name).join(', ')}

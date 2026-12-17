@@ -1,5 +1,7 @@
 'use client'
 
+import Receipt from '../Receipt'
+
 import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import Footer from '@/components/layout/Footer'
@@ -26,6 +28,7 @@ type Order = {
   email: string
   created_at: string
   /** Відкрито без входу в акаунт: особисті дані не надсилаються. */
+  tracking_number?: string | null
   limited?: boolean
 }
 
@@ -65,6 +68,8 @@ function buildEnhancedConversionData(order: Order) {
 export default function OrderSuccessPage() {
   const params = useParams()
   const orderId = params.id as string
+  const [queued, setQueued] = useState(false)
+  const [receipt, setReceipt] = useState<string | null>(null)
   const [order, setOrder] = useState<Order | null>(null)
   const [items, setItems] = useState<OrderItem[]>([])
   const [loading, setLoading] = useState(true)
@@ -77,6 +82,8 @@ export default function OrderSuccessPage() {
         const res = await fetch(`/api/orders/${orderId}`)
         if (res.ok) {
           const data = await res.json()
+          setQueued(!!data.receiptQueued)
+          setReceipt(data.receiptUrl || null)
           setOrder(data.order)
           setItems(data.items || [])
         }
@@ -208,7 +215,9 @@ export default function OrderSuccessPage() {
                   № {order.id}
                 </p>
                 <p className="mt-3 text-[18px] text-[#666] max-w-md mx-auto">
-                  Ми вже збираємо його з любов&apos;ю, а номер накладної надішлемо, щойно відправимо посилку{' '}
+                  <Link className="underline text-[#4348AE]" href={order.limited ? '/account?tab=orders' : '/orders/' + order.id}>
+                    {order.limited ? 'Увійти, щоб переглянути замовлення' : 'Переглянути замовлення та доставку'}
+                  </Link>{' '}
                   <span className="text-[#E84A8A]" aria-hidden="true">&#9829;</span>
                 </p>
               </div>
@@ -260,6 +269,9 @@ export default function OrderSuccessPage() {
                     )}
                   </div>
                 </div>
+
+                {order.tracking_number && <a className="mt-4 block text-[#4348AE] underline" href={'https://tracking.novaposhta.ua/#/uk/' + order.tracking_number} target="_blank" rel="noreferrer">Відстежити ТТН {order.tracking_number} ↗</a>}
+                {!order.limited && <Receipt key={order.id} order={order} queued={queued} initial={receipt} />}
 
                 {/* Total */}
                 <div className="mt-6 pt-6 border-t border-[#E5E5E5] flex justify-between items-center">

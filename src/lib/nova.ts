@@ -41,6 +41,18 @@ async function sender() {
   return { Sender, ContactSender, SendersPhone, CitySender:senderCity, SenderAddress:warehouse }
 }
 
+export async function verifySender() {
+  const from = await sender()
+  const [contacts, points] = await Promise.all([
+    call('Counterparty','getCounterpartyContactPersons',{Ref:from.Sender}),
+    call('Address','getWarehouses',{CityRef:senderCity,WarehouseId:'1'}),
+  ])
+  return {
+    contact: contacts.some(c => c.Ref === from.ContactSender && phone(c.Phones) === from.SendersPhone),
+    lyutizh: points.some(p => p.Ref === warehouse && String(p.Number) === '1'),
+  }
+}
+
 async function destination(o: Order) {
   const stored = JSON.parse(o.np_destination || '{}')
   const label = o.shipping_warehouse || ''
@@ -154,7 +166,10 @@ export async function refreshShipments(orderId?: string) {
   const data = await track(rows.map(r=>r.tracking_number))
   for (const o of rows) {
     const t = data.find(x=>x.Number === o.tracking_number)
-    if (!t?.Status || !Number(t.StatusCode)) continue
+    if (!t?.Status || !Number(t.StatusCode)) {
+      await sql`UPDATE np_shipments SET checked_at=now() WHERE order_id=${o.id} AND ttn=${o.tracking_number}`
+      continue
+    }
     const {accepted, received, collected, returned} = events(t,Number(o.total_amount))
     // Record only the first observed event. A stale tracking response cannot
     // undo delivery or enqueue an old sale when fiscalization is enabled later.
