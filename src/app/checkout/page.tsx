@@ -10,6 +10,7 @@ import { MEMBER_DISCOUNT_LABEL, memberDiscountForLines } from '@/lib/memberDisco
 import { hasFreeShipping } from '@/lib/shipping'
 import { maxOrderable } from '@/lib/stock'
 import { RESERVATION_MINUTES, RESERVATION_TIMER_ENABLED } from '@/lib/reservationWindow'
+import { funnel, rememberOrder } from '@/components/analytics/PurchaseTracker'
 import { metaTrack } from '@/lib/metaPixel'
 import Footer from '@/components/layout/Footer'
 import Image from 'next/image'
@@ -86,6 +87,7 @@ export default function CheckoutPage() {
   const [checkoutTracked, setCheckoutTracked] = useState(false)
   useEffect(() => {
     if (checkoutTracked || cartLoading || items.length === 0) return
+    funnel('begin_checkout', { value:subtotal, items:items.map(i => ({item_id:i.product_id, quantity:i.quantity})) })
     metaTrack('InitiateCheckout', {
       content_ids: items.map((i) => i.product_id),
       num_items: items.reduce((n, i) => n + i.quantity, 0),
@@ -455,6 +457,7 @@ export default function CheckoutPage() {
       }
     }
     
+    if (step === 2) funnel('add_shipping_info', { shipping_tier:shippingMethod, value:total })
     setStep(step + 1)
   }
 
@@ -596,6 +599,8 @@ export default function CheckoutPage() {
       }
 
       const { orderId } = await res.json()
+      funnel('add_payment_info', { payment_type:paymentMethod, value:total })
+      rememberOrder(orderId, paymentMethod, total)
 
       // Промокод-подарунок, подарунок з кулі й знижка Skin Test «витрачаються» замовленням.
       // Для оплати карткою — лише після успішної оплати (на сторінці «Дякуємо»), щоб
@@ -1236,33 +1241,33 @@ export default function CheckoutPage() {
                         <h3 className="font-bebas text-[22px] leading-none text-black">Перевірте дані</h3>
                       </div>
                       <dl className="space-y-2.5 text-[14px] leading-[20px]">
-                        <div className="flex gap-3">
+                        <div className="flex gap-3 max-[480px]:flex-wrap max-[480px]:gap-1">
                           <dt className="w-[96px] flex-shrink-0 text-[#666]">Одержувач</dt>
-                          <dd className="flex-1 min-w-0 text-black break-words">{`${firstName} ${lastName}`.trim()}</dd>
-                          <button type="button" onClick={() => setStep(1)} className="flex-shrink-0 text-[13px] text-[#4348AE] underline">Змінити</button>
+                          <dd className="flex-1 min-w-0 text-black break-words max-[480px]:order-last max-[480px]:basis-full [overflow-wrap:anywhere]">{`${firstName} ${lastName}`.trim()}</dd>
+                          <button type="button" onClick={() => setStep(1)} className="ml-auto flex-shrink-0 text-[13px] text-[#4348AE] underline">Змінити</button>
                         </div>
-                        <div className="flex gap-3">
+                        <div className="flex gap-3 max-[480px]:flex-wrap max-[480px]:gap-1">
                           <dt className="w-[96px] flex-shrink-0 text-[#666]">Телефон</dt>
-                          <dd className="flex-1 min-w-0 text-black break-words">{phone}{email.trim() ? <span className="text-[#666]"> · {email.trim()}</span> : null}</dd>
+                          <dd className="flex-1 min-w-0 text-black break-words max-[480px]:order-last max-[480px]:basis-full [overflow-wrap:anywhere]">{phone}{email.trim() ? <span className="text-[#666]"> · {email.trim()}</span> : null}</dd>
                         </div>
-                        <div className="flex gap-3">
+                        <div className="flex gap-3 max-[480px]:flex-wrap max-[480px]:gap-1">
                           <dt className="w-[96px] flex-shrink-0 text-[#666]">Місто</dt>
-                          <dd className="flex-1 min-w-0 text-black break-words">
+                          <dd className="flex-1 min-w-0 text-black break-words max-[480px]:order-last max-[480px]:basis-full [overflow-wrap:anywhere]">
                             {shippingMethod === 'nova_poshta'
                               ? selectedCity
                                 ? `${selectedCity.Description}${selectedCity.AreaDescription && !selectedCity.Description?.includes(selectedCity.AreaDescription) ? `, ${selectedCity.AreaDescription} обл.` : ''}`
                                 : '—'
                               : address.split(',')[0]?.trim() || '—'}
                           </dd>
-                          <button type="button" onClick={() => setStep(2)} className="flex-shrink-0 text-[13px] text-[#4348AE] underline">Змінити</button>
+                          <button type="button" onClick={() => setStep(2)} className="ml-auto flex-shrink-0 text-[13px] text-[#4348AE] underline">Змінити</button>
                         </div>
-                        <div className="flex gap-3">
+                        <div className="flex gap-3 max-[480px]:flex-wrap max-[480px]:gap-1">
                           <dt className="w-[96px] flex-shrink-0 text-[#666]">
                             {shippingMethod === 'nova_poshta'
                               ? npDeliveryType === 'courier' ? 'Адреса' : npDeliveryType === 'postomat' ? 'Поштомат' : 'Відділення'
                               : 'Адреса'}
                           </dt>
-                          <dd className="flex-1 min-w-0 text-black break-words">
+                          <dd className="flex-1 min-w-0 text-black break-words max-[480px]:order-last max-[480px]:basis-full [overflow-wrap:anywhere]">
                             {shippingMethod === 'nova_poshta'
                               ? npDeliveryType === 'courier' ? `Кур'єр: ${courierAddress}` : warehouseLabel || '—'
                               : address.split(',').slice(1).join(',').trim() || '—'}
@@ -1465,6 +1470,9 @@ export default function CheckoutPage() {
                   <span className="font-medium">Разом:</span>
                   <span className="font-bebas text-[28px]">₴{total.toFixed(0)}</span>
                 </div>
+                {step === 3 && paymentMethod === 'cash_on_delivery' && shippingMethod === 'nova_poshta' &&
+                  <p className="mt-3 text-sm text-[#555]">Окремо перевізнику за післяплату ≈ {(20 + total * 0.02).toFixed(2)} ₴</p>}
+                <a className="mt-4 block text-center text-sm underline text-[#4348AE]" target="_blank" rel="noreferrer" href="https://t.me/Eonni_KC">Потрібна допомога? Напишіть нам у Telegram ↗</a>
               </div>
             </div>
           </div>

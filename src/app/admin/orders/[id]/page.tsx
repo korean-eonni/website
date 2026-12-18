@@ -203,6 +203,10 @@ export default async function AdminOrderDetailPage({ params, searchParams }: { p
             <h1 className="font-bebas text-[38px] leading-none text-black">Замовлення</h1>
             <p className="font-mono text-[14px] text-[#666] mt-1">{order.id}</p>
             <p className="text-[13px] text-[#999] mt-1">{formatDate(order.created_at)}</p>
+            {order.delivered_at && <p className="text-sm">Доставлено · {formatDate(order.delivered_at)}</p>}
+            {order.cancelled_at && <p className="text-sm">Скасування · {formatDate(order.cancelled_at)}</p>}
+            {order.refunded_at && <p className="text-sm">Повернення коштів · {formatDate(order.refunded_at)}</p>}
+            {order.payment_confirmed_at && <p className="text-sm">Підтвердження оплати · {formatDate(order.payment_confirmed_at)}</p>}
           </div>
           <div className="text-right">
             <p className="font-bebas text-[34px] leading-none text-black">{money(order.total_amount)}</p>
@@ -267,7 +271,7 @@ export default async function AdminOrderDetailPage({ params, searchParams }: { p
           <Row label="Статус">
             {order.payment_status === 'pending' && order.payment_returned_at ? (
               <span className="font-semibold text-[#047857]">
-                Оплачено онлайн — перевірте надходження в кабінеті Platon
+                Очікуємо підтвердження — перевірте надходження в кабінеті Platon
               </span>
             ) : (
               PAYMENT_STATUS_LABELS[order.payment_status] || order.payment_status

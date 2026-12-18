@@ -8,59 +8,9 @@ import { useCart } from '@/contexts/CartContext'
 import { GLOBE_ENABLED, GLOBE_GIFTS } from '@/lib/globeGift'
 import type { GlobeEngine } from './engine'
 import { OPEN_GLOBE_EVENT } from '@/components/cart/PromoGift'
-import { mixWithOtherAudio } from '@/lib/audioMix'
 
 /** Сторінки, де куля не з'являється (оформлення, оплата, адмінка). */
 const HIDDEN_PREFIXES = ['/admin', '/checkout', '/orders', '/account']
-
-/**
- * Сама відкривається при кожному відкритті сайту (повне завантаження сторінки),
- * поки подарунок не обрано. Під час переходів між сторінками всередині сайту — ні:
- * прапорець живе в пам'яті сторінки і скидається лише при новому відкритті сайту.
- */
-let autoOpenedThisLoad = false
-const AUTO_OPEN_MS = 2000 // 10.12.2026: через 2 с після входу на сайт
-
-/**
- * Закриття хрестиком НЕ запам'ятовується між заходами: куля просто зникає на цей
- * сеанс (прапорець autoOpenedThisLoad не дає їй відкритись ще раз під час тих самих
- * відвідин), а коли згорнути/закрити сайт і зайти знову — вона з'являється знову.
- * Назавжди автопоказ зупиняє лише обраний подарунок (!globeGift у canPlay).
- * Відкрити її вручну завжди можна кнопкою «Струснути кулю» в кошику.
- */
-
-/**
- * 13.12.2026: автовідкриття — лише коли людина ще нічого не робить. Якщо за ці 2 с
- * вона натиснула кнопку чи посилання (кошик, меню, пошук) або почала щось
- * вводити — куля сама не вискакує (раніше могла відкритись саме в момент
- * натискання мінікошика). Просте гортання сторінки автовідкриття не скасовує.
- */
-function scheduleIdleOpen(open: () => void): () => void {
-  let done = false
-  const events: Array<keyof WindowEventMap> = ['click', 'keydown']
-  const cancel = () => {
-    if (done) return
-    done = true
-    clearTimeout(timer)
-    events.forEach((e) => window.removeEventListener(e, onInteract, true))
-  }
-  // Людина вже щось робить — до наступного відкриття сайту сама куля не з'являється.
-  const onInteract = (e: Event) => {
-    const t = e.target as Element | null
-    if (e.type === 'click' && !t?.closest?.('a,button,input,select,textarea,label,[role="button"]')) return
-    autoOpenedThisLoad = true
-    cancel()
-  }
-  const timer = setTimeout(() => {
-    if (done) return
-    cancel()
-    open()
-  }, AUTO_OPEN_MS)
-  events.forEach((e) => window.addEventListener(e, onInteract, { capture: true, passive: true }))
-  return cancel
-}
-/** На цих сторінках куля сама не відкривається — там іде покупка (у кошику є своя кнопка). */
-const NO_AUTO_PREFIXES = ['/cart', '/wishlist']
 
 /** Видима іконка кошика в хедері (на мобільному та десктопі різні екземпляри). */
 function findCart(): HTMLElement | null {
@@ -86,10 +36,8 @@ export default function SnowGlobeGift() {
 
   const hiddenHere = HIDDEN_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + '/'))
   const canPlay = GLOBE_ENABLED && !globeGift && !hiddenHere
-  const noAutoHere = NO_AUTO_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + '/'))
 
   const openGlobe = useCallback(async () => {
-    autoOpenedThisLoad = true
     setMounted(true)
     setOpen(true)
     try {
@@ -115,32 +63,6 @@ export default function SnowGlobeGift() {
       setOpen(false)
     }
   }, [])
-
-  // 10.12.2026: знову відкривається сама (через 2 с після входу на сайт); плаваючої
-  // кнопки «Подарунок у кулі» на сторінках немає — повторно струснути можна в кошику.
-  // Автовідкриття: при кожному відкритті сайту, якщо подарунок ще не обрано.
-  useEffect(() => {
-    if (!canPlay) return
-    if (autoOpenedThisLoad) return
-    if (noAutoHere) return
-    return scheduleIdleOpen(openGlobe)
-  }, [canPlay, noAutoHere, openGlobe])
-
-  // Браузер відновив сторінку з кешу (кнопка «назад», повернення до вкладки на телефоні) —
-  // це теж нове відкриття сайту.
-  useEffect(() => {
-    if (!canPlay) return
-    const onShow = (e: PageTransitionEvent) => {
-      if (!e.persisted) return
-      if (noAutoHere) return
-      autoOpenedThisLoad = false
-      cancelIdle?.()
-      cancelIdle = scheduleIdleOpen(openGlobe)
-    }
-    let cancelIdle: (() => void) | null = null
-    window.addEventListener('pageshow', onShow)
-    return () => { cancelIdle?.(); window.removeEventListener('pageshow', onShow) }
-  }, [canPlay, noAutoHere, openGlobe])
 
   // Кнопка «Струснути кулю» в кошику — відкриваємо кулю на вимогу.
   useEffect(() => {
@@ -194,16 +116,6 @@ function GiftSavedModal({
   cartEmpty: boolean
   onClose: () => void
 }) {
-  // Звук виграшу (Mixkit «Ethereal fairy win», вкорочений до 1,3 с).
-  useEffect(() => {
-    try {
-      mixWithOtherAudio()
-      const a = new Audio('/snow-globe/gift-saved.mp3')
-      a.volume = 0.6
-      a.play().catch(() => {})
-    } catch { /* ignore */ }
-  }, [])
-
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', onKey)

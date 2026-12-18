@@ -1,3 +1,4 @@
+import { settledPayment } from '@/lib/platonSettlement'
 import { NextResponse } from 'next/server'
 import { sql } from '@vercel/postgres'
 import { clearCart, ensureUserSchema, markPendingOrderPaid } from '@/lib/userStore'
@@ -50,7 +51,7 @@ export async function GET(request: Request) {
     // крок 2. Якби ми пропускали старі, замовлення з утраченим callback'ом
     // скасувалося б, хоча покупець насправді заплатив.
     const { rows } = await sql`
-      SELECT id, cart_session, user_id FROM orders
+      SELECT id, cart_session, user_id, total_amount FROM orders
       WHERE payment_method = 'platon'
         AND payment_status = 'pending'
         AND status = 'pending'
@@ -63,7 +64,7 @@ export async function GET(request: Request) {
       const orderId = String(row.id)
       checked++
       const status = await checkPlatonStatus(orderId, key, password)
-      if (!looksPaid(status)) continue
+      if (!settledPayment(status, orderId, Number(row.total_amount))) continue
 
       if (!(await markPendingOrderPaid(orderId))) continue
       const cartSession = row.cart_session ? String(row.cart_session) : ''
@@ -86,18 +87,4 @@ export async function GET(request: Request) {
     expired,
     reservationMinutes: RESERVATION_MINUTES,
   })
-}
-
-/**
- * Platon повертає різні обгортки залежно від методу оплати, тому шукаємо
- * ознаку успіху в самому тілі відповіді, а не за жорсткою схемою.
- */
-function looksPaid(status: unknown): boolean {
-  if (!status || typeof status !== 'object') return false
-  const flat = JSON.stringify(status).toUpperCase()
-  if (flat.includes('"SALE"') || flat.includes('"APPROVED"') || flat.includes('"SETTLED"')) {
-    return !flat.includes('DECLINED') && !flat.includes('REVERSED') &&
-      !/NOT[ _-]?APPROVED|REFUNDED|CANCELLED|FAILED/.test(flat)
-  }
-  return false
 }

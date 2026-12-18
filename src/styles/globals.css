@@ -260,3 +260,10 @@
 @keyframes bf-write {
   to { clip-path: inset(-30% -12% -50% -12%); }
 }
+
+@media (max-width: 767px) {
+  body:has([data-cart-panel], [role="dialog"]:not([hidden]), [aria-label="Закрити меню"], input:focus, textarea:focus) :is([data-sticky-buy], [data-shop-support]),
+  html[style*="overflow: hidden"] :is([data-sticky-buy], [data-shop-support]) {
+    display: none;
+  }
+}

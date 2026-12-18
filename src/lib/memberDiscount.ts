@@ -18,7 +18,7 @@ export const MEMBER_DISCOUNT_RATE = 0.1
  */
 export const DISCOUNT_FOR_EVERYONE = false
 
-export const MEMBER_DISCOUNT_LABEL = DISCOUNT_FOR_EVERYONE ? 'Знижка −10%' : 'Знижка зареєстрованим −10%'
+export const MEMBER_DISCOUNT_LABEL = DISCOUNT_FOR_EVERYONE ? 'Знижка −10%' : 'Перше замовлення після реєстрації −10%'
 
 /** Discounted unit price. Rounded to whole ₴ — the store never shows kopiykas. */
 export function memberPrice(price: number | null | undefined): number {

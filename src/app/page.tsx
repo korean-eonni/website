@@ -1,3 +1,5 @@
+import GiftBudgets from '@/components/GiftBudgets'
+import { GlobeLink } from '@/components/cart/PromoGift'
 import Hero from '@/components/sections/Hero'
 import HomeIntro from '@/components/sections/HomeIntro'
 import FeaturedIn from '@/components/sections/FeaturedIn'
@@ -135,6 +137,7 @@ export default async function Home() {
         style={{ transform: 'translate3d(0,0,0)', contain: 'paint' }}
       >
         <SnowDrift />
+        <div className="relative px-4 pt-6"><GlobeLink /><GiftBudgets /></div>
         <HomeIntro />
         <FeaturedIn />
         {bfOn && <BlackFridayProducts products={bfProducts} />}

@@ -1,4 +1,5 @@
 'use client'
+import { usePathname } from 'next/navigation'
 
 import { useState, useEffect, useRef } from 'react'
 import Magnetic from '@/components/ui/Magnetic'
@@ -41,6 +42,7 @@ const contactOptions = [
 ]
 
 export default function SupportFAB() {
+  const path = usePathname()
   const [open, setOpen] = useState(false)
   const [capsuleAtBottom, setCapsuleAtBottom] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
@@ -66,11 +68,12 @@ export default function SupportFAB() {
     return () => document.removeEventListener('capsule-dock', onDock)
   }, [])
 
+  if (path === '/checkout') return null
   return (
     <div
       ref={ref}
-      className="fixed right-6 z-[70] flex flex-col-reverse items-end gap-3 transition-[bottom] duration-500 ease-out"
-      style={{ bottom: capsuleAtBottom ? FAB_LIFT_PX : 24 }}
+      data-shop-support className="fixed right-6 z-[70] flex flex-col-reverse items-end gap-3 transition-[bottom] duration-500 ease-out"
+      style={{ bottom: `calc(${capsuleAtBottom ? FAB_LIFT_PX : 24}px + var(--buy-height, 0px))` }}
     >
       {/* Main toggle button */}
       <Magnetic strength={12}>

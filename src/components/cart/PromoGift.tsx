@@ -5,7 +5,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useCart } from '@/contexts/CartContext'
 import { PROMO_MIN_SUBTOTAL } from '@/lib/promoCodes'
-import { GLOBE_ENABLED } from '@/lib/globeGift'
+import { GLOBE_ENABLED, GLOBE_GIFTS } from '@/lib/globeGift'
 
 /** Мінімалістичний подаруночок — тонка лінія, рожевий акцент. */
 export function GiftIcon({ className = 'w-full h-full' }: { className?: string }) {
@@ -202,6 +202,27 @@ export default function PromoCodeBox() {
           {error && <p className="mt-2 text-[13px] text-[#9B2C2C]">{error}</p>}
         </form>
       )}
+    </div>
+  )
+}
+
+export function GlobeLink() {
+  const { globeGift, chooseGlobeGift } = useCart()
+  if (!GLOBE_ENABLED) return null
+  return (
+    <div className="relative mx-auto flex w-full max-w-[605px] items-center gap-3 rounded-2xl bg-gradient-to-r from-[#E2F9FF] to-[#f6efff] px-4 py-2 text-sm text-[#333879]">
+      <Image width={44} height={44} className="rounded-full bg-white object-contain p-1 h-11" src={globeGift?.image || '/snow-globe/mask2.png'} alt="" />
+      {globeGift ? <label className="min-w-0">Подарунок до замовлення · 0 ₴
+        <select className="block w-full bg-transparent font-semibold" value={globeGift.productId} onChange={e => chooseGlobeGift(e.target.value)}>
+          {GLOBE_GIFTS.map(g => <option key={g.productId} value={g.productId}>{g.short}</option>)}
+        </select>
+      </label> : <button type="button" onClick={() => window.dispatchEvent(new Event(OPEN_GLOBE_EVENT))} className="flex-1 text-left after:absolute after:inset-0">
+        Сніжна куля eonni<strong className="block">Обрати маску в подарунок →</strong>
+      </button>}
+      {!globeGift && <select aria-label="Обрати маску без гри" defaultValue="" className="relative z-10 h-11 w-[78px] bg-transparent text-xs font-semibold" onChange={e => { if (e.target.value) chooseGlobeGift(e.target.value) }}>
+        <option value="" disabled>Без гри</option>
+        {GLOBE_GIFTS.map(g => <option key={g.productId} value={g.productId}>{g.short} · 0 ₴</option>)}
+      </select>}
     </div>
   )
 }

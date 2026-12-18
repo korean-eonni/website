@@ -158,7 +158,7 @@ function GiftBoxesSlide() {
           className="relative inline-flex items-center justify-center bg-[#F5AFC4] hover:bg-[#F8C3D3] text-black uppercase transition-all duration-300 px-10 h-[58px] text-[18px] font-semibold whitespace-nowrap shadow-lg"
         >
           Подарункові набори
-          <span className="absolute -top-9 -right-10 flex flex-col items-center justify-center w-[68px] h-[68px] rounded-full bg-white text-[#1E2A78] font-gilroy font-extrabold normal-case rotate-[12deg] shadow-[0_3px_0_#F28DB2,0_0_16px_rgba(242,120,170,0.85)] leading-none"><span className="text-[19px]">−10%</span><span className="text-[12px] mt-0.5">на все</span></span>
+          <span className="absolute -top-9 -right-10 flex flex-col items-center justify-center w-[68px] h-[68px] rounded-full bg-white text-[#1E2A78] font-gilroy font-extrabold normal-case rotate-[12deg] shadow-[0_3px_0_#F28DB2,0_0_16px_rgba(242,120,170,0.85)] leading-none"><span className="text-[19px]">−10%</span><span className="text-[12px] mt-0.5">на бокси</span></span>
         </Link>
       </div>
       <div className="hidden lg:flex relative h-full max-w-[1440px] mx-auto px-24 items-center">
@@ -216,7 +216,7 @@ export default function Hero({ bf = false }: { bf?: boolean }) {
   const go = useCallback((i: number) => setCurrentSlide(((i % count) + count) % count), [count])
 
   useEffect(() => {
-    if (count < 2 || paused) return
+    if (count < 2 || paused || window.matchMedia('(max-width: 767px), (prefers-reduced-motion: reduce)').matches) return
     const t = setInterval(() => {
       if (document.visibilityState === 'visible') setCurrentSlide((s) => (s + 1) % count)
     }, AUTOPLAY_MS)

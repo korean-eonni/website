@@ -1,3 +1,4 @@
+import { boxDescription } from '@/lib/giftSets'
 import { DEFAULT_OG_IMAGES } from '@/lib/ogDefault'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
@@ -43,8 +44,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
     const title = product.name
     const description =
-      product.short_description ||
-      product.long_description?.slice(0, 200) ||
+      boxDescription(product.id, product.short_description) ||
+      boxDescription(product.id, product.long_description)?.slice(0, 200) ||
       `${product.name} — оригінальна корейська косметика в eonni. Швидка доставка по Україні.`
 
     const canonical = `${SITE_URL}/product/${encodeURIComponent(product.id)}`
@@ -105,7 +106,7 @@ export default async function ProductLayout({ params, children }: Props) {
         '@context': 'https://schema.org',
         '@type': 'Product',
         name: product.name,
-        description: product.short_description || product.long_description || product.name,
+        description: boxDescription(product.id, product.short_description) || boxDescription(product.id, product.long_description) || product.name,
         image: [image],
         brand: product.brand
           ? { '@type': 'Brand', name: product.brand }
@@ -157,11 +158,7 @@ export default async function ProductLayout({ params, children }: Props) {
                 ratingValue: product.rating,
                 reviewCount: product.review_count,
               }
-            : {
-                '@type': 'AggregateRating',
-                ratingValue: 5,
-                reviewCount: 1,
-              },
+            : undefined,
       }
 
       // Breadcrumbs: Home › Catalog › Category › Product

@@ -72,7 +72,7 @@ export default async function AdminGoogleAdsPage() {
     }),
   )
 
-  const active = orders.filter((o) => o.status !== 'cancelled' && o.payment_status !== 'failed')
+  const active = orders.filter((o) => o.status !== 'cancelled' && o.payment_status === 'paid')
   const revenue = active.reduce((sum, o) => sum + (Number(o.total_amount) || 0), 0)
 
   return (
@@ -82,7 +82,7 @@ export default async function AdminGoogleAdsPage() {
           <div>
             <h1 className="font-bebas text-[28px] sm:text-[40px] leading-none text-black">Замовлення з Google Ads</h1>
             <p className="text-[14px] text-[#666] mt-1">
-              Замовлень: {orders.length} · Без скасованих: {active.length} · Сума: ₴{revenue.toFixed(0)}
+              Замовлень: {orders.length} · Оплачено без скасувань: {active.length} · Виторг: ₴{revenue.toFixed(0)}
             </p>
           </div>
           <div className="flex flex-wrap gap-2 sm:gap-3">
@@ -120,11 +120,12 @@ export default async function AdminGoogleAdsPage() {
                         #{o.id}
                       </Link>
                       <div className="text-[13px] text-[#666] mt-0.5">Замовлено: {formatDate(o.created_at)}</div>
+                      {o.payment_confirmed_at && <div className="text-sm">Підтвердження оплати · {formatDate(o.payment_confirmed_at)}</div>}
                     </div>
                     <div className="text-right">
                       <div className="font-bebas text-[28px] leading-none">₴{Number(o.total_amount).toFixed(0)}</div>
                       <div className="text-[12px] text-[#666] mt-1">
-                        {STATUS[o.status] || o.status} · оплата: {o.payment_status === 'pending' && o.payment_returned_at ? 'оплачено онлайн (перевірте в Platon)' : PAY[o.payment_status] || o.payment_status}
+                        {STATUS[o.status] || o.status} · оплата: {o.payment_status === 'pending' && o.payment_returned_at ? 'очікує підтвердження Platon' : PAY[o.payment_status] || o.payment_status}
                       </div>
                     </div>
                   </div>

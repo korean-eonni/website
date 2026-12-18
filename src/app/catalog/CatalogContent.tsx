@@ -20,7 +20,8 @@ import { isUnavailable } from '@/lib/stock'
 import DiscountBadge from '@/components/DiscountBadge'
 import GiftIdeaTag from '@/components/winter/GiftIdeaTag'
 import { WINTER_SELECTION_IDS } from '@/lib/winterSelection'
-import { GIFT_SET_IDS } from '@/lib/giftSets'
+import GiftBudgets from '@/components/GiftBudgets'
+import { GIFT_SET_IDS, separatePrice } from '@/lib/giftSets'
 
 // Pre-computed dominant packaging colour per product id (see
 // scripts/compute-product-colors.mjs). Used for the default "by colour" order:
@@ -229,7 +230,7 @@ function VolumeButton({ label, selected, onClick }: { label: string; selected: b
   )
 }
 
-function ProductCard({ product, onAddToCart }: { product: Product; onAddToCart: (productId: string) => Promise<boolean> }) {
+function ProductCard({ product, onAddToCart, separate }: { separate: number; product: Product; onAddToCart: (productId: string) => Promise<boolean> }) {
   const router = useRouter()
   // «adding» — запит у дорозі, «added» — сервер підтвердив. Галочку
   // малюємо лише за другим станом.
@@ -459,6 +460,9 @@ function ProductCard({ product, onAddToCart }: { product: Product; onAddToCart: 
                 ₴{product.original_price}
               </span>
             )}
+            {separate > Number(product.sale_price) && (
+              <span className="block w-full text-xs font-semibold text-[#4348AE]">Окремо {separate} ₴ · Економія {separate - Number(product.sale_price)} ₴</span>
+            )}
             {comingSoon && (
               <span className="inline-flex items-center rounded-full bg-[#4348AE] text-white text-[10px] sm:text-[11px] font-semibold px-2 py-1 whitespace-nowrap">
                 Скоро в наявності
@@ -497,6 +501,8 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
   // «Зимова добірка» (?winter=1) — відкривається лише кнопкою на головному постері
   const winterParam = searchParams.get('winter')
   // «Подарункові набори» (?sets=1) — лише набори; в усіх інших видах каталогу їх немає
+  const budget = Number(searchParams.get('gift'))
+  const giftLimit = [500,1000,1500].includes(budget) ? budget : 0
   const setsParam = searchParams.get('sets')
   const { addToCart } = useCart()
   
@@ -644,13 +650,13 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
   // Reset display count when filters change
   useEffect(() => {
     setDisplayCount(PRODUCTS_PER_PAGE)
-  }, [categoryParam, searchParam, newParam, exclusiveParam, concernParam, saleParam, tagParam, winterParam, setsParam, priceRange, selectedSkinTypes, selectedBrands, selectedVolumes, selectedIngredients, selectedCategories, selectedSubcategories, onSaleOnly, minRating, sortBy, stockTab])
+  }, [categoryParam, searchParam, newParam, exclusiveParam, concernParam, saleParam, tagParam, winterParam, giftLimit, setsParam, priceRange, selectedSkinTypes, selectedBrands, selectedVolumes, selectedIngredients, selectedCategories, selectedSubcategories, onSaleOnly, minRating, sortBy, stockTab])
 
   // Перехід на інший розділ (меню, бренд, потреба, пошук, «Новинки» тощо) —
   // скидаємо всі фільтри бічної панелі й лишаємо лише те, що є в новому посиланні.
   // Інакше старий вибір «прилипав»: «Сироватки» → «Креми» показувало і сироватки.
   // Коли покупець лише прибрав чіп пошуку, інші його фільтри не чіпаємо.
-  const navKey = [categoryParam, subcategoryParam, brandParam, concernParam, newParam, exclusiveParam, saleParam, tagParam, winterParam, setsParam, stockParam].join('|')
+  const navKey = [categoryParam, subcategoryParam, brandParam, concernParam, newParam, exclusiveParam, saleParam, tagParam, winterParam, giftLimit, setsParam, stockParam].join('|')
   const prevNav = useRef<{ key: string; search: string | null } | null>(null)
   useEffect(() => {
     const prev = prevNav.current
@@ -785,6 +791,7 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
 
     // Набори — у вкладці «Подарункові набори» і (16.12.2026, власниця) у «Знижки»:
     // там мають бути ВСІ товари зі знижкою, а набори продаються з −10%. Більше ніде.
+    if (giftLimit) result = result.filter(p => !['Health & Care','Тестери та аксесуари','testers','health'].includes(p.category || '') && !isComingSoon(p) && Number(p.sale_price) > 0 && Number(p.sale_price) <= giftLimit)
     if (setsParam === '1') {
       result = result.filter(p => GIFT_SET_IDS.has(p.id))
     } else if (saleParam !== 'true') {
@@ -893,7 +900,7 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
     }
 
     return result
-  }, [products, searchParam, searchScores, categoryParam, newParam, exclusiveParam, concernParam, saleParam, tagParam, winterParam, setsParam, priceRange, selectedSkinTypes, selectedBrands, selectedVolumes, selectedIngredients, selectedCategories, selectedSubcategories, onSaleOnly, minRating, ingredientsById])
+  }, [products, searchParam, searchScores, categoryParam, newParam, exclusiveParam, concernParam, saleParam, tagParam, winterParam, giftLimit, setsParam, priceRange, selectedSkinTypes, selectedBrands, selectedVolumes, selectedIngredients, selectedCategories, selectedSubcategories, onSaleOnly, minRating, ingredientsById])
 
   // How many of the current selection sit in each stock tab. Drives both hiding
   // empty tabs and stepping back from one that would show nothing.
@@ -1106,6 +1113,7 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
     if (brandParam) return brandParam
     if (newParam === 'true') return 'Новинки'
     if (exclusiveParam === 'true') return 'Ексклюзив'
+    if (giftLimit) return 'Подарунки до ' + giftLimit + ' ₴'
     if (setsParam === '1') return 'Подарункові набори'
     if (winterParam === '1') return 'Зимова добірка'
     if (saleParam === 'true') return 'Знижки'
@@ -1128,7 +1136,7 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
       return categoryMap[categoryParam.toLowerCase()] || categoryParam
     }
     return 'Каталог'
-  }, [categoryParam, subcategoryParam, searchParam, brandParam, stockParam, newParam, exclusiveParam, concernParam, saleParam, tagParam, winterParam, setsParam])
+  }, [categoryParam, subcategoryParam, searchParam, brandParam, stockParam, newParam, exclusiveParam, concernParam, saleParam, tagParam, winterParam, giftLimit, setsParam])
 
   const visibleBrands = showAllBrands ? filterOptions.brands : filterOptions.brands.slice(0, 8)
   // Use real values from data when they exist; otherwise the fixed 5-type list.
@@ -1156,6 +1164,7 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
           <h1 className="font-bebas text-[48px] sm:text-[64px] lg:text-[80px] leading-[1] text-black uppercase">
             {pageTitle}
           </h1>
+          <GiftBudgets limit={giftLimit} boxes={setsParam === '1'} />
         </div>
       </section>
       
@@ -1496,7 +1505,7 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
                       </h2>
                       <div className="grid grid-cols-2 xl:grid-cols-3 gap-x-3 sm:gap-x-6 gap-y-6 sm:gap-y-10">
                         {bfShown.map((product) => (
-                          <ProductCard key={product.id} product={product} onAddToCart={addToCart} />
+                          <ProductCard separate={separatePrice(product.id, products)} key={product.id} product={product} onAddToCart={addToCart} />
                         ))}
                       </div>
                     </div>
@@ -1504,7 +1513,7 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
                   {restShown.length > 0 && (
                     <div className="grid grid-cols-2 xl:grid-cols-3 gap-x-3 sm:gap-x-6 gap-y-6 sm:gap-y-10">
                       {restShown.map((product) => (
-                        <ProductCard key={product.id} product={product} onAddToCart={addToCart} />
+                        <ProductCard separate={separatePrice(product.id, products)} key={product.id} product={product} onAddToCart={addToCart} />
                       ))}
                     </div>
                   )}
@@ -1541,7 +1550,7 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
         </div>
       </section>
       
-      {exclusiveProducts.length > 0 && (
+      {!giftLimit && setsParam !== '1' && exclusiveProducts.length > 0 && (
         <ExclusiveProducts products={exclusiveProducts} />
       )}
       

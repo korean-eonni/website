@@ -2,6 +2,12 @@
 
 import { useInitialProduct } from './InitialProduct'
 import EasyReviewForm from '@/components/reviews/EasyReviewForm'
+import { useAuth } from '@/contexts/AuthContext'
+import { FREE_SHIPPING_THRESHOLD } from '@/lib/shipping'
+import { memberPrice } from '@/lib/memberDiscount'
+import { boxDescription } from '@/lib/giftSets'
+import { GlobeLink } from '@/components/cart/PromoGift'
+import StickyPurchase from '@/components/StickyPurchase'
 import { useEffect, useRef, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Image from 'next/image'
@@ -14,6 +20,7 @@ import WishlistButton from '@/components/WishlistButton'
 import { decodeRouteId } from '@/lib/routeParams'
 import { isPurchasable, isUnavailable, maxOrderable } from '@/lib/stock'
 import { promoLabel } from '@/lib/promo'
+import { funnel } from '@/components/analytics/PurchaseTracker'
 import { metaTrack } from '@/lib/metaPixel'
 
 type Product = {
@@ -21,6 +28,7 @@ type Product = {
   name: string
   short_description: string | null
   long_description: string | null
+  separatePrice?: number
   sale_price: number | null
   original_price: number | null
   discount_amount: number | null
@@ -82,31 +90,10 @@ function reviewsWord(n: number): string {
   return 'відгуків'
 }
 
-function StarRating({ reviewCount }: { rating: number; reviewCount: number }) {
-  // 13.12.2026: за її рішенням — у всіх товарів рейтинг 5.0 з п'ятьма зірками.
-  return (
-    <div className="flex items-center gap-2">
-      <div className="flex gap-0.5">
-        {[1, 2, 3, 4, 5].map((star) => (
-          <svg
-            key={star}
-            width="20"
-            height="20"
-            viewBox="0 0 20 20"
-            fill="#E57373"
-            stroke="#E57373"
-            strokeWidth="1.5"
-          >
-            <path d="M10 1.5l2.47 5.01 5.53.8-4 3.9.94 5.5L10 14.26l-4.94 2.45.94-5.5-4-3.9 5.53-.8L10 1.5z" />
-          </svg>
-        ))}
-      </div>
-      <span className="text-[16px] font-normal text-black">5.0</span>
-      <Link href="#reviews" className="text-[16px] text-[#7C83C9] underline">
-        ({reviewCount} {reviewsWord(reviewCount)})
-      </Link>
-    </div>
-  )
+function StarRating({ rating, reviewCount }: { rating: number; reviewCount: number }) {
+  return <a className="text-sm underline underline-offset-4" href="#reviews">
+    {reviewCount ? '★ ' + rating.toFixed(1) + ' · Відгуки (' + reviewCount + ')' : 'Залишити перший відгук'}
+  </a>
 }
 
 // ============ QUANTITY SELECTOR ============
@@ -321,7 +308,7 @@ function ProductTabs({ product }: { product: Product }) {
   // actually have content are shown, so products with partial data never render
   // empty or placeholder tabs. ОПИС always falls back to a short notice.
   const allSections: Array<{ id: TabId; label: string; content: string }> = [
-    { id: 'description',   label: 'ОПИС',                  content: product.long_description?.trim() || product.short_description?.trim() || 'Опис товару буде доданий найближчим часом.' },
+    { id: 'description',   label: 'ОПИС',                  content: boxDescription(product.id, product.long_description?.trim() || product.short_description?.trim()) || 'Опис товару буде доданий найближчим часом.' },
     { id: 'usage',         label: 'СПОСІБ ЗАСТОСУВАННЯ',   content: product.usage_instructions?.trim() || '' },
     { id: 'skin',          label: 'ДЛЯ ЯКОЇ ШКІРИ',        content: product.fit_skin?.trim() || product.skin_type?.trim() || '' },
     { id: 'needs',         label: 'ЯКІ ПОТРЕБИ ВИРІШУЄ',   content: product.solves_problems?.trim() || '' },
@@ -1341,6 +1328,7 @@ export default function ProductPage() {
   const params = useParams()
   const router = useRouter()
   const routeId = params.id as string
+  const { user, discountEligible } = useAuth()
   const { addToCart, items: cartItems } = useCart()
   
   const initialProduct = useInitialProduct<Product>()
@@ -1403,6 +1391,7 @@ export default function ProductPage() {
         }
         const data = await response.json()
         setProduct(data)
+        funnel('view_item', { value:Number(data.sale_price), items:[{item_id:data.id, price:Number(data.sale_price)}] })
         metaTrack('ViewContent', {
           content_ids: [data.id],
           content_name: data.name,
@@ -1526,9 +1515,12 @@ export default function ProductPage() {
     }
   }
 
-  // Use real review data if available, otherwise fall back to product data
-  const rating = reviewRating.count > 0 ? reviewRating.average : (product.rating ?? 0)
-  const reviewCount = reviewRating.count > 0 ? reviewRating.count : (product.review_count ?? 0)
+  const parts = product.name.split(', ')
+  if (parts[0].toLowerCase() === product.brand?.toLowerCase()) parts.shift()
+  const [shortName,...rest] = parts
+  const purpose = rest.join(', ')
+  const rating = reviewRating.average
+  const reviewCount = reviewRating.count
 
   return (
     <main className="min-h-screen bg-[#E2F9FF]">
@@ -1545,9 +1537,12 @@ export default function ProductPage() {
 
             {/* Right: Product Info */}
             <div className="flex flex-col">
+              {product.brand && <p className="mb-1 text-sm tracking-widest uppercase">{product.brand}</p>}
               <h1 className="font-gilroy text-[21px] sm:text-[32px] lg:text-[36px] leading-[1.25] font-semibold text-black mb-2 sm:mb-4">
-                {product.name}
+                <span className="sm:hidden">{shortName || product.name}</span>
+                <span className="hidden sm:inline">{product.name}</span>
               </h1>
+              {purpose && <p className="sm:hidden text-sm mb-3 line-clamp-2" title={product.name}>{purpose}</p>}
 
               <div className="mb-3 sm:mb-6">
                 <StarRating rating={rating} reviewCount={reviewCount} />
@@ -1571,6 +1566,16 @@ export default function ProductPage() {
                 )}
               </div>
 
+              {Number(product.separatePrice) > Number(product.sale_price) && (
+                <p className="mb-4 text-sm font-semibold text-[#4348AE]">
+                  Окремо {product.separatePrice} ₴ · У наборі {product.sale_price} ₴ · Економія {Number(product.separatePrice) - Number(product.sale_price)} ₴
+                </p>
+              )}
+              <div className="mb-4 text-[13px] text-[#454565]">
+                {!user ? <p>Увійдіть або зареєструйтеся до оформлення, щоб отримати −10% на перше замовлення.</p>
+                  : discountEligible ? <p>За перше замовлення в кошику −{(Number(product.sale_price) - memberPrice(product.sale_price)) * quantity} ₴</p> : null}
+                <p>Безкоштовна доставка від {FREE_SHIPPING_THRESHOLD} ₴ до знижок на замовлення.</p>
+              </div>
               {volumeOptions.length > 0 && (
                 <div className="mb-6">
                   <VolumeSelector
@@ -1597,7 +1602,7 @@ export default function ProductPage() {
                   ) : notifyOpen ? (
                     <form onSubmit={handleNotify} className="w-full max-w-[605px] flex flex-col sm:flex-row gap-2">
                       <input
-                        value={notifyContact}
+                        id="notify-contact" value={notifyContact}
                         onChange={(e) => setNotifyContact(e.target.value)}
                         placeholder="Email або телефон"
                         className="flex-1 h-[50px] px-4 border border-[#CCCCCC] bg-white text-[15px] outline-none focus:border-[#4348AE]"
@@ -1611,19 +1616,22 @@ export default function ProductPage() {
                       </button>
                     </form>
                   ) : (
-                    <button
-                      type="button"
-                      onClick={() => setNotifyOpen(true)}
-                      className="w-full max-w-[605px] h-[50px] bg-[#BCC2F4] text-black font-semibold text-[16px] uppercase tracking-wide hover:bg-[#A8AFEB] transition-all"
-                    >
-                      Повідомити, коли зʼявиться
-                    </button>
+                    <StickyPurchase notify total={0} count={0} busy={false} added={false} disabled={false}
+                      onAdd={async () => {
+                        setNotifyOpen(true)
+                        requestAnimationFrame(() => {
+                          const field = document.getElementById('notify-contact')
+                          field?.scrollIntoView({block:'center'})
+                          field?.focus({preventScroll:true})
+                        })
+                      }} />
                   )}
 
                   {notifyStatus === 'error' && (
                     <p className="text-[13px] text-red-500">Перевірте email або номер телефону</p>
                   )}
 
+                  <GlobeLink />
                   <WishlistButton productId={productId} variant="full" className="w-full max-w-[605px]" />
                 </div>
               ) : (
@@ -1634,25 +1642,17 @@ export default function ProductPage() {
               </div>
 
               <div className="flex flex-col gap-3 mt-auto">
-                <button
-                  onClick={async () => {
+                <StickyPurchase total={Number(product.sale_price) * quantity} count={quantity}
+                  disabled={addingToCart || buyingNow} added={addedToCart} busy={addingToCart}
+                  onAdd={async () => {
                     setAddingToCart(true)
-                    const ok = await addToCart(productId, quantity)
-                    setAddingToCart(false)
-                    if (ok) {
-                      setAddedToCart(true)
-                      setTimeout(() => setAddedToCart(false), 2000)
-                    }
-                  }}
-                  disabled={addingToCart || buyingNow}
-                  className={`w-full max-w-[605px] h-[50px] font-semibold text-[16px] uppercase tracking-wide transition-all disabled:cursor-not-allowed ${
-                    addingToCart || addedToCart
-                      ? 'bg-[#4348AE] text-white'
-                      : 'bg-[#BCC2F4] text-black hover:bg-[#A8AFEB]'
-                  }`}
-                >
-                  {addingToCart ? 'Додаю…' : addedToCart ? '✓ Додано в кошик' : 'Додати в кошик'}
-                </button>
+                    try {
+                      if (await addToCart(productId, quantity)) {
+                        setAddedToCart(true)
+                        setTimeout(() => setAddedToCart(false), 2000)
+                      }
+                    } finally { setAddingToCart(false) }
+                  }} />
                 <button
                   onClick={async () => {
                     // Товар уже в кошику — просто ведемо на оформлення (раніше додавали
@@ -1673,6 +1673,7 @@ export default function ProductPage() {
                 >
                   {buyingNow ? 'Додаю…' : 'Купити в один клік'}
                 </button>
+                <GlobeLink />
                 <WishlistButton productId={productId} variant="full" className="w-full max-w-[605px]" />
               </div>
               </>
@@ -1680,6 +1681,7 @@ export default function ProductPage() {
 
               {/* Теги — після кнопок покупки й компактно (13.12.2026): на телефоні
                   великі теги відсували «Додати в кошик» за межі екрана. */}
+              {purpose && <details className="mt-4 text-sm sm:hidden"><summary>Повна назва</summary><p className="py-2">{product.name}</p></details>}
               <ProductTags tags={product.tags} />
             </div>
           </div>
@@ -1717,6 +1719,7 @@ export default function ProductPage() {
       <DeliverySection />
 
       <Footer />
+      <div aria-hidden style={{height:'var(--buy-height,0px)'}} />
     </main>
   )
 }

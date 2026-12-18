@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef, ReactNode } from 'react'
 import { giftCountForSubtotal, giftMasksForSubtotal, GiftLine } from '@/lib/giftMasks'
+import { funnel } from '@/components/analytics/PurchaseTracker'
 import { metaTrack } from '@/lib/metaPixel'
 import { loadSession } from '@/lib/sessionBootstrap'
 import { PROMO_MIN_SUBTOTAL } from '@/lib/promoCodes'
@@ -237,6 +238,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       {
         const added = (data.items as CartItem[] | undefined)?.find((it) => it.product_id === productId)
         const price = Number(added?.product?.sale_price) || 0
+        funnel('add_to_cart', { value:price * quantity, items:[{item_id:productId, price, quantity}] })
         metaTrack('AddToCart', {
           content_ids: [productId],
           content_type: 'product',

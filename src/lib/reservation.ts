@@ -112,6 +112,8 @@ export async function releaseOrderStock(
       SET status = ${status},
           payment_status = ${paymentStatus},
           notes = ${note},
+          cancelled_at = CASE WHEN ${status}::text = 'cancelled' THEN coalesce(cancelled_at,${now}) ELSE cancelled_at END,
+          refunded_at = CASE WHEN ${paymentStatus}::text = 'refunded' THEN coalesce(refunded_at,${now}) ELSE refunded_at END,
           stock_released_at = ${now},
           updated_at = ${now}
       WHERE id = ${orderId}

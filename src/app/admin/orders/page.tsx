@@ -275,7 +275,7 @@ function OrderCard({ o, registered }: { o: Order; registered: boolean }) {
           </p>
           {o.payment_status === 'pending' && o.payment_returned_at ? (
             <p className="text-[12px] font-semibold text-[#047857]">
-              Оплачено онлайн — перевірте в Platon
+              Очікуємо підтвердження — перевірте в Platon
             </p>
           ) : (
             <p className="text-[12px] text-[#666]">

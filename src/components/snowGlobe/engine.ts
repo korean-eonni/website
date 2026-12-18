@@ -315,7 +315,7 @@ function tick(){
 
 /* ---------- sound (Web Audio, no files): modern & soft — airy textures, warm pad, gentle pop. No bells. ---------- */
 const SFX=(()=>{
-  let ac=null, out=null, space=null, muted=false, noiseBuf=null;
+  let ac=null, out=null, space=null, muted=true, noiseBuf=null;
   // 15.12.2026: звуки кулі ГРАЮТЬ ПОВЕРХ музики людини, а не зупиняють її.
   // Раніше тут був «режим відтворення» (playback) і безперервний тихий аудіофайл —
   // через це на iPhone музика в навушниках зупинялась і не вмикалась, поки людина на
@@ -434,6 +434,8 @@ if(typeof DeviceMotionEvent!=='undefined' && !needsPerm) attachMotion();       /
 // iPhone: доступ до руху більше не просимо — кулю трусять один раз, дотиком
 $('globe').addEventListener('click',()=>{ doShake(); });         // the button sits inside the globe, so a click anywhere shakes
 $('close').addEventListener('click',closeGlobe);
+$('snd').classList.add('off')
+$('snd').setAttribute('aria-label','Увімкнути звук')
 $('snd').addEventListener('click',()=>{const m=SFX.toggle();$('snd').classList.toggle('off',m);$('snd').setAttribute('aria-label',m?'Увімкнути звук':'Вимкнути звук');});
 ov.addEventListener('click',e=>{ if(e.target===ov) closeGlobe(); });
 // Браузер вмикає звук лише після дотику/кліку. Тому «будимо» звук при будь-якому дотику до сайту,

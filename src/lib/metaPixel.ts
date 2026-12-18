@@ -16,6 +16,7 @@ export function metaTrack(event: string, params: Record<string, unknown> = {}, e
   try {
     if (eventId) fbq('track', event, params, { eventID: eventId })
     else fbq('track', event, params)
+    return true
   } catch {
     /* піксель не має ламати сайт */
   }

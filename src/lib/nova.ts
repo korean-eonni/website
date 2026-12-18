@@ -195,6 +195,9 @@ export async function refreshShipments(orderId?: string) {
         CASE WHEN ${received && !collected} AND o.payment_method='cash_on_delivery'
           THEN ' · Звірте післяплату та суму' ELSE '' END,
       status=CASE WHEN ${received} THEN 'delivered' WHEN ${accepted} AND o.status <> 'delivered' THEN 'shipped' ELSE o.status END,
+      delivered_at=CASE WHEN ${received} THEN coalesce(o.delivered_at,${new Date().toISOString()}) ELSE o.delivered_at END,
+      payment_confirmed_at=CASE WHEN ${collected} AND o.payment_method='cash_on_delivery' AND o.payment_status='pending'
+        THEN coalesce(o.payment_confirmed_at, to_char(now() AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')) ELSE o.payment_confirmed_at END,
       payment_status=CASE WHEN ${collected} AND o.payment_method='cash_on_delivery' AND o.payment_status='pending'
         THEN 'paid' ELSE o.payment_status END
       FROM changed c WHERE o.id=c.order_id`

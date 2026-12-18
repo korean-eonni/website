@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import { useCart } from '@/contexts/CartContext'
 import { useAuth } from '@/contexts/AuthContext'
@@ -30,6 +31,32 @@ export default function CartDropdown() {
   const [promoItems, setPromoItems] = useState<string[]>([])
   const dropdownRef = useRef<HTMLDivElement>(null)
   const router = useRouter()
+  const panel = useRef<HTMLDivElement>(null)
+  const [mobile, setMobile] = useState(false)
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 767px)')
+    const update = () => setMobile(mq.matches)
+    update()
+    mq.addEventListener('change', update)
+    return () => mq.removeEventListener('change', update)
+  }, [])
+  useEffect(() => {
+    if (!isOpen) return
+    const close = () => setIsOpen(false)
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        close()
+        dropdownRef.current?.querySelector('button')?.focus()
+      }
+    }
+    window.addEventListener('keydown', escape)
+    window.addEventListener('eonni:open-globe', close)
+    return () => {
+      window.removeEventListener('keydown', escape)
+      window.removeEventListener('eonni:open-globe', close)
+    }
+  }, [isOpen])
+  const renderPanel = (child: React.ReactElement) => mobile ? createPortal(child, document.body) : child
 
   // Only PAID items are counted in the icon badge. The free masks are still
   // listed inside the cart, but counting them here made the badge read "3" for
@@ -90,7 +117,7 @@ export default function CartDropdown() {
   // Close dropdown when clicking outside
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node) && !panel.current?.contains(event.target as Node)) {
         setIsOpen(false)
       }
     }
@@ -174,13 +201,16 @@ export default function CartDropdown() {
       </AnimatePresence>
 
       {/* Dropdown */}
-      {isOpen && (
-        <div 
-          data-no-drag
-          className={`absolute right-0 ${docked ? 'bottom-full mb-2' : 'top-full mt-2'} w-[calc(100vw-32px)] sm:w-[380px] max-w-[380px] bg-[#E2F9FF] rounded-[16px] shadow-[0_10px_40px_rgba(0,0,0,0.15)] border border-[#E5E5E5] z-50`}
-          style={{ right: 'max(-16px, calc(-50vw + 50% + 16px))' }}
+      {isOpen && renderPanel(
+        <div data-no-drag data-lenis-prevent ref={panel} data-cart-panel
+          className="flex flex-col overflow-y-auto overscroll-contain bg-[#E2F9FF] rounded-[16px] shadow-xl border border-[#E5E5E5]"
+          style={mobile ? {position:'fixed', left:16, right:16, zIndex:180,
+            maxHeight:'calc(100dvh - 140px - env(safe-area-inset-bottom))',
+            ...(docked ? {bottom:'calc(110px + env(safe-area-inset-bottom))'} : {top:102})}
+            : {position:'absolute',right:-16,width:380,zIndex:50,...(docked ? {bottom:'calc(100% + 8px)'} : {top:'calc(100% + 8px)'})}}
         >
-          <div className="p-4 border-b border-[#E5E5E5]">
+          <div className="px-4 py-2 flex items-center justify-between border-b border-[#E5E5E5]">
+            <button type="button" aria-label="Закрити кошик" className="order-last h-11 w-11 text-2xl" onClick={() => setIsOpen(false)}>×</button>
             <h3 className="font-bebas text-[24px] text-black">Кошик</h3>
           </div>
 
@@ -207,7 +237,7 @@ export default function CartDropdown() {
           ) : (
             <>
               {/* Cart Items */}
-              <div className="max-h-[320px] overflow-y-auto">
+              <div className="max-h-[320px] min-h-[90px] overflow-y-auto overscroll-contain">
                 {items.map((item) => (
                   <div key={item.id} className="flex gap-3 p-4 border-b border-[#F0F0F0] last:border-0">
                     {/* Product Image */}
@@ -308,7 +338,7 @@ export default function CartDropdown() {
               </div>
 
               {/* Footer */}
-              <div className="p-4 bg-[#F8F7FB]">
+              <div className="shrink-0 p-3 sm:p-4 bg-[#F8F7FB]">
                 {memberApplied && (
                   <div className="flex items-center justify-between mb-2 text-[13px] font-semibold text-[#E84A8A]">
                     <span>{MEMBER_DISCOUNT_LABEL}</span>
@@ -326,7 +356,7 @@ export default function CartDropdown() {
                   <span className="font-bebas text-[24px] text-black">₴{total.toFixed(0)}</span>
                 </div>
                 
-                <div className="flex gap-3">
+                <div className="flex gap-2 max-[380px]:flex-col">
                   <Link
                     href="/cart"
                     onClick={() => setIsOpen(false)}
@@ -350,4 +380,3 @@ export default function CartDropdown() {
     </div>
   )
 }
-

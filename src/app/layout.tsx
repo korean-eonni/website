@@ -11,6 +11,7 @@ import SnowGlobeGift from '@/components/snowGlobe/SnowGlobeGift'
 import WinterCartBurst from '@/components/winter/WinterCartBurst'
 import LenisProvider from '@/components/providers/LenisProvider'
 import MicrosoftClarity from '@/components/analytics/MicrosoftClarity'
+import PurchaseTracker from '@/components/analytics/PurchaseTracker'
 import GoogleTag from '@/components/analytics/GoogleTag'
 import AdAttributionCapture from '@/components/analytics/AdAttributionCapture'
 import MetaPixel from '@/components/analytics/MetaPixel'
@@ -215,6 +216,7 @@ export default function RootLayout({
               <SnowGlobeGift />
               <WinterCartBurst />
               <PendingPaymentWatcher />
+              <PurchaseTracker />
             </WishlistProvider>
           </CartProvider>
         </AuthProvider>

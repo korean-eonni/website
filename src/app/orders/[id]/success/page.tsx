@@ -9,8 +9,6 @@ import { useCart } from '@/contexts/CartContext'
 import { useAuth } from '@/contexts/AuthContext'
 import Link from 'next/link'
 import Image from 'next/image'
-import { GOOGLE_ADS_PURCHASE_SEND_TO } from '@/components/analytics/GoogleTag'
-import { metaTrack } from '@/lib/metaPixel'
 import { forgetPendingPayment } from '@/components/PendingPaymentWatcher'
 
 type Order = {
@@ -38,31 +36,6 @@ type OrderItem = {
   product_image: string | null
   quantity: number
   price: number
-}
-
-/** Ukrainian phone → E.164 (+380XXXXXXXXX), or undefined if it doesn't look valid. */
-function toE164(phone: string | null | undefined): string | undefined {
-  const digits = (phone || '').replace(/\D/g, '')
-  if (/^380\d{9}$/.test(digits)) return `+${digits}`
-  if (/^0\d{9}$/.test(digits)) return `+38${digits}`
-  if (/^\d{9}$/.test(digits)) return `+380${digits}`
-  return undefined
-}
-
-/** user_data for Google Ads enhanced conversions (hashed by gtag before sending). */
-function buildEnhancedConversionData(order: Order) {
-  const email = (order.email || '').trim().toLowerCase()
-  const phone = toE164(order.phone)
-  const first = (order.first_name || '').trim()
-  const last = (order.last_name || '').trim()
-  if (!email && !phone) return null
-  return {
-    ...(email ? { email } : {}),
-    ...(phone ? { phone_number: phone } : {}),
-    ...(first || last
-      ? { address: { first_name: first, last_name: last, country: 'UA' } }
-      : {}),
-  }
 }
 
 export default function OrderSuccessPage() {
@@ -108,51 +81,31 @@ export default function OrderSuccessPage() {
     fetch(`/api/orders/${order.id}/returned`, { method: 'POST' }).catch(() => {})
   }, [order])
 
-  // Google Ads: конверсія «Покупка» — один раз на замовлення, із сумою і номером.
   useEffect(() => {
-    if (!order || order.payment_status === 'failed') return
-    const key = `ads_conv_${order.id}`
-    try {
-      if (localStorage.getItem(key)) return
-    } catch {}
-    const w = window as unknown as { gtag?: (...args: unknown[]) => void; dataLayer?: unknown[] }
-    const params = {
-      send_to: GOOGLE_ADS_PURCHASE_SEND_TO,
-      value: Number(order.total_amount) || 0,
-      currency: 'UAH',
-      transaction_id: String(order.id),
+    if (!order || order.payment_status !== 'pending') return
+    const changed = (e: Event) => {
+      const paid = (e as CustomEvent<Order>).detail
+      if (paid.id === order.id) setOrder(paid)
     }
-    // Розширені конверсії: gtag сам нормалізує й хешує (SHA-256) ці дані перед
-    // відправкою — у Google не йде відкритий email чи телефон.
-    const userData = buildEnhancedConversionData(order)
-    if (typeof w.gtag === 'function') {
-      if (userData) w.gtag('set', 'user_data', userData)
-      w.gtag('event', 'conversion', params)
-    } else {
-      w.dataLayer = w.dataLayer || []
-      if (userData) w.dataLayer.push(['set', 'user_data', userData])
-      w.dataLayer.push(['event', 'conversion', params])
+    window.addEventListener('eonni:paid', changed)
+    // Check the page itself even with browser storage disabled or a bank app redirect.
+    const timers = order.payment_method !== 'platon' ? [] : [2500,8000,20000,60000].map(delay =>
+      window.setTimeout(async () => {
+        try {
+          const res = await fetch('/api/orders/' + order.id, {cache:'no-store'})
+          if (!res.ok) return
+          const data = await res.json()
+          if (data.order?.payment_status !== 'pending' && data.order?.id === order.id) {
+            setOrder(data.order)
+            setReceipt(data.receiptUrl || null)
+            setQueued(!!data.receiptQueued)
+          }
+        } catch {}
+      }, delay))
+    return () => {
+      window.removeEventListener('eonni:paid', changed)
+      timers.forEach(t => window.clearTimeout(t))
     }
-    try {
-      localStorage.setItem(key, '1')
-    } catch {}
-  }, [order])
-
-  // Піксель Meta: «Покупка» — один раз на замовлення (eventID = номер замовлення).
-  useEffect(() => {
-    if (!order || order.payment_status === 'failed') return
-    const key = `meta_purchase_${order.id}`
-    try {
-      if (localStorage.getItem(key)) return
-    } catch {}
-    metaTrack(
-      'Purchase',
-      { value: Number(order.total_amount) || 0, currency: 'UAH', content_type: 'product' },
-      String(order.id),
-    )
-    try {
-      localStorage.setItem(key, '1')
-    } catch {}
   }, [order])
 
   // Кошик для онлайн-оплати чистить callback Platon уже після підтвердження,
@@ -160,12 +113,12 @@ export default function OrderSuccessPage() {
   // шапці ще висіли б старі цифри.
   useEffect(() => {
     void refreshCart()
-  }, [refreshCart])
+  }, [refreshCart, order?.payment_status])
 
   // Оплата карткою пройшла — тепер «витрачаємо» промокод, подарунок з кулі й знижку
   // Skin Test (для оплати при отриманні це робиться одразу на оформленні).
   useEffect(() => {
-    if (!order || order.payment_method !== 'platon' || order.payment_status === 'failed') return
+    if (!order || order.payment_method !== 'platon' || order.payment_status !== 'paid') return
     removePromo()
     clearGlobeGift()
     try { localStorage.removeItem('eonni_promo') } catch { /* ignore */ }
@@ -209,11 +162,17 @@ export default function OrderSuccessPage() {
                   </svg>
                 </div>
                 <h1 className="font-bebas uppercase text-[44px] leading-[48px] sm:text-[56px] sm:leading-[60px] text-black mb-4">
-                  Ура, ваше замовлення прийняте!
+                  {order.status === 'cancelled' ? 'Замовлення скасовано' : 'Ваше замовлення прийняте!'}
                 </h1>
                 <p className="text-[18px] font-semibold text-black">
                   № {order.id}
                 </p>
+                {order.payment_method === 'platon' && order.status !== 'cancelled' &&
+                  <p role="status" className="mt-3 font-semibold">
+                    {order.payment_status === 'paid' ? 'Оплату підтверджено' :
+                      order.payment_status === 'pending' ? 'Очікуємо підтвердження Platon. Повторно платити не потрібно.' :
+                      order.payment_status === 'refunded' ? 'Оплату повернено' : 'Оплату не підтверджено'}
+                  </p>}
                 <p className="mt-3 text-[18px] text-[#666] max-w-md mx-auto">
                   <Link className="underline text-[#4348AE]" href={order.limited ? '/account?tab=orders' : '/orders/' + order.id}>
                     {order.limited ? 'Увійти, щоб переглянути замовлення' : 'Переглянути замовлення та доставку'}
@@ -326,4 +285,3 @@ export default function OrderSuccessPage() {
     </main>
   )
 }
-

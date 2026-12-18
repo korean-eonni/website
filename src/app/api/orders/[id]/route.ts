@@ -43,6 +43,7 @@ export async function GET(
     const receiptUrl = receipt.rows[0]?.fiscal_code
       ? 'https://api.checkbox.ua/api/v1/receipts/' + saleId(orderId) + '/pdf' : null
     return NextResponse.json({
+      adminView: admin,
       order: admin ? order : publicOrder(order),
       items: admin ? items : items.map(publicItem),
       receiptUrl, receiptQueued: receipt.rows.length > 0,

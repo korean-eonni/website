@@ -399,7 +399,7 @@ const TYPE_INTRO: Record<SkinType, { hook: string; body: string }> = {
 }
 
 export default function SkinTestPage() {
-  const { addToCart } = useCart()
+  const { addToCart, items } = useCart()
   const [gender, setGender] = useState<Gender | null>(null)
   const [current, setCurrent] = useState(0)
   // Each answer is a list of selected option indices (single-choice = 1 element).
@@ -569,6 +569,18 @@ export default function SkinTestPage() {
     void loadRecs()
   }, [done, result, loadRecs])
 
+  const [tier, setTier] = useState(2)
+  const routine = recs || []
+  const priority = ['cream', 'cleanser', 'spf']
+  const ranked = [...routine].sort((a,b) => {
+    const rank = (r: Rec) => priority.includes(r.slotKey) ? priority.indexOf(r.slotKey) : 3
+    return rank(a) - rank(b) || Number(a.price) - Number(b.price)
+  })
+  const plans = [1, Math.min(3, routine.length - 1), routine.length].map(n =>
+    routine.filter(r => ranked.slice(0, n).includes(r)))
+  const selection = plans[tier]
+  const bundle = tier === 2 && selection.length >= 3
+  const inCart = (id: string) => items.some(item => item.product_id === id && Number(item.product?.sale_price) > 0)
   const addAll = async () => {
     if (!recs || addingAll) return
     setAddingAll(true)
@@ -577,7 +589,8 @@ export default function SkinTestPage() {
     // діє лише на повний набір, тож достатньо однієї відмови, щоб набір
     // втратив сенс.
     const failed: string[] = []
-    for (const r of recs) {
+    for (const r of selection) {
+      if (inCart(r.id)) continue
       if (!(await addToCart(r.id, 1))) failed.push(r.name)
     }
     setAddingAll(false)
@@ -596,12 +609,12 @@ export default function SkinTestPage() {
     }
     // Activate the 10% skin-test bundle promo + remember the bundle's items, so the
     // discount only holds while ALL of them stay in the cart.
-    try {
+    if (bundle) try {
       localStorage.setItem('eonni_promo', 'SKINTEST10')
       localStorage.setItem('eonni_promo_items', JSON.stringify(recs.map((r) => r.id)))
     } catch { /* ignore */ }
     setAddedAll(true)
-    trackSkinTest('add_all', { skinType: result?.type, gender })
+    if (bundle) trackSkinTest('add_all', { skinType: result?.type, gender })
     setTimeout(() => setAddedAll(false), 2500)
   }
 
@@ -683,7 +696,7 @@ export default function SkinTestPage() {
                   <p className="mt-1 font-gilroy text-[13px] leading-[19px] text-[#666]">Результат одразу після останнього питання, реєстрація не потрібна.</p>
                 </div>
                 <div className="rounded-[16px] bg-white/80 ring-1 ring-[#F6C9E2] px-4 py-3">
-                  <p className="font-gilroy font-semibold text-[15px] text-[#E84A8A]">−10% на підібраний догляд</p>
+                  <p className="font-gilroy font-semibold text-[15px] text-[#E84A8A]">−10% на повний набір від 3 засобів</p>
                   <p className="mt-1 font-gilroy text-[13px] leading-[19px] text-[#666]">Знижка діє, якщо додати в кошик увесь рекомендований догляд кнопкою «Додати весь догляд у кошик». Зі знижкою за реєстрацію — до −20% на перше замовлення.</p>
                 </div>
               </div>
@@ -861,8 +874,16 @@ export default function SkinTestPage() {
 
                 {!recsLoading && recs && recs.length > 0 && (
                   <>
+                    <div className="mb-5 flex justify-center gap-1">
+                      {plans.map((plan, i) => i < 2 && (plan.length >= routine.length || plan.length <= i) ? null :
+                        <button type="button" key={i} aria-pressed={tier === i} disabled={addingAll} onClick={() => { setTier(i); setAddedAll(false) }}
+                          className="flex-1 rounded-xl border border-[#BCC2F4] py-3 text-sm aria-pressed:bg-[#4348AE] aria-pressed:text-white">
+                          {['Старт','Основний','Повний'][i]}
+                          <strong className="block">{plan.reduce((sum,r) => sum + Number(r.price),0)} ₴</strong>
+                        </button>)}
+                    </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
-                      {recs.map((r) => (
+                      {selection.map((r) => (
                         <div key={r.slotKey} className="flex flex-col rounded-[18px] border border-[#ECECF3] bg-white overflow-hidden shadow-[0_2px_12px_rgba(0,0,0,0.05)] hover:shadow-[0_8px_24px_rgba(96,70,163,0.14)] transition-shadow duration-200">
                           <Link href={`/product/${r.id}`} className="relative block aspect-square bg-[#F8F7FB]">
                             {r.image && <Image src={r.image} alt={r.name} fill className="object-contain p-3 sm:p-4" sizes="(min-width: 640px) 340px, 92vw" />}
@@ -884,12 +905,12 @@ export default function SkinTestPage() {
                               </div>
                               <button
                                 type="button"
-                                onClick={() => addOne(r.id)}
+                                disabled={addingAll || !!addingId || inCart(r.id)} onClick={() => addOne(r.id)}
                                 className={`mt-2.5 w-full h-[42px] rounded-[12px] text-[14px] font-semibold transition-colors ${
                                   addedId === r.id || addingId === r.id ? 'bg-[#4348AE] text-white' : 'bg-[#E2F9FF] text-black hover:bg-[#cdeef6]'
                                 }`}
                               >
-                                {addingId === r.id ? 'Додаю…' : addedId === r.id ? '✓ Додано' : 'У кошик'}
+                                {addingId === r.id ? 'Додаю…' : addedId === r.id || inCart(r.id) ? '✓ Додано' : 'У кошик'}
                               </button>
                             </div>
                           </div>
@@ -901,7 +922,7 @@ export default function SkinTestPage() {
                       <button
                         type="button"
                         onClick={addAll}
-                        disabled={addingAll}
+                        disabled={addingAll || !!addingId}
                         className={`inline-flex items-center justify-center gap-2 h-[56px] px-10 rounded-[14px] text-[16px] font-semibold transition-colors shadow-[0_4px_16px_rgba(96,70,163,0.3)] disabled:cursor-not-allowed ${
                           addedAll || addingAll ? 'bg-[#373B8A] text-white' : 'bg-[#4348AE] text-white hover:bg-[#373B8A]'
                         }`}
@@ -909,15 +930,10 @@ export default function SkinTestPage() {
                         {addingAll ? (
                           'Додаю…'
                         ) : addedAll ? (
-                          '✓ Додано у кошик зі знижкою −10%'
-                        ) : (
-                          <>
-                            🛒 Додати весь догляд у кошик
-                            <span className="bg-[#E84A8A] text-white text-[13px] font-bold rounded-full px-2 py-0.5">−10%</span>
-                          </>
-                        )}
+                          '✓ Додано в кошик'
+                        ) : 'Додати добірку в кошик'}
                       </button>
-                      <p className="mt-2 text-[13px] text-[#666]">Знижка 10% на весь набір застосується в кошику автоматично</p>
+                      {bundle && <p className="mt-2 text-[13px] text-[#666]">−10% за повний набір у кошику. Знижку побачите перед оплатою.</p>}
                     </div>
                   </>
                 )}

@@ -70,6 +70,10 @@ export type Order = {
   /** Коли покупець повернувся з Platon на сторінку «Дякуємо» (оплата карткою).
    *  Це ще НЕ підтвердження оплати (його дає лише callback Platon), але таке
    *  замовлення не скасовується автоматично й позначається в адмінці. */
+  delivered_at?: string | null
+  cancelled_at?: string | null
+  refunded_at?: string | null
+  payment_confirmed_at?: string | null
   payment_returned_at?: string | null
   /** Яка коробка пішла з посилкою (заповнює адмін на сторінці «Фото посилки»). */
   parcel_box?: 'small' | 'large' | null
@@ -234,6 +238,10 @@ export async function ensureUserSchema() {
     sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS cart_session TEXT;`,
     sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS ad_attribution TEXT;`,
     sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS visit_source TEXT;`,
+    sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_confirmed_at TEXT,
+      ADD COLUMN IF NOT EXISTS delivered_at TEXT,
+      ADD COLUMN IF NOT EXISTS cancelled_at TEXT,
+      ADD COLUMN IF NOT EXISTS refunded_at TEXT;`,
     sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_returned_at TEXT;`,
     // Посилка: яка коробка пішла і що поклали в подарунок (для підрахунку витрат).
     sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS parcel_box TEXT;`,
@@ -739,11 +747,11 @@ export async function updateOrderStatus(id: string, status: Order['status'], tra
   await ensureUserSchema()
   const now = new Date().toISOString()
   
-  if (trackingNumber) {
-    await sql`UPDATE orders SET status = ${status}, tracking_number = ${trackingNumber}, updated_at = ${now} WHERE id = ${id}`
-  } else {
-    await sql`UPDATE orders SET status = ${status}, updated_at = ${now} WHERE id = ${id}`
-  }
+  await sql`UPDATE orders SET status = ${status},
+    tracking_number = coalesce(${trackingNumber || null},tracking_number),
+    delivered_at = CASE WHEN ${status}::text = 'delivered' THEN coalesce(delivered_at,${now}) ELSE delivered_at END,
+    cancelled_at = CASE WHEN ${status}::text = 'cancelled' THEN coalesce(cancelled_at,${now}) ELSE cancelled_at END,
+    updated_at = ${now} WHERE id = ${id}`
 }
 
 /** Покупець повернувся з Platon на «Дякуємо»: записуємо час (лише перший раз). */
@@ -759,7 +767,10 @@ export async function markPaymentReturned(id: string): Promise<void> {
 export async function updatePaymentStatus(id: string, paymentStatus: Order['payment_status']): Promise<void> {
   await ensureUserSchema()
   const now = new Date().toISOString()
-  await sql`UPDATE orders SET payment_status = ${paymentStatus}, updated_at = ${now} WHERE id = ${id}`
+  await sql`UPDATE orders SET payment_status = ${paymentStatus},
+    refunded_at = CASE WHEN ${paymentStatus}::text = 'refunded' THEN coalesce(refunded_at,${now}) ELSE refunded_at END,
+    payment_confirmed_at = CASE WHEN ${paymentStatus}::text = 'paid' AND payment_status <> 'paid'
+      THEN COALESCE(payment_confirmed_at, ${now}) ELSE payment_confirmed_at END, updated_at = ${now} WHERE id = ${id}`
 }
 
 /**
@@ -770,7 +781,7 @@ export async function markPendingOrderPaid(id: string): Promise<boolean> {
   await ensureUserSchema()
   const now = new Date().toISOString()
   const { rows } = await sql`
-    WITH paid AS (UPDATE orders SET payment_status = 'paid', updated_at = ${now}
+    WITH paid AS (UPDATE orders SET payment_status = 'paid', payment_confirmed_at = COALESCE(payment_confirmed_at, ${now}), updated_at = ${now}
     WHERE id = ${id} AND payment_status = 'pending' AND status <> 'cancelled' AND stock_released_at IS NULL
     RETURNING id, payment_method
     ), queued AS (
@@ -793,7 +804,7 @@ export async function markPaidAfterAutoCancel(id: string, note: string): Promise
   const now = new Date().toISOString()
   await sql`
     WITH paid AS (UPDATE orders
-    SET payment_status = 'paid',
+    SET payment_status = 'paid', payment_confirmed_at = COALESCE(payment_confirmed_at, ${now}),
         status = 'pending',
         notes = COALESCE(notes, '') || ${' | ' + note},
         updated_at = ${now}
@@ -976,4 +987,3 @@ export async function mergeGuestCartToUser(sessionId: string, userId: string): P
     }
   }
 }
-

@@ -1,3 +1,4 @@
+import { sameAmount } from '@/lib/platonSettlement'
 import { processSale } from '@/lib/checkboxQueue'
 import { NextResponse } from 'next/server'
 import { verifyPlatonCallback } from '@/lib/platon'
@@ -54,6 +55,9 @@ export async function POST(request: Request) {
 
   // 10.12.2026: справжню оплату не губимо ніколи. Якщо замовлення вже скасоване
   // (таймером, самим покупцем чи в адмінці) — повертаємо його в роботу з приміткою.
+  if (body.status === 'SALE' && (body.currency !== 'UAH' || !sameAmount(body.amount, Number(order.total_amount)))) {
+    return new NextResponse('Payment mismatch', { status: 409 })
+  }
   if (body.status === 'SALE' && order.payment_status !== 'paid') {
     const paidNormally = order.status !== 'cancelled' && (await markPendingOrderPaid(orderId))
     if (paidNormally) {
