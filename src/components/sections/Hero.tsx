@@ -7,7 +7,6 @@ import Magnetic from '@/components/ui/Magnetic'
 import BlackFridaySlide from '@/components/sections/BlackFridaySlide'
 import { blackFridayPhase } from '@/lib/promo'
 import GlobeInvitation from '@/components/snowGlobe/GlobeInvitation'
-import CapsuleSnow from '@/components/winter/CapsuleSnow'
 import { WINTER_DECOR } from '@/lib/winterDecor'
 import mask from './VitaGift.module.css'
 import { useCart } from '@/contexts/CartContext'
@@ -288,8 +287,6 @@ function Carousel({ bf, vita }: { bf: boolean; vita: boolean }) {
         ))}
       </div>
 
-      {/* Новорічний «сніг» з капсул */}
-      <CapsuleSnow />
       {slides[currentSlide] !== 'vita' && <GlobeInvitation giftPoster={slides[currentSlide] === 'gifts'} />}
 
       {count > 1 && (
