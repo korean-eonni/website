@@ -1,0 +1,80 @@
+/* Stays on the first poster layer, below navigation and the scrolling catalogue. */
+.invite {
+  position: absolute;
+  left: clamp(20px, 2.3vw, 44px);
+  bottom: min(3.4svh, 34px);
+  font-size: clamp(17px, min(1.78vw, 3.05svh), 30px);
+  line-height: 1.09;
+  color: #40338e;
+  font-weight: 500;
+  z-index: 22;
+}
+.play {
+  display: flex;
+  align-items: flex-end;
+  text-align: left;
+  border-radius: 1.1em;
+}
+.orb {
+  flex: none;
+  position: relative;
+  width: 6.45em;
+  height: 6.45em;
+  z-index: 1;
+  filter: drop-shadow(0 .16em .17em rgba(42,20,76,.29));
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 4.88em;
+  width: 11.45em;
+  gap: .34em;
+  margin: 0 0 .46em -1.83em;
+  padding: 0 1.15em 0 1.9em;
+  border-radius: 1.12em;
+  border: 1px solid #b5a3f5;
+  background: linear-gradient(155deg, #fffffff5, #f8f4ffed 61%, #e7dafaed);
+  box-shadow: 0 .28em .64em rgba(42,20,76,.2);
+}
+.card strong { font-weight: 750; }
+.card > span { font-size: .71em; color: #5647ac; }
+.close {
+  position: absolute;
+  right: .13em;
+  top: 1.17em;
+  display: grid;
+  place-items: center;
+  width: max(38px, 1.8em);
+  height: max(38px, 1.8em);
+  color: #5948ba;
+  border-radius: 50%;
+}
+.play:focus-visible, .close:focus-visible { outline: 3px solid #413296; outline-offset: 2px; }
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .orb { transition: transform .3s ease; }
+  .play:hover .orb { transform: translateY(-4px) rotate(-4deg); }
+  .close:hover { background: #e5defb; }
+}
+@media (max-width:1023px) {
+  .invite { left: 2vw; bottom: 43px; font-size: clamp(14px, 4.2vw, 17px); }
+  .orb { width: 5.75em; height: 5.75em; }
+  .card { margin-bottom: .26em; width: 11.85em; padding-left: 1.7em; }
+  .close { top: .57em; right: 0; }
+  .close svg { width: 15px; }
+}
+@media (min-width:1024px) and (max-height:720px) {
+  .invite { bottom: 12px; font-size: 16px; }
+}
+@media (max-width:340px) {
+  .invite { left: 0; font-size: 13px; }
+}
+@media (max-height:540px) {
+  .invite { bottom: 8px; font-size: 13px; }
+}
+@media (max-height:540px) and (max-width:600px) {
+  .invite { bottom: 39px; }
+}
+:global(body:has([data-cart-panel], [aria-label="Закрити меню"], [role="dialog"][aria-modal="true"])) .invite {
+  visibility: hidden;
+}

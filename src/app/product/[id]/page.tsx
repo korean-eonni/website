@@ -5,7 +5,7 @@ import EasyReviewForm from '@/components/reviews/EasyReviewForm'
 import { useAuth } from '@/contexts/AuthContext'
 import { FREE_SHIPPING_THRESHOLD } from '@/lib/shipping'
 import { memberPrice } from '@/lib/memberDiscount'
-import { boxDescription } from '@/lib/giftSets'
+import { boxDescription, giftSetSavings } from '@/lib/giftSets'
 import { GlobeLink } from '@/components/cart/PromoGift'
 import StickyPurchase from '@/components/StickyPurchase'
 import { useEffect, useRef, useState } from 'react'
@@ -28,7 +28,6 @@ type Product = {
   name: string
   short_description: string | null
   long_description: string | null
-  separatePrice?: number
   sale_price: number | null
   original_price: number | null
   discount_amount: number | null
@@ -1495,6 +1494,7 @@ export default function ProductPage() {
 
   // Немає залишку (або товар помічено «Скоро в наявності») → купити не можна.
   // Правило те саме, що в каталозі — src/lib/stock.ts.
+  const savings = giftSetSavings(product)
   const soldOut = isUnavailable(product)
   // Скільком одиницям сервер скаже «так»: той самий ліміт перевіряє /api/cart.
   const orderLimit = Math.max(1, maxOrderable(product))
@@ -1566,9 +1566,9 @@ export default function ProductPage() {
                 )}
               </div>
 
-              {Number(product.separatePrice) > Number(product.sale_price) && (
+              {savings > 0 && (
                 <p className="mb-4 text-sm font-semibold text-[#4348AE]">
-                  Окремо {product.separatePrice} ₴ · У наборі {product.sale_price} ₴ · Економія {Number(product.separatePrice) - Number(product.sale_price)} ₴
+                  Економія {savings} ₴ за набір
                 </p>
               )}
               <div className="mb-4 text-[13px] text-[#454565]">

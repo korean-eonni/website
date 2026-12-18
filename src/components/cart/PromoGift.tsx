@@ -216,13 +216,16 @@ export function GlobeLink() {
         <select className="block w-full bg-transparent font-semibold" value={globeGift.productId} onChange={e => chooseGlobeGift(e.target.value)}>
           {GLOBE_GIFTS.map(g => <option key={g.productId} value={g.productId}>{g.short}</option>)}
         </select>
-      </label> : <button type="button" onClick={() => window.dispatchEvent(new Event(OPEN_GLOBE_EVENT))} className="flex-1 text-left after:absolute after:inset-0">
-        Сніжна куля eonni<strong className="block">Обрати маску в подарунок →</strong>
-      </button>}
-      {!globeGift && <select aria-label="Обрати маску без гри" defaultValue="" className="relative z-10 h-11 w-[78px] bg-transparent text-xs font-semibold" onChange={e => { if (e.target.value) chooseGlobeGift(e.target.value) }}>
-        <option value="" disabled>Без гри</option>
-        {GLOBE_GIFTS.map(g => <option key={g.productId} value={g.productId}>{g.short} · 0 ₴</option>)}
-      </select>}
+      </label> : (
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new Event(OPEN_GLOBE_EVENT))}
+          className="flex-1 text-left after:absolute after:inset-0 after:rounded-2xl"
+        >
+          Маска в подарунок до замовлення
+          <strong className="block">Струснути сніжну кулю →</strong>
+        </button>
+      )}
     </div>
   )
 }

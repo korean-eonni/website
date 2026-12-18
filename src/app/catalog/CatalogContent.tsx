@@ -21,7 +21,7 @@ import DiscountBadge from '@/components/DiscountBadge'
 import GiftIdeaTag from '@/components/winter/GiftIdeaTag'
 import { WINTER_SELECTION_IDS } from '@/lib/winterSelection'
 import GiftBudgets from '@/components/GiftBudgets'
-import { GIFT_SET_IDS, separatePrice } from '@/lib/giftSets'
+import { GIFT_SET_IDS, giftSetSavings } from '@/lib/giftSets'
 
 // Pre-computed dominant packaging colour per product id (see
 // scripts/compute-product-colors.mjs). Used for the default "by colour" order:
@@ -230,12 +230,13 @@ function VolumeButton({ label, selected, onClick }: { label: string; selected: b
   )
 }
 
-function ProductCard({ product, onAddToCart, separate }: { separate: number; product: Product; onAddToCart: (productId: string) => Promise<boolean> }) {
+function ProductCard({ product, onAddToCart }: { product: Product; onAddToCart: (productId: string) => Promise<boolean> }) {
   const router = useRouter()
   // «adding» — запит у дорозі, «added» — сервер підтвердив. Галочку
   // малюємо лише за другим станом.
   const [adding, setAdding] = useState(false)
   const [added, setAdded] = useState(false)
+  const savings = giftSetSavings(product)
   const comingSoon = isComingSoon(product)
   const [notifyOpen, setNotifyOpen] = useState(false)
   const [notifyContact, setNotifyContact] = useState('')
@@ -460,8 +461,8 @@ function ProductCard({ product, onAddToCart, separate }: { separate: number; pro
                 ₴{product.original_price}
               </span>
             )}
-            {separate > Number(product.sale_price) && (
-              <span className="block w-full text-xs font-semibold text-[#4348AE]">Окремо {separate} ₴ · Економія {separate - Number(product.sale_price)} ₴</span>
+            {savings > 0 && (
+              <span className="block w-full text-xs font-semibold text-[#4348AE]">Економія {savings} ₴</span>
             )}
             {comingSoon && (
               <span className="inline-flex items-center rounded-full bg-[#4348AE] text-white text-[10px] sm:text-[11px] font-semibold px-2 py-1 whitespace-nowrap">
@@ -1505,7 +1506,7 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
                       </h2>
                       <div className="grid grid-cols-2 xl:grid-cols-3 gap-x-3 sm:gap-x-6 gap-y-6 sm:gap-y-10">
                         {bfShown.map((product) => (
-                          <ProductCard separate={separatePrice(product.id, products)} key={product.id} product={product} onAddToCart={addToCart} />
+                          <ProductCard key={product.id} product={product} onAddToCart={addToCart} />
                         ))}
                       </div>
                     </div>
@@ -1513,7 +1514,7 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
                   {restShown.length > 0 && (
                     <div className="grid grid-cols-2 xl:grid-cols-3 gap-x-3 sm:gap-x-6 gap-y-6 sm:gap-y-10">
                       {restShown.map((product) => (
-                        <ProductCard separate={separatePrice(product.id, products)} key={product.id} product={product} onAddToCart={addToCart} />
+                        <ProductCard key={product.id} product={product} onAddToCart={addToCart} />
                       ))}
                     </div>
                   )}

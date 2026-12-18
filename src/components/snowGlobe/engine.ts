@@ -157,6 +157,9 @@ function btnHtml(kind, n){
 function predHtml(anim){ return `<div class="plate ${anim?'mat':''}"><div class="k">Твоє передбачення на 2027</div><h3>${pred[0]}</h3><p>${pred[1]}</p></div>`; }
 
 function openGlobe(){
+  ov.inert=false;
+  ov.setAttribute('role','dialog');
+  ov.setAttribute('aria-modal','true');
   // маски декодуємо заздалегідь, щоб не підвисало, коли вони з'являються
   [1,2,3,4].forEach(n=>{ try{ const im=new Image(); im.src='/snow-globe/mask'+n+'.png'; im.decode&&im.decode().catch(()=>{}); }catch(e){} });
   gen++; root.querySelectorAll('.flyer').forEach(f=>f.remove());
@@ -167,7 +170,11 @@ function openGlobe(){
   ov.classList.add('on'); back.start(); front.start(); setTimeout(()=>{ const w=()=>{ try{SFX.warm()}catch(e){} }; (window.requestIdleCallback||setTimeout)(w,{timeout:1500}); },900); setTimeout(()=>{back.size();front.size();},80);
 }
 function closeGlobe(){ if(!ov.classList.contains('on')) return; ov.classList.remove('on');
-  if(busy){ gen++; busy=false; ov.classList.remove('busy'); root.querySelectorAll('.flyer').forEach(f=>f.remove()); slots.forEach(s=>s.innerHTML=''); render('',''); } setTimeout(()=>SFX.sleep(),2500); setTimeout(()=>{ if(!ov.classList.contains('on')){ back.stop(); front.stop(); } },900); opts.onClose && opts.onClose(picked); }
+  // Keep the fade-out and flying gift, but release the modal state immediately.
+  ov.inert=true;
+  ov.removeAttribute('role');
+  ov.removeAttribute('aria-modal');
+  if(busy){ gen++; busy=false; ov.classList.remove('busy'); root.querySelectorAll('.flyer').forEach(f=>f.remove()); slots.forEach(s=>s.innerHTML=''); render('',''); } setTimeout(()=>{ if(!ov.classList.contains('on')) SFX.sleep(); },3800); setTimeout(()=>{ if(!ov.classList.contains('on')){ back.stop(); front.stop(); } },900); opts.onClose && opts.onClose(picked); }
 let picked=false;
 
 async function doShake(){
@@ -315,7 +322,7 @@ function tick(){
 
 /* ---------- sound (Web Audio, no files): modern & soft — airy textures, warm pad, gentle pop. No bells. ---------- */
 const SFX=(()=>{
-  let ac=null, out=null, space=null, muted=true, noiseBuf=null;
+  let ac=null, out=null, space=null, muted=false, noiseBuf=null, winBuffer=null;
   // 15.12.2026: звуки кулі ГРАЮТЬ ПОВЕРХ музики людини, а не зупиняють її.
   // Раніше тут був «режим відтворення» (playback) і безперервний тихий аудіофайл —
   // через це на iPhone музика в навушниках зупинялась і не вмикалась, поки людина на
@@ -331,7 +338,13 @@ const SFX=(()=>{
     try{ ac=new C(); }catch(e){ return false; }
     const comp=ac.createDynamicsCompressor(); comp.threshold.value=-20; comp.ratio.value=3;
     const warm=ac.createBiquadFilter(); warm.type='lowpass'; warm.frequency.value=4200; warm.Q.value=.2;
-    out=ac.createGain(); out.gain.value=.6; out.connect(warm); warm.connect(comp); comp.connect(ac.destination);
+    // Decode once after the game opens. Use the same volume and mute switch as the shake.
+    fetch('/snow-globe/gift-saved.mp3')
+      .then(r => r.arrayBuffer())
+      .then(bytes => ac.decodeAudioData(bytes))
+      .then(buffer => { winBuffer=buffer; })
+      .catch(()=>{}); // The synthesized landing sound still works offline.
+    out=ac.createGain(); out.gain.value=muted?0:.6; out.connect(warm); warm.connect(comp); comp.connect(ac.destination);
     // soft "space": short diffuse reverb from a generated impulse
     space=ac.createConvolver(); const len=ac.sampleRate*2.2, ir=ac.createBuffer(2,len,ac.sampleRate);
     for(let c=0;c<2;c++){const d=ir.getChannelData(c); for(let i=0;i<len;i++){const e=1-i/len; d[i]=(Math.random()*2-1)*e*e*e;}}
@@ -385,7 +398,11 @@ const SFX=(()=>{
   return {
     unlock:init,
     sleep(){ try{ if(ac && ac.state==='running') ac.suspend(); }catch(e){} },
-    toggle(){muted=!muted; return muted;},
+    toggle(){
+      muted=!muted;
+      if(out) out.gain.value=muted?0:.6;
+      return muted;
+    },
     warm(){ build(); },
     shake(){ if(!init()||muted) return; const t=ac.currentTime;
       pop(t,180,.12);                                                   // soft low touch of the glass
@@ -408,6 +425,13 @@ const SFX=(()=>{
         tw(when,f,.011*(1-x*.45),.35+Math.random()*.25,-.7+x*1.5); }
     },
     land(){ if(!ok()) return; const t=ac.currentTime;
+      if(winBuffer){
+        const source=ac.createBufferSource();
+        source.buffer=winBuffer;
+        source.connect(out);
+        source.start(t);
+        return;
+      }
       pop(t,700,.065); pop(t+.09,940,.04);                               // two soft pops
       pad(t+.02,[392,587.3,740],1.6,.018);                               // light warm tail
     }
@@ -434,8 +458,6 @@ if(typeof DeviceMotionEvent!=='undefined' && !needsPerm) attachMotion();       /
 // iPhone: доступ до руху більше не просимо — кулю трусять один раз, дотиком
 $('globe').addEventListener('click',()=>{ doShake(); });         // the button sits inside the globe, so a click anywhere shakes
 $('close').addEventListener('click',closeGlobe);
-$('snd').classList.add('off')
-$('snd').setAttribute('aria-label','Увімкнути звук')
 $('snd').addEventListener('click',()=>{const m=SFX.toggle();$('snd').classList.toggle('off',m);$('snd').setAttribute('aria-label',m?'Увімкнути звук':'Вимкнути звук');});
 ov.addEventListener('click',e=>{ if(e.target===ov) closeGlobe(); });
 // Браузер вмикає звук лише після дотику/кліку. Тому «будимо» звук при будь-якому дотику до сайту,

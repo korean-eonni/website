@@ -85,9 +85,9 @@ function WinterGlowSlide() {
       </div>
       {/* легка тінь зліва на комп'ютері, щоб білий текст читався на снігу */}
       <div className="hidden lg:block absolute inset-y-0 left-0 w-[60%] bg-gradient-to-r from-[#5E6AA8]/30 to-transparent" />
-      <div className="relative h-full max-w-[1440px] mx-auto px-6 sm:px-20 lg:px-24 flex items-end lg:items-center pb-[14svh] lg:pb-0">
-        <div className="max-w-[767px] lg:max-w-[min(38vw,600px)] text-white drop-shadow-md">
-          <h1 className="text-[58px] leading-[56px] sm:text-[72px] sm:leading-[76px] lg:text-[100px] lg:leading-[100px] font-bebas uppercase">
+      <div className="relative h-full max-w-[1440px] mx-auto px-6 sm:px-20 lg:px-24 flex items-end lg:items-center pb-[max(14svh,154px)] lg:pb-[clamp(0px,calc(290px-30svh),100px)]">
+        <div className="max-w-[767px] lg:max-w-[clamp(460px,38vw,600px)] text-white drop-shadow-md">
+          <h1 className="text-[58px] leading-[56px] sm:text-[72px] sm:leading-[76px] lg:text-[clamp(64px,12svh,100px)] lg:leading-none font-bebas uppercase">
             Сяйво крізь мороз
           </h1>
           <p className="mt-3 sm:mt-6 max-w-[520px] text-[15px] leading-[21px] sm:text-[18px] sm:leading-[24px] lg:text-[20px] lg:leading-[26px] font-gilroy">
@@ -152,18 +152,18 @@ function GiftBoxesSlide() {
           Для мами, подруги,<br />коханої і для себе
         </p>
       </div>
-      <div className="lg:hidden absolute inset-x-0 flex justify-center top-[max(calc((100svh-92px)*0.6377),119.5vw)]">
+      <div className="lg:hidden absolute inset-x-0 flex justify-center top-[min(calc(100%-210px),max(calc((100svh-92px)*0.6377),119.5vw))]">
         <Link
           href="/catalog?sets=1"
           className="relative inline-flex items-center justify-center bg-[#F5AFC4] hover:bg-[#F8C3D3] text-black uppercase transition-all duration-300 px-10 h-[58px] text-[18px] font-semibold whitespace-nowrap shadow-lg"
         >
           Подарункові набори
-          <span className="absolute -top-9 -right-10 flex flex-col items-center justify-center w-[68px] h-[68px] rounded-full bg-white text-[#1E2A78] font-gilroy font-extrabold normal-case rotate-[12deg] shadow-[0_3px_0_#F28DB2,0_0_16px_rgba(242,120,170,0.85)] leading-none"><span className="text-[19px]">−10%</span><span className="text-[12px] mt-0.5">на бокси</span></span>
+          <span className="absolute -top-9 -right-10 max-[375px]:-right-3 max-[375px]:-top-12 max-[375px]:scale-90 flex flex-col items-center justify-center w-[68px] h-[68px] rounded-full bg-white text-[#1E2A78] font-gilroy font-extrabold normal-case rotate-[12deg] shadow-[0_3px_0_#F28DB2,0_0_16px_rgba(242,120,170,0.85)] leading-none"><span className="text-[19px]">−10%</span><span className="text-[12px] mt-0.5">на бокси</span></span>
         </Link>
       </div>
-      <div className="hidden lg:flex relative h-full max-w-[1440px] mx-auto px-24 items-center">
+      <div className="hidden lg:flex relative h-full max-w-[1440px] mx-auto px-24 items-center pb-[clamp(0px,calc(290px-30svh),100px)]">
         <div className="max-w-[640px] text-white drop-shadow-md">
-          <h2 className="text-[38px] leading-[42px] whitespace-nowrap lg:whitespace-normal sm:text-[72px] sm:leading-[76px] lg:text-[92px] lg:leading-[94px] font-bebas uppercase">
+          <h2 className="text-[38px] leading-[42px] whitespace-nowrap lg:whitespace-normal sm:text-[72px] sm:leading-[76px] lg:text-[clamp(64px,12svh,92px)] lg:leading-none font-bebas uppercase">
             Новорічні бокси <span role="img" aria-label="eonni" className="inline-block align-baseline h-[0.78em] aspect-[139/45.5] bg-white ml-[0.12em] [mask-image:url(/logo.svg)] [mask-size:100%_auto] [mask-position:top] [mask-repeat:no-repeat] [-webkit-mask-image:url(/logo.svg)] [-webkit-mask-size:100%_auto] [-webkit-mask-position:top] [-webkit-mask-repeat:no-repeat]" />
           </h2>
           <p className="mt-3 sm:mt-6 max-w-[520px] text-[15px] leading-[21px] sm:text-[18px] sm:leading-[24px] lg:text-[20px] lg:leading-[26px] font-gilroy">
@@ -216,7 +216,7 @@ export default function Hero({ bf = false }: { bf?: boolean }) {
   const go = useCallback((i: number) => setCurrentSlide(((i % count) + count) % count), [count])
 
   useEffect(() => {
-    if (count < 2 || paused || window.matchMedia('(max-width: 767px), (prefers-reduced-motion: reduce)').matches) return
+    if (count < 2 || paused) return
     const t = setInterval(() => {
       if (document.visibilityState === 'visible') setCurrentSlide((s) => (s + 1) % count)
     }, AUTOPLAY_MS)
@@ -226,8 +226,8 @@ export default function Hero({ bf = false }: { bf?: boolean }) {
   return (
     <section
       className="relative h-full w-full overflow-hidden bg-[#F5F4F8] pt-[92px] [--peek:0px] [--gap:0px]"
-      onPointerEnter={(e) => {
-        if (e.pointerType === 'mouse') setPaused(true)
+      onPointerOver={(e) => {
+        if (e.pointerType === 'mouse' && e.target instanceof Element) setPaused(!!e.target.closest('button,a'))
       }}
       onPointerLeave={(e) => {
         if (e.pointerType === 'mouse') setPaused(false)
@@ -245,13 +245,13 @@ export default function Hero({ bf = false }: { bf?: boolean }) {
     >
       {/* Стрічка постерів: активний по центру, по краях видно сусідні */}
       <div
-        className="flex h-full gap-[var(--gap)] transition-transform duration-700 ease-[cubic-bezier(.22,.61,.36,1)]"
+        className="flex h-full gap-[var(--gap)] transition-transform motion-reduce:transition-none duration-700 ease-[cubic-bezier(.22,.61,.36,1)]"
         style={{ transform: `translateX(calc(var(--peek) + var(--gap) - ${currentSlide} * (100% - 2 * var(--peek) - var(--gap))))` }}
       >
         {slides.map((kind, idx) => (
           <div
             key={kind}
-            className={`relative h-full flex-none w-[calc(100%-2*var(--peek)-2*var(--gap))] overflow-hidden transition-opacity duration-700 ${currentSlide === idx ? '' : 'opacity-70 cursor-pointer'}`}
+            className={`relative h-full flex-none w-[calc(100%-2*var(--peek)-2*var(--gap))] overflow-hidden transition-opacity motion-reduce:transition-none duration-700 ${currentSlide === idx ? '' : 'opacity-70 cursor-pointer'}`}
             style={{ backgroundImage: "url('/promo-gradient.png')", backgroundSize: 'cover', backgroundPosition: 'center' }}
             aria-hidden={currentSlide !== idx}
             onClick={currentSlide === idx ? undefined : () => go(idx)}
@@ -286,6 +286,7 @@ export default function Hero({ bf = false }: { bf?: boolean }) {
                 key={index}
                 onClick={() => go(index)}
                 className={`h-2 rounded-full transition-all duration-300 ${index === currentSlide ? 'w-6 bg-white' : 'w-2 bg-white/60 hover:bg-white/80'}`}
+                aria-current={currentSlide === index ? "true" : undefined}
                 aria-label={`Слайд ${index + 1}`}
               />
             ))}
