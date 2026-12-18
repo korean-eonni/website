@@ -6,6 +6,7 @@ import Link from 'next/link'
 import Magnetic from '@/components/ui/Magnetic'
 import BlackFridaySlide from '@/components/sections/BlackFridaySlide'
 import { blackFridayPhase } from '@/lib/promo'
+import GlobeInvitation from '@/components/snowGlobe/GlobeInvitation'
 import CapsuleSnow from '@/components/winter/CapsuleSnow'
 import { WINTER_DECOR } from '@/lib/winterDecor'
 
@@ -265,6 +266,7 @@ export default function Hero({ bf = false }: { bf?: boolean }) {
 
       {/* Новорічний «сніг» з капсул */}
       <CapsuleSnow />
+      <GlobeInvitation giftPoster={slides[currentSlide] === 'gifts'} />
 
       {count > 1 && (
         <>

@@ -1,5 +1,4 @@
 import GiftBudgets from '@/components/GiftBudgets'
-import GlobeInvitation from '@/components/snowGlobe/GlobeInvitation'
 import Hero from '@/components/sections/Hero'
 import HomeIntro from '@/components/sections/HomeIntro'
 import FeaturedIn from '@/components/sections/FeaturedIn'
@@ -119,7 +118,6 @@ export default async function Home() {
           appears DIRECTLY over the Hero face image, with no gap or backdrop strip. */}
       <div className="fixed top-0 left-0 right-0 h-[100svh] z-0 bg-[#F5F4F8]">
         <Hero bf={blackFridayPhase() !== 'after'} />
-        <GlobeInvitation />
       </div>
 
       {/* Spacer: header height + hero visible area */}
