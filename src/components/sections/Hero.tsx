@@ -10,6 +10,8 @@ import GlobeInvitation from '@/components/snowGlobe/GlobeInvitation'
 import { WINTER_DECOR } from '@/lib/winterDecor'
 import mask from './VitaGift.module.css'
 import { useCart } from '@/contexts/CartContext'
+import BoosterSlide from './BoosterSlide'
+import type { Booster } from '@/lib/boosterPoster'
 import { VITA_NAME, VITA_THRESHOLD, VITA_MIN_REMAINING } from '@/lib/vitaGift'
 
 /** How long each slide stays before switching to the next one. */
@@ -208,18 +210,20 @@ function GiftBoxesSlide() {
 /** 10.12.2026: постер SKIN PROFILE тимчасово схований на її прохання — повернути: true */
 const SHOW_SKIN_PROFILE_SLIDE = false
 
-export default function Hero({ bf = false, initialVitaStock = 0 }: { bf?: boolean; initialVitaStock?: number }) {
+export default function Hero({ bf = false, initialVitaStock = 0, boosters }: { bf?: boolean; initialVitaStock?: number; boosters: Booster[] }) {
   const { vitaStock } = useCart()
   const vita = (vitaStock ?? initialVitaStock) > VITA_MIN_REMAINING
-  return <Carousel key={vita ? 'offer' : 'regular'} bf={bf} vita={vita} />
+  return <Carousel key={vita ? 'offer' : 'regular'} bf={bf} vita={vita} boosters={boosters} />
 }
 
-function Carousel({ bf, vita }: { bf: boolean; vita: boolean }) {
+function Carousel({ bf, vita, boosters }: { bf: boolean; vita: boolean; boosters: Booster[] }) {
   // The browser re-checks the seasonal promo after hydration.
   const [showBf, setShowBf] = useState(bf)
   const [currentSlide, setCurrentSlide] = useState(0)
   const [paused, setPaused] = useState(false)
-  const touchX = useRef<number | null>(null)
+  const touch = useRef<{ x: number; y: number } | null>(null)
+  const swiped = useRef(false)
+  const [focused, setFocused] = useState(false)
 
   useEffect(() => {
     const on = blackFridayPhase() !== 'after'
@@ -230,22 +234,24 @@ function Carousel({ bf, vita }: { bf: boolean; vita: boolean }) {
     }
   }, [vita])
 
-  const slides: ('vita' | 'bf' | 'winter' | 'gifts' | 'skin')[] = [
+  const slides: ('vita' | 'bf' | 'boosters' | 'winter' | 'gifts' | 'skin')[] = [
     ...(vita ? (['vita'] as const) : []),
     ...(showBf ? (['bf'] as const) : []),
+    ...(boosters.length ? (['boosters'] as const) : []),
     ...(WINTER_DECOR ? (['gifts', 'winter'] as const) : []),
     ...(SHOW_SKIN_PROFILE_SLIDE || !WINTER_DECOR ? (['skin'] as const) : []),
   ]
   const count = slides.length
+  const onBoosters = slides[currentSlide] === 'boosters'
   const go = useCallback((i: number) => setCurrentSlide(((i % count) + count) % count), [count])
 
   useEffect(() => {
-    if (count < 2 || paused) return
+    if (count < 2 || paused || focused) return
     const t = setInterval(() => {
-      if (document.visibilityState === 'visible') setCurrentSlide((s) => (s + 1) % count)
-    }, AUTOPLAY_MS)
+      if (!touch.current && document.visibilityState === 'visible') setCurrentSlide((s) => (s + 1) % count)
+    }, onBoosters ? 10000 : AUTOPLAY_MS)
     return () => clearInterval(t)
-  }, [count, paused, currentSlide])
+  }, [count, paused, focused, currentSlide, onBoosters])
 
   return (
     <section
@@ -256,15 +262,31 @@ function Carousel({ bf, vita }: { bf: boolean; vita: boolean }) {
       onPointerLeave={(e) => {
         if (e.pointerType === 'mouse') setPaused(false)
       }}
-      onTouchStart={(e) => {
-        touchX.current = e.touches[0]?.clientX ?? null
+      onFocus={e => setFocused(e.target.matches(':focus-visible'))}
+      onBlur={() => setFocused(false)}
+      onTouchStart={e => {
+        const t = e.touches[0]
+        touch.current = e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null
+        swiped.current = false
+      }}
+      onTouchCancel={() => { touch.current = null }}
+      onPointerDown={() => { swiped.current = false }}
+      onClickCapture={e => {
+        if (swiped.current && e.detail !== 0) {
+          e.preventDefault()
+          e.stopPropagation()
+          swiped.current = false
+        }
       }}
       onTouchEnd={(e) => {
-        const start = touchX.current
-        touchX.current = null
-        const end = e.changedTouches[0]?.clientX
-        if (start == null || end == null || Math.abs(end - start) < 50) return
-        go(currentSlide + (end < start ? 1 : -1))
+        const start = touch.current
+        touch.current = null
+        const end = e.changedTouches[0]
+        if (!start || !end) return
+        const dx = end.clientX - start.x
+        const dy = end.clientY - start.y
+        swiped.current = Math.hypot(dx, dy) > 14
+        if (Math.abs(dx) >= 50 && Math.abs(dx) > Math.abs(dy)) go(currentSlide + (dx < 0 ? 1 : -1))
       }}
     >
       {/* Стрічка постерів: активний по центру, по краях видно сусідні */}
@@ -281,13 +303,14 @@ function Carousel({ bf, vita }: { bf: boolean; vita: boolean }) {
             onClick={currentSlide === idx ? undefined : () => go(idx)}
           >
             <div className={currentSlide === idx ? 'contents' : 'contents pointer-events-none'}>
-              {kind === 'vita' ? <VitaGiftSlide active={currentSlide === idx} /> : kind === 'bf' ? <BlackFridaySlide active={currentSlide === idx} /> : kind === 'winter' ? <WinterGlowSlide /> : kind === 'gifts' ? <GiftBoxesSlide /> : <SkinProfileSlide />}
+              {kind === 'boosters' ? <BoosterSlide items={boosters} active={currentSlide === idx} /> :
+                kind === 'vita' ? <VitaGiftSlide active={currentSlide === idx} /> : kind === 'bf' ? <BlackFridaySlide active={currentSlide === idx} /> : kind === 'winter' ? <WinterGlowSlide /> : kind === 'gifts' ? <GiftBoxesSlide /> : <SkinProfileSlide />}
             </div>
           </div>
         ))}
       </div>
 
-      {slides[currentSlide] !== 'vita' && <GlobeInvitation giftPoster={slides[currentSlide] === 'gifts'} />}
+      {slides[currentSlide] !== 'vita' && !onBoosters && <GlobeInvitation giftPoster={slides[currentSlide] === 'gifts'} />}
 
       {count > 1 && (
         <>
@@ -308,7 +331,7 @@ function Carousel({ bf, vita }: { bf: boolean; vita: boolean }) {
               <button
                 key={index}
                 onClick={() => go(index)}
-                className={`h-2 rounded-full transition-all duration-300 ${index === currentSlide ? 'w-6 bg-white' : 'w-2 bg-white/60 hover:bg-white/80'}`}
+                className={`h-2 rounded-full transition-all duration-300 ${index === currentSlide ? 'w-6' : 'w-2 opacity-60 hover:opacity-80'} ${onBoosters ? 'bg-[#4348ae]' : 'bg-white'}`}
                 aria-current={currentSlide === index ? "true" : undefined}
                 aria-label={`Слайд ${index + 1}`}
               />

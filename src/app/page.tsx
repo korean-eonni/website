@@ -1,6 +1,7 @@
 import GiftBudgets from '@/components/GiftBudgets'
 import Hero from '@/components/sections/Hero'
 import { vitaStock } from '@/lib/vitaGiftStore'
+import { boosterPoster } from '@/lib/boosterPoster'
 import HomeIntro from '@/components/sections/HomeIntro'
 import FeaturedIn from '@/components/sections/FeaturedIn'
 import NewProducts from '@/components/sections/NewProducts'
@@ -88,6 +89,7 @@ export default async function Home() {
   let bfRows: RawRow[] = []
   const bfOn = blackFridayPhase() !== 'after'
   const giftStock = vitaStock()
+  const boosters = boosterPoster()
   // Ids are our own constants (promo.ts); quotes are escaped anyway.
   const bfIn = Array.from(BLACK_FRIDAY_IDS).map((id) => `'${id.replace(/'/g, "''")}'`).join(',')
   try {
@@ -119,7 +121,7 @@ export default async function Home() {
       {/* Hero spans the full viewport from top:0 — so the floating header capsule
           appears DIRECTLY over the Hero face image, with no gap or backdrop strip. */}
       <div className="fixed top-0 left-0 right-0 h-[100svh] z-0 bg-[#F5F4F8]">
-        <Hero bf={bfOn} initialVitaStock={await giftStock} />
+        <Hero bf={bfOn} initialVitaStock={await giftStock} boosters={await boosters} />
       </div>
 
       {/* Spacer: header height + hero visible area */}

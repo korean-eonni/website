@@ -1,0 +1,136 @@
+.slide {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  color: #22204b;
+  overflow: hidden;
+  background: linear-gradient(170deg, #b0a5ce, #cdc4e2 41%, #e8d0e9 58%, #e2ddef 65%, #f3f2fa 80%);
+}
+
+/* Одна система координат для фото, посилань і цін. */
+.poster {
+  position: absolute;
+  left: 50%;
+  top: calc(50% - 29px);
+  transform: translate(-50%, -50%);
+  container-type: inline-size;
+  width: min(100cqw, 57.6cqh);
+  aspect-ratio: 1080 / 1920;
+  text-align: center;
+  user-select: none;
+}
+.poster::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('/boosters-mobile.webp') center / 100% 100% no-repeat;
+  mask-image: linear-gradient(transparent, black 7% 94%, transparent),
+              linear-gradient(90deg, transparent, black 5% 95%, transparent);
+  mask-composite: intersect;
+}
+.heading, .note, .devices, .catalog { position: absolute; }
+.heading {
+  width: 100%;
+  top: 8.6%;
+  font-size: 5.2cqw;
+  font-weight: 600;
+  line-height: 1.1;
+  color: #1e2463;
+}
+.heading h2 {
+  font-size: 15.8cqw;
+  font-weight: 400;
+  text-transform: uppercase;
+}
+.devices {
+  inset: 22% 0 22%;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+.device {
+  position: relative;
+  border-radius: 8px;
+  color: inherit;
+  touch-action: pan-y pinch-zoom;
+}
+/* Підставка ZO&FRIENDS виходить за межі колонки з ціною. */
+.device:nth-child(2)::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 58% -24% 23%;
+  border-radius: 50% 50% 20% 20%;
+}
+.label {
+  position: absolute;
+  top: 81.6%;
+  width: 100%;
+  display: grid;
+  justify-items: center;
+  font-size: 3.05cqw;
+  line-height: 1.18;
+  white-space: nowrap;
+}
+.label strong, .note strong { font-weight: 600; }
+.label b {
+  margin-top: 1.15cqw;
+  font-size: 4.1cqw;
+  font-weight: 600;
+  letter-spacing: -.025em;
+  color: #1e2463;
+}
+.device:nth-child(2) .label span { font-size: .92em; line-height: 1.28; }
+.offer {
+  display: flex;
+  gap: 1.55cqw;
+  font-size: .9em;
+  color: #625e7c;
+  margin-top: .5cqw;
+}
+.offer em { color: #913661; font-weight: 600; font-style: normal; }
+.note {
+  inset: 79.7% 5% auto;
+  font-size: 3.32cqw;
+  line-height: 1.32;
+  text-wrap: balance;
+}
+.catalog {
+  display: grid;
+  place-items: center;
+  top: 87.8%;
+  left: 12.5%;
+  width: 75%;
+  height: 6.7%;
+  min-height: 40px;
+  font-size: 4.32cqw;
+  font-weight: 600;
+  text-transform: uppercase;
+  background: #f5afc4;
+  color: #171733;
+}
+.catalog:hover { background: #f8c3d3; }
+.device:focus-visible, .catalog:focus-visible { outline: 3px solid #4348ae; outline-offset: -3px; }
+@media (hover: hover) {
+  .device:hover { background: #ffffff20; }
+  .device:hover strong { text-decoration: underline; text-underline-offset: .18em; }
+}
+@container (aspect-ratio >= 6/5) {
+  .poster::before { background-image: url('/boosters-desktop.webp'); }
+  .poster {
+    top: 50%;
+    width: min(100cqw, 200cqh);
+    aspect-ratio: 2;
+    text-align: left;
+  }
+  .heading { width: 30%; left: 7.25%; top: 22.5%; font-size: 2.36cqw; }
+  .heading h2 { margin-top: .65cqw; font-size: 8.18cqw; line-height: .8; }
+  .heading span, .note strong { display: block; }
+  .devices { inset: 8% 4.65% 9% 37.2%; }
+  .device:nth-child(2)::before { inset: 49% -1% 27%; }
+  .label { top: 78.7%; font-size: 1.73cqw; line-height: 1.1; }
+  .label b { margin-top: .64cqw; font-size: 2.33cqw; }
+  .offer { gap: .82cqw; font-size: .84em; margin-top: .35cqw; }
+  .note { inset: 75.8% auto auto 7.25%; width: 30.3%; font-size: 1.36cqw; text-wrap: initial; }
+  .note strong { font-size: 1.59cqw; }
+  .catalog { top: 62%; left: 7.25%; width: 27.5%; height: 8.75%; font-size: 1.59cqw; }
+}
