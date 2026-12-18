@@ -9,7 +9,7 @@ import styles from './GlobeInvitation.module.css'
 
 const DISMISSED = 'eonni:globe-invitation-dismissed'
 
-export default function GlobeInvitation({ giftPoster }: { giftPoster: boolean }) {
+export default function GlobeInvitation({ giftPoster, compact }: { giftPoster: boolean; compact: boolean }) {
   const { globeGift } = useCart()
   const [visible, setVisible] = useState(false)
   const [docked, setDocked] = useState(false)
@@ -30,11 +30,11 @@ export default function GlobeInvitation({ giftPoster }: { giftPoster: boolean })
   }
 
   return (
-    <aside className={styles.invite} data-gifts={giftPoster} aria-label="Подарунок до замовлення">
-      <button className={styles.play} type="button" aria-haspopup="dialog"
+    <aside className={styles.invite} data-gifts={giftPoster} data-compact={compact} aria-label="Подарунок до замовлення">
+      <button className={styles.play} type="button" aria-haspopup="dialog" aria-label="Обрати маску в подарунок"
         onClick={() => window.dispatchEvent(new Event(OPEN_GLOBE_EVENT))}>
         <Image className={styles.orb} src="/snow-globe/eonni-gift.png"
-          alt="" width={200} height={200} sizes="(min-width:1024px) 200px, 96px" />
+          alt="" width={200} height={200} sizes={compact ? '80px' : '(min-width:1024px) 200px, 96px'} />
         <span className={styles.card}>
           <strong>Обери маску<br />в подарунок <span aria-hidden="true">🎁</span></strong>
           <span>Натисни на кулю</span>

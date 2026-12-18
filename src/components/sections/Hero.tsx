@@ -310,7 +310,10 @@ function Carousel({ bf, vita, boosters }: { bf: boolean; vita: boolean; boosters
         ))}
       </div>
 
-      {slides[currentSlide] !== 'vita' && !onBoosters && <GlobeInvitation giftPoster={slides[currentSlide] === 'gifts'} />}
+      <GlobeInvitation
+        giftPoster={slides[currentSlide] === 'gifts'}
+        compact={slides[currentSlide] === 'vita' || onBoosters}
+      />
 
       {count > 1 && (
         <>

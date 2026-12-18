@@ -142,6 +142,44 @@
     .action { transition: background-color .45s ease; }
   }
 }
+/* These posters have links just above the pagination. Keep the globe beside the dots. */
+.invite[data-compact="true"] {
+  inset-inline: clamp(8px, 2vw, 32px) auto;
+  bottom: clamp(6px, 1.2svh, 14px);
+  font-size: clamp(12px, 1.65svh, 16px);
+  transition: none;
+}
+.invite[data-compact="true"] .orb { width: 5em; height: 5em; }
+.invite[data-compact="true"] .card {
+  margin: 0 0 .28em -1.65em;
+  height: 4.45em;
+  width: 13em;
+}
+.invite[data-compact="true"] .close { top: .3em; }
+@media (max-width: 1023px), (max-height: 620px) {
+  .invite[data-compact="true"] {
+    font-size: clamp(10px, 3vw, 12px);
+    left: clamp(4px, 3vw - 6px, 16px);
+    bottom: 4px;
+  }
+  .invite[data-compact="true"] .play {
+    width: auto;
+    height: auto;
+    border-radius: 1em;
+    background: none;
+  }
+  .invite[data-compact="true"] .orb { width: min(13vw, 44px); height: min(13vw, 44px); }
+  .invite[data-compact="true"] .card {
+    display: flex;
+    width: 8.4em;
+    height: 40px;
+    padding: 0 .3em 0 1.4em;
+    margin: 0 0 0 -1.4em;
+  }
+  .invite[data-compact="true"] .ribbon,
+  .invite[data-compact="true"] .close,
+  .invite[data-compact="true"] .card span { display: none; }
+}
 :global(body:has([data-cart-panel], [aria-label="Закрити меню"], [role="dialog"][aria-modal="true"])) .invite {
   visibility: hidden;
 }
