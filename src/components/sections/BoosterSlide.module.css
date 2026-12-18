@@ -109,15 +109,6 @@
   color: #171733;
 }
 .catalog:hover { background: #f8c3d3; }
-/* Keep the CTA clear of the gift and chat buttons on short phones. */
-@container (aspect-ratio < 6/5) and (height < 700px) {
-  .catalog {
-    top: 86%;
-    left: 50%;
-    transform: translateX(-50%);
-    max-width: calc(100vw - 168px);
-  }
-}
 .device:focus-visible, .catalog:focus-visible { outline: 3px solid #4348ae; outline-offset: -3px; }
 @media (hover: hover) {
   .device:hover { background: #ffffff20; }
