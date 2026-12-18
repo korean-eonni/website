@@ -1,3 +1,4 @@
+import { GIFT_SET_IDS } from '@/lib/giftSets'
 import { DEFAULT_OG_IMAGES } from '@/lib/ogDefault'
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
@@ -35,12 +36,17 @@ export const metadata: Metadata = {
  */
 function CatalogPreview({ products }: { products: CatalogProduct[] }) {
   if (products.length === 0) return <CatalogSkeleton />
+  // До запуску фільтрів браузера показуємо бокси за ціною на їхніх місцях у спільному HTML.
+  const boxes = products.filter(p => GIFT_SET_IDS.has(p.id))
+    .sort((a, b) => (a.sale_price ?? 0) - (b.sale_price ?? 0))
+  let nextBox = 0
+  const preview = products.map(p => GIFT_SET_IDS.has(p.id) ? boxes[nextBox++] : p)
   return (
     <div className="min-h-screen bg-[#E2F9FF]">
       <div className="max-w-[1440px] mx-auto px-6 py-8">
         <h1 className="font-bebas uppercase text-black text-[40px] sm:text-[56px] leading-tight mb-8">Каталог</h1>
         <ul className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-6">
-          {products.map((p) => {
+          {preview.map((p) => {
             const img = p.image_url || p.image_path
             return (
               <li key={p.id}>

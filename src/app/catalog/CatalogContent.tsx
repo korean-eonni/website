@@ -545,7 +545,11 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
   })
   const [onSaleOnly, setOnSaleOnly] = useState(false)
   const [minRating, setMinRating] = useState<number>(0)
-  const [sortBy, setSortBy] = useState<'color' | 'price-desc' | 'price-asc' | 'newest'>('color')
+  type SortOrder = 'color' | 'price-desc' | 'price-asc' | 'newest'
+  const catalogSort = useState<SortOrder>('color')
+  const boxSort = useState<SortOrder>('price-asc')
+  const isBoxPage = setsParam === '1'
+  const [sortBy, setSortBy] = isBoxPage ? boxSort : catalogSort
   // 'all' | 'in-stock' | 'coming-soon'. Toggled by tabs above the product grid.
   // "coming soon" is driven by the isComingSoon() flag (a future sheet column);
   // until that column exists, no product is flagged, so "В наявності" lists every
@@ -969,15 +973,12 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
         break
     }
 
-    // Fixed ordering that overrides the chosen sort for two groups, everywhere
-    // (whole catalog and any filtered list):
-    //   • sets/bundles (крем + сироватка) always FIRST,
-    //   • "скоро в наявності" (out of stock) always LAST — even if it's a bundle,
-    //     since an unavailable item shouldn't sit at the top.
-    // Array.sort is stable, so order within each group follows the chosen sort.
-    // Набори першими — лише в «Новинках» (?new=…); в інших списках вони перемішані.
-    const rank = (p: Product) => (isComingSoon(p) ? 2 : newParam && isBundle(p) ? 0 : 1)
-    sorted.sort((a, b) => rank(a) - rank(b))
+    // У боксах при сортуванні за ціною порядок визначає лише ціна.
+    // В інших списках «скоро в наявності» йдуть у кінці, а в «Новинках» набори йдуть першими.
+    if (!isBoxPage || (sortBy !== 'price-asc' && sortBy !== 'price-desc')) {
+      const rank = (p: Product) => (isComingSoon(p) ? 2 : newParam && isBundle(p) ? 0 : 1)
+      sorted.sort((a, b) => rank(a) - rank(b))
+    }
 
     // «Чорна п'ятниця»: товари акції (у наявності) — на самому початку списку,
     // найбільші знижки першими. Лише для типового сортування — якщо покупець
@@ -992,7 +993,7 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
     }
 
     return { items: sorted, relaxedStock: relaxed }
-  }, [filteredIgnoringStock, stockTab, sortBy, searchScores])
+  }, [filteredIgnoringStock, stockTab, sortBy, searchScores, isBoxPage, newParam])
   
   const displayedProducts = useMemo(() => {
     return filteredProducts.slice(0, displayCount)
@@ -1449,7 +1450,7 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
                   <span className="font-gilroy text-[14px] text-[#666]">Сортувати:</span>
                   <select
                     value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value as 'color' | 'price-desc' | 'price-asc' | 'newest')}
+                    onChange={(e) => setSortBy(e.target.value as SortOrder)}
                     className="font-gilroy text-[14px] text-black bg-transparent border-none outline-none cursor-pointer"
                   >
                     <option value="color">{searchParam ? 'Найкращий збіг' : 'Рекомендовані'}</option>
