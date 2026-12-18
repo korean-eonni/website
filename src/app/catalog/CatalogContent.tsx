@@ -21,6 +21,7 @@ import DiscountBadge from '@/components/DiscountBadge'
 import GiftIdeaTag from '@/components/winter/GiftIdeaTag'
 import { WINTER_SELECTION_IDS } from '@/lib/winterSelection'
 import GiftBudgets from '@/components/GiftBudgets'
+import { GIFT_LIMITS, fitsGiftBudget, compareBudgetGifts } from '@/lib/giftBudget'
 import { GIFT_SET_IDS, giftSetSavings } from '@/lib/giftSets'
 
 // Pre-computed dominant packaging colour per product id (see
@@ -503,7 +504,7 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
   const winterParam = searchParams.get('winter')
   // «Подарункові набори» (?sets=1) — лише набори; в усіх інших видах каталогу їх немає
   const budget = Number(searchParams.get('gift'))
-  const giftLimit = [500,1000,1500].includes(budget) ? budget : 0
+  const giftLimit = GIFT_LIMITS.includes(budget) ? budget : 0
   const setsParam = searchParams.get('sets')
   const { addToCart } = useCart()
   
@@ -545,11 +546,12 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
   })
   const [onSaleOnly, setOnSaleOnly] = useState(false)
   const [minRating, setMinRating] = useState<number>(0)
-  type SortOrder = 'color' | 'price-desc' | 'price-asc' | 'newest'
+  type SortOrder = 'budget' | 'color' | 'price-desc' | 'price-asc' | 'newest'
   const catalogSort = useState<SortOrder>('color')
   const boxSort = useState<SortOrder>('price-asc')
+  const budgetSort = useState<SortOrder>('budget')
   const isBoxPage = setsParam === '1'
-  const [sortBy, setSortBy] = isBoxPage ? boxSort : catalogSort
+  const [sortBy, setSortBy] = giftLimit ? budgetSort : isBoxPage ? boxSort : catalogSort
   // 'all' | 'in-stock' | 'coming-soon'. Toggled by tabs above the product grid.
   // "coming soon" is driven by the isComingSoon() flag (a future sheet column);
   // until that column exists, no product is flagged, so "В наявності" lists every
@@ -796,7 +798,7 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
 
     // Набори — у вкладці «Подарункові набори» і (16.12.2026, власниця) у «Знижки»:
     // там мають бути ВСІ товари зі знижкою, а набори продаються з −10%. Більше ніде.
-    if (giftLimit) result = result.filter(p => !['Health & Care','Тестери та аксесуари','testers','health'].includes(p.category || '') && !isComingSoon(p) && Number(p.sale_price) > 0 && Number(p.sale_price) <= giftLimit)
+    if (giftLimit) result = result.filter(p => fitsGiftBudget(p, giftLimit))
     if (setsParam === '1') {
       result = result.filter(p => GIFT_SET_IDS.has(p.id))
     } else if (saleParam !== 'true') {
@@ -943,6 +945,8 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
 
     const sorted = [...result]
     switch (sortBy) {
+      case 'budget':
+        return { items: sorted.sort(compareBudgetGifts), relaxedStock: relaxed }
       case 'color':
         // Default: new arrivals first, then discounted products, then group by
         // packaging colour (rainbow), vivid to pale within a family.
@@ -1453,6 +1457,7 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
                     onChange={(e) => setSortBy(e.target.value as SortOrder)}
                     className="font-gilroy text-[14px] text-black bg-transparent border-none outline-none cursor-pointer"
                   >
+                    {giftLimit > 0 && <option value="budget">Спочатку для губ · ціна ↑</option>}
                     <option value="color">{searchParam ? 'Найкращий збіг' : 'Рекомендовані'}</option>
                     <option value="price-desc">За ціною (від більшої до меншої)</option>
                     <option value="price-asc">За ціною (від меншої до більшої)</option>

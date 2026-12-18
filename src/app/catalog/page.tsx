@@ -1,3 +1,4 @@
+import { GIFT_LIMITS, fitsGiftBudget, compareBudgetGifts } from '@/lib/giftBudget'
 import { GIFT_SET_IDS } from '@/lib/giftSets'
 import { DEFAULT_OG_IMAGES } from '@/lib/ogDefault'
 import type { Metadata } from 'next'
@@ -41,6 +42,14 @@ function CatalogPreview({ products }: { products: CatalogProduct[] }) {
     .sort((a, b) => (a.sale_price ?? 0) - (b.sale_price ?? 0))
   let nextBox = 0
   const preview = products.map(p => GIFT_SET_IDS.has(p.id) ? boxes[nextBox++] : p)
+  // Спільний кешований HTML не знає параметрів URL. Для кожного бюджету передаємо
+  // тільки індекси карток у потрібному порядку, без повторення даних товарів.
+  const gifts = preview.map((product, index) => ({ product, index }))
+    .filter(({ product }) => fitsGiftBudget(product, Math.max(...GIFT_LIMITS)))
+    .sort((a, b) => compareBudgetGifts(a.product, b.product))
+  const orders = Object.fromEntries(GIFT_LIMITS.map(limit => [
+    limit, gifts.filter(({ product }) => Number(product.sale_price) <= limit).map(({ index }) => index),
+  ]))
   return (
     <div className="min-h-screen bg-[#E2F9FF]">
       <div className="max-w-[1440px] mx-auto px-6 py-8">
@@ -62,6 +71,18 @@ function CatalogPreview({ products }: { products: CatalogProduct[] }) {
             )
           })}
         </ul>
+        {/* Лише тимчасовий список Suspense, до запуску інтерактивного каталогу. */}
+        <script dangerouslySetInnerHTML={{ __html: `
+          (() => {
+            const limit = Number(new URLSearchParams(location.search).get('gift'))
+            const order = ${JSON.stringify(orders)}[limit]
+            if (!order) return
+            const list = document.currentScript.previousElementSibling
+            const cards = Array.from(list.children)
+            list.replaceChildren(...order.map(i => cards[i]))
+            list.previousElementSibling.textContent = 'Подарунки до ' + limit + ' ₴'
+          })()
+        ` }} />
       </div>
     </div>
   )
