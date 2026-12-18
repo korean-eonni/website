@@ -1,5 +1,6 @@
 'use client'
 
+import { useSkinPromo, clearSkinPromo } from '@/lib/useSkinPromo'
 import { PromoGiftRow, GlobeGiftRow } from '@/components/cart/PromoGift'
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
@@ -115,9 +116,6 @@ export default function CheckoutPage() {
   const [retrying, setRetrying] = useState(false)
   const [retryError, setRetryError] = useState<string | null>(null)
   const [cancelling, setCancelling] = useState(false)
-  // Skin-test bundle promo (10% off) — activated from /skin-test "add full routine".
-  const [promo, setPromo] = useState<string | null>(null)
-  const [promoItems, setPromoItems] = useState<string[]>([])
   const [step, setStep] = useState(1)
   // Новий крок оформлення — показуємо його з початку (на телефоні після «Продовжити»
   // сторінка лишалась унизу, біля футера).
@@ -257,32 +255,13 @@ export default function CheckoutPage() {
   // Shipping cost
   // Free for carts over 2500 UAH; otherwise paid by the carrier's
   // tariff on receipt, so we don't add a fixed fee to the order total.
-  // Pick up the skin-test promo flag + bundle items set when the routine was added.
-  useEffect(() => {
-    try {
-      const p = localStorage.getItem('eonni_promo')
-      const pi = localStorage.getItem('eonni_promo_items')
-      if (p) setPromo(p)
-      if (pi) setPromoItems(JSON.parse(pi))
-    } catch {
-      /* localStorage unavailable */
-    }
-  }, [])
-
   const freeShipping = hasFreeShipping(subtotal)
-  // Promo holds only while EVERY item from the test bundle is still in the cart.
-  const cartIds = new Set(items.map((i) => i.product_id))
-  const bundlePresent = promoItems.length > 0 && promoItems.every((id) => cartIds.has(id))
-  const promoEligible = promo === 'SKINTEST10' && bundlePresent && subtotal > 0
-  const promoDiscount = promoEligible ? Math.round(subtotal * 0.1) : 0
-
-  // Registered-customer discount. Must mirror the order API exactly — that's what
-  // decides the amount actually charged. It stacks with the skin-test −10%.
+  const { promo, promoActive, promoDiscount, promoLabel } = useSkinPromo()
+  // Both discounts can apply to the first order.
   const memberDiscount = discountEligible
     ? memberDiscountForLines(items.map(i => ({ price: i.product?.sale_price, quantity: i.quantity })))
     : 0
   const memberApplied = memberDiscount > 0
-  const promoActive = promoEligible && promoDiscount > 0
   const total = subtotal - memberDiscount - promoDiscount
 
   // Search cities (Nova Poshta API)
@@ -553,9 +532,10 @@ export default function CheckoutPage() {
             ? courierAddress
             : address || null,
         paymentMethod,
-        promoCode: promoActive ? 'SKINTEST10' : null,
+        promoCode: promoActive ? promo?.code : null,
+        promoProof: promoActive ? promo?.proof : undefined,
         // Набір із тесту шкіри — сервер перевіряє, що він справді весь у кошику.
-        promoItems: promoActive ? promoItems : [],
+        promoItems: promoActive ? promo?.ids : [],
         giftPromoCode,
         // Маска зі сніжної кулі — сервер приймає лише id з переліку globeGift.ts.
         globeGiftId: globeGift?.productId ?? null,
@@ -609,9 +589,7 @@ export default function CheckoutPage() {
         if (giftPromoCode) removePromo()
         // Одна гра = одне замовлення: наступного разу кулю можна трусити знову.
         if (globeGift) clearGlobeGift()
-        if (promoActive) {
-          try { localStorage.removeItem('eonni_promo') } catch { /* ignore */ }
-        }
+        if (promoActive) clearSkinPromo()
       }
       if (paymentMethod !== 'platon') {
         spendPerks()
@@ -1456,7 +1434,7 @@ export default function CheckoutPage() {
                   )}
                   {promoActive && (
                     <div className="flex justify-between text-[14px] font-semibold text-[#E84A8A]">
-                      <span>Знижка за тест шкіри −10%</span>
+                      <span>{promoLabel}</span>
                       <span>−₴{promoDiscount.toFixed(0)}</span>
                     </div>
                   )}

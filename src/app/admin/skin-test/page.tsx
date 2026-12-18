@@ -83,7 +83,7 @@ export default async function AdminSkinTestPage() {
                 <p className="mt-1 text-[13px] text-[#666]">з {stats.totals.start} тих, хто почав ({pct(stats.totals.complete, stats.totals.start)})</p>
               </div>
               <div className="rounded-2xl bg-white p-5 border border-[#E5E5E5]">
-                <p className="text-[13px] text-[#666]">Додали весь догляд у кошик</p>
+                <p className="text-[13px] text-[#666]">Додали набір у кошик</p>
                 <p className="mt-1 font-bebas text-[48px] leading-none text-[#E84A8A]">{stats.totals.add_all}</p>
                 <p className="mt-1 text-[13px] text-[#666]">{pct(stats.totals.add_all, stats.totals.complete)} від тих, хто дійшов до результату</p>
               </div>
@@ -103,7 +103,7 @@ export default async function AdminSkinTestPage() {
                     <th className="py-2 pr-4 font-normal">Період</th>
                     <th className="py-2 pr-4 font-normal">Почали</th>
                     <th className="py-2 pr-4 font-normal">Пройшли до кінця</th>
-                    <th className="py-2 font-normal">Додали весь догляд</th>
+                    <th className="py-2 font-normal">Додали набір</th>
                   </tr>
                 </thead>
                 <tbody>

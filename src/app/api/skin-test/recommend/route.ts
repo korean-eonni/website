@@ -1,3 +1,5 @@
+import { basicProof } from '@/lib/skinTestProof'
+import { skinPlans } from '@/lib/skinTestPricing'
 import { NextResponse } from 'next/server'
 import { subcategoriesOf, type WithSubcategories } from '@/lib/subcategories'
 import { listProducts } from '@/lib/productStore'
@@ -193,7 +195,9 @@ export async function POST(request: Request) {
       }
     }
 
-    return NextResponse.json({ products: results.filter(Boolean) })
+    const products = results.filter((p): p is NonNullable<typeof p> => !!p)
+    const basic = skinPlans(products)[1]
+    return NextResponse.json({ products, basicProof: basicProof(basic.map(p => p.id)) })
   } catch (error: unknown) {
     const message = 'Сталася помилка. Спробуйте ще раз.'
     return NextResponse.json({ error: message }, { status: 500 })

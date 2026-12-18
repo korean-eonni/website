@@ -1,5 +1,6 @@
 'use client'
 
+import { clearSkinPromo } from '@/lib/useSkinPromo'
 import Receipt from '../Receipt'
 
 import { useEffect, useState } from 'react'
@@ -121,7 +122,7 @@ export default function OrderSuccessPage() {
     if (!order || order.payment_method !== 'platon' || order.payment_status !== 'paid') return
     removePromo()
     clearGlobeGift()
-    try { localStorage.removeItem('eonni_promo') } catch { /* ignore */ }
+    clearSkinPromo()
     void refreshAuth()
   }, [order, removePromo, clearGlobeGift, refreshAuth])
 

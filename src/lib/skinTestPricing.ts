@@ -1,13 +1,35 @@
 type Recommendation = { id: string; price: number | null }
 
-/** Preview of SKINTEST10 for one of each recommended product, before other offers. */
-export function skinTestPricing(routine: Recommendation[]) {
+export type SkinCode = 'SKINTEST5' | 'SKINTEST10'
+export type SkinPromo = { code: SkinCode; ids: string[]; proof?: string }
+
+// The same recommendations, in their original routine order, on the server and the results page.
+export function skinPlans<T extends Recommendation & { slotKey: string }>(routine: T[]) {
+  const priority = ['cream', 'cleanser', 'spf']
+  const rank = (r: T) => priority.includes(r.slotKey) ? priority.indexOf(r.slotKey) : 3
+  const ranked = [...routine].sort((a, b) => rank(a) - rank(b) || Number(a.price) - Number(b.price))
+  return [1, Math.max(0, Math.min(3, routine.length - 1)), routine.length].map(n =>
+    routine.filter(r => ranked.slice(0, n).includes(r)))
+}
+
+export function skinDiscount(code: string | null, ids: string[], lines: Recommendation[], subtotal: number) {
+  const prices = new Map(lines.map(r => [r.id, Number(r.price)]))
+  if (new Set(ids).size !== ids.length || !ids.every(id => (prices.get(id) ?? 0) > 0)) return 0
+  if (code === 'SKINTEST5' && (ids.length === 2 || ids.length === 3)) {
+    // One unit per recommended item. Extra quantities and unrelated products stay at their own price.
+    const cents = ids.reduce((sum, id) => sum + Math.round(prices.get(id)! * 100), 0)
+    return Math.round(cents / 2000)
+  }
+  // Keep the existing full-routine promotion and previously activated carts.
+  if (code === 'SKINTEST10' && ids.length >= 3 && subtotal > 0) return Math.round(subtotal * 0.1)
+  return 0
+}
+
+export function skinTestPricing(routine: Recommendation[], code: SkinCode | null = 'SKINTEST10') {
   const prices = routine.map(r => Math.round((Number(r.price) || 0) * 100))
-  const eligible = new Set(routine.map(r => r.id)).size >= 3 &&
-    prices.every(price => Number.isFinite(price) && price > 0)
   const subtotal = prices.reduce((sum, price) => sum + price, 0) / 100
   // Checkout rounds the discount once for the entire order, in whole hryvnias.
-  const discount = eligible ? Math.round(subtotal * 0.1) : 0
+  const discount = skinDiscount(code, routine.map(r => r.id), routine, subtotal)
   const total = Math.round((subtotal - discount) * 100) / 100
 
   // Distribute rounding across cards so their displayed prices add up to the total.

@@ -84,7 +84,7 @@ export async function getSkinTestStats(): Promise<SkinTestStats> {
   `
   let ordersWithDiscount = 0
   try {
-    const o = await sql<{ n: number }>`SELECT COUNT(*)::int AS n FROM orders WHERE notes ILIKE '%SKINTEST10%' AND status <> 'cancelled'`
+    const o = await sql<{ n: number }>`SELECT COUNT(*)::int AS n FROM orders WHERE (notes ILIKE '%SKINTEST10%' OR notes ILIKE '%SKINTEST5%') AND status <> 'cancelled'`
     ordersWithDiscount = o.rows[0]?.n ?? 0
   } catch { /* таблиці замовлень може не бути локально */ }
   return {

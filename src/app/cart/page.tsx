@@ -1,5 +1,6 @@
 'use client'
 
+import { useSkinPromo } from '@/lib/useSkinPromo'
 import { useState, useEffect } from 'react'
 import { useCart } from '@/contexts/CartContext'
 import { useAuth } from '@/contexts/AuthContext'
@@ -14,20 +15,6 @@ import PromoCodeBox, { PromoGiftRow, GlobeGiftRow, GlobeGiftWaiting, GlobeGiftIn
 export default function CartPage() {
   const { items, itemCount, subtotal, loading, updateQuantity, removeItem, clearCart, giftMasks } = useCart()
   const { isMember, discountEligible } = useAuth()
-
-  // Skin-test bundle promo (10% off), set when the user added the full routine.
-  const [promo, setPromo] = useState<string | null>(null)
-  const [promoItems, setPromoItems] = useState<string[]>([])
-  useEffect(() => {
-    try {
-      const p = localStorage.getItem('eonni_promo')
-      const pi = localStorage.getItem('eonni_promo_items')
-      if (p) setPromo(p)
-      if (pi) setPromoItems(JSON.parse(pi))
-    } catch {
-      /* localStorage unavailable */
-    }
-  }, [])
 
   // Повідомлення, з яким checkout повернув покупця сюди: там перед показом
   // форми ще раз перевіряють наявність кожного товару.
@@ -54,19 +41,12 @@ export default function CartPage() {
     items.filter((i) => isUnavailable(i.product ?? {})).map((i) => i.id),
   )
 
-  // Promo holds only while EVERY item from the test bundle is still in the cart.
-  const cartIds = new Set(items.map((i) => i.product_id))
-  const bundlePresent = promoItems.length > 0 && promoItems.every((id) => cartIds.has(id))
-  const promoEligible = promo === 'SKINTEST10' && bundlePresent && subtotal > 0
-  const promoDiscount = promoEligible ? Math.round(subtotal * 0.1) : 0
-
-  // Registered-customer discount. Mirrors the order API exactly, including the
-  // rule that the two discounts never stack — the bigger one wins.
+  const { promoActive, promoDiscount, promoLabel } = useSkinPromo()
+  // Both discounts can apply to the first order.
   const memberDiscount = discountEligible
     ? memberDiscountForLines(items.map(i => ({ price: i.product?.sale_price, quantity: i.quantity })))
     : 0
   const memberApplied = memberDiscount > 0
-  const promoActive = promoEligible && promoDiscount > 0
   const discount = memberDiscount + (promoActive ? promoDiscount : 0)
   const total = subtotal - discount
 
@@ -309,7 +289,7 @@ export default function CartPage() {
                     )}
                     {promoActive && (
                       <div className="flex justify-between text-[16px] font-semibold text-[#E84A8A]">
-                        <span>Знижка за тест шкіри −10%</span>
+                        <span>{promoLabel}</span>
                         <span>−₴{promoDiscount.toFixed(0)}</span>
                       </div>
                     )}
@@ -404,4 +384,3 @@ export default function CartPage() {
     </main>
   )
 }
-

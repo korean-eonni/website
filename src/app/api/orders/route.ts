@@ -1,3 +1,5 @@
+import { skinDiscount } from '@/lib/skinTestPricing'
+import { validBasicProof } from '@/lib/skinTestProof'
 import { guestProof } from '@/lib/storefrontOrder'
 import { sanitizeAdAttribution } from '@/lib/adAttribution'
 import { sanitizeVisitSource } from '@/lib/visitSource'
@@ -191,30 +193,26 @@ export async function POST(request: Request) {
 
     // Discounts are decided here, from the session and a fixed rule set — never
     // from anything the client sends, so a tampered request can't invent its own.
-    // They stack: skin-test −10% plus first-order member −10%.
+    // One skin-test offer can stack with the first-order member discount.
     const promoCode = typeof data.promoCode === 'string' ? data.promoCode.trim() : ''
     // Знижка зареєстрованим діє ЛИШЕ на перше замовлення — якщо в клієнта вже
     // є хоч одне, вона не застосовується.
     const firstOrder = DISCOUNT_FOR_EVERYONE || (userId ? !(await userHasOrders(userId)) : false)
     const memberDiscount = firstOrder ? memberDiscountForLines(lines) : 0
-    // SKINTEST10 діє лише на набір із тесту шкіри: щонайменше 3 різні товари
-    // з цього набору мають бути в замовленні (раніше вистачало самого коду).
     const promoItemIds: string[] = Array.isArray(data.promoItems)
-      ? Array.from(new Set((data.promoItems as unknown[]).map((v) => String(v)).filter(Boolean)))
+      ? data.promoItems.filter((id: unknown) => typeof id === 'string' && id.length > 0)
       : []
-    const orderIds = new Set(lines.map((l) => l.productId))
-    const promoBundleOk =
-      promoItemIds.length >= 3 && promoItemIds.every((id) => orderIds.has(id))
-    const promoDiscount =
-      promoCode === 'SKINTEST10' && promoBundleOk && totalAmount > 0 ? Math.round(totalAmount * 0.1) : 0
-
+    const promoDiscount = skinDiscount(promoCode, promoItemIds,
+      lines.map(l => ({ id: l.productId, price: l.price })), totalAmount)
+    if (promoCode === 'SKINTEST5' && (!validBasicProof(promoItemIds, data.promoProof) || !promoDiscount)) {
+      return NextResponse.json({ error: 'Не вдалося підтвердити знижку 5%. Відкрийте результат Skin Test і повторно додайте основний набір.' }, { status: 409 })
+    }
     let promoNote = ''
-    // Знижки СУМУЮТЬСЯ: skin-test (−10%) + перше замовлення зареєстрованого (−10%).
     const discount = memberDiscount + promoDiscount
     if (discount > 0) {
       totalAmount = totalAmount - discount
       if (memberDiscount > 0) promoNote += ` | ${MEMBER_DISCOUNT_LABEL} (−₴${memberDiscount})`
-      if (promoDiscount > 0) promoNote += ` | Промокод SKINTEST10: −10% (−₴${promoDiscount})`
+      if (promoDiscount > 0) promoNote += ` | Промокод ${promoCode}: −${promoCode === 'SKINTEST5' ? 5 : 10}% (−₴${promoDiscount})`
     }
 
     // Резерв залишків, саме замовлення та його позиції — однією транзакцією.

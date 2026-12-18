@@ -9,7 +9,7 @@ import { GIFT_MASKS_ENABLED, GIFT_THRESHOLD } from '@/lib/giftMasks'
 export const metadata: Metadata = {
   alternates: { canonical: '/promotions' },
   title: { absolute: 'Акції та подарунки | eonni — корейська косметика' },
-  description: `${GIFT_MASKS_ENABLED ? `Маска Medicube у подарунок за кожні ${GIFT_THRESHOLD} ₴, б` : 'Б'}езкоштовна доставка від ${FREE_SHIPPING_THRESHOLD} ₴, −10% на перше замовлення для зареєстрованих і −10% на догляд після skin-test.`,
+  description: `${GIFT_MASKS_ENABLED ? `Маска Medicube у подарунок за кожні ${GIFT_THRESHOLD} ₴, б` : 'Б'}езкоштовна доставка від ${FREE_SHIPPING_THRESHOLD} ₴, −10% на перше замовлення для зареєстрованих і знижки 5% та 10% на набори після Skin Test.`,
   openGraph: {
     images: DEFAULT_OG_IMAGES,
     title: 'Акції та подарунки | eonni',
@@ -45,8 +45,8 @@ const allPromos = [
   {
     icon: '🧴',
     tone: '#FFF7E0',
-    title: '−10% на догляд після skin-test',
-    text: 'Пройдіть тест, щоб дізнатися свій тип шкіри. Ми підберемо вам догляд, а якщо додати в кошик усю рекомендовану рутину, діятиме знижка 10%. Разом зі знижкою за реєстрацію це −20% на перше замовлення.',
+    title: '−5% на основний набір і −10% на повний після Skin Test',
+    text: 'Пройдіть Skin Test і натисніть «Додати весь набір зі знижкою». Для основного набору діє знижка 5% на один комплект засобів. За повний набір ви отримаєте 10% знижки на замовлення. Залиште всі засоби з вибраного набору в кошику. Знижки за два набори не сумуються, але кожну можна поєднати зі знижкою на перше замовлення після реєстрації.',
     cta: { label: 'Пройти тест', href: '/skin-test' },
   },
   {
@@ -71,7 +71,7 @@ export default function PromotionsPage() {
             Більше догляду — більше подарунків
           </h1>
           <p className="mt-6 max-w-[720px] text-black font-gilroy text-[16px] leading-[24px] sm:text-[18px] sm:leading-[28px]">
-            Усі наші акції в одному місці: подарунки до замовлення, безкоштовна доставка та знижки 10%.
+            Усі наші акції в одному місці: подарунки до замовлення, безкоштовна доставка та знижки 5% і 10%.
           </p>
 
           <div className="mt-12 grid gap-6 md:grid-cols-2">

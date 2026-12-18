@@ -1,5 +1,6 @@
 'use client'
 
+import { useSkinPromo } from '@/lib/useSkinPromo'
 import { useState, useRef, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
@@ -27,8 +28,6 @@ export default function CartDropdown() {
     return () => document.removeEventListener('capsule-dock', onDock)
   }, [])
   const { discountEligible } = useAuth()
-  const [promo, setPromo] = useState<string | null>(null)
-  const [promoItems, setPromoItems] = useState<string[]>([])
   const dropdownRef = useRef<HTMLDivElement>(null)
   const router = useRouter()
   const panel = useRef<HTMLDivElement>(null)
@@ -88,30 +87,12 @@ export default function CartDropdown() {
     }
   }, [flying, flyQueue])
 
-  // Skin-test bundle promo (10% off) — re-read when the dropdown opens.
-  useEffect(() => {
-    try {
-      const p = localStorage.getItem('eonni_promo')
-      const pi = localStorage.getItem('eonni_promo_items')
-      if (p) setPromo(p)
-      if (pi) setPromoItems(JSON.parse(pi))
-    } catch {
-      /* localStorage unavailable */
-    }
-  }, [isOpen])
-
-  // Promo holds only while EVERY item from the test bundle is still in the cart.
-  const cartIds = new Set(items.map((i) => i.product_id))
-  const bundlePresent = promoItems.length > 0 && promoItems.every((id) => cartIds.has(id))
-  const promoEligible = promo === 'SKINTEST10' && bundlePresent && subtotal > 0
-  const promoDiscount = promoEligible ? Math.round(subtotal * 0.1) : 0
-  // Registered-customer discount — same rule as the cart and the order API,
-  // including that the two never stack.
+  const { promoActive, promoDiscount, promoLabel } = useSkinPromo()
+  // Both discounts can apply to the first order.
   const memberDiscount = discountEligible
     ? memberDiscountForLines(items.map(i => ({ price: i.product?.sale_price, quantity: i.quantity })))
     : 0
   const memberApplied = memberDiscount > 0
-  const promoActive = promoEligible && promoDiscount > 0
   const total = subtotal - memberDiscount - promoDiscount
 
   // Close dropdown when clicking outside
@@ -347,7 +328,7 @@ export default function CartDropdown() {
                 )}
                 {promoActive && (
                   <div className="flex items-center justify-between mb-2 text-[13px] font-semibold text-[#E84A8A]">
-                    <span>Знижка за тест шкіри −10%</span>
+                    <span>{promoLabel}</span>
                     <span>−₴{promoDiscount.toFixed(0)}</span>
                   </div>
                 )}

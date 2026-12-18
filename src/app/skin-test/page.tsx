@@ -5,7 +5,8 @@ import Link from 'next/link'
 import Image from 'next/image'
 import Footer from '@/components/layout/Footer'
 import { useCart } from '@/contexts/CartContext'
-import { skinTestPricing } from '@/lib/skinTestPricing'
+import { saveSkinPromo, useSkinPromo } from '@/lib/useSkinPromo'
+import { skinPlans, skinTestPricing, type SkinCode } from '@/lib/skinTestPricing'
 
 const amount = new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 2 })
 const uah = (price: number) => amount.format(price) + ' ₴'
@@ -411,7 +412,8 @@ export default function SkinTestPage() {
   const [done, setDone] = useState(false)
   const [recs, setRecs] = useState<Rec[] | null>(null)
   const [recsLoading, setRecsLoading] = useState(false)
-  const [promoIds, setPromoIds] = useState<string[]>([])
+  const { promo, promoActive } = useSkinPromo()
+  const [basicProof, setBasicProof] = useState<string>()
   const [addedAll, setAddedAll] = useState(false)
   const [addedId, setAddedId] = useState<string | null>(null)
   // Поки запит у дорозі — кнопка про це говорить і не приймає повторний клік.
@@ -446,12 +448,6 @@ export default function SkinTestPage() {
     } catch {
       /* ignore corrupted storage */
     }
-    try {
-      if (localStorage.getItem('eonni_promo') === 'SKINTEST10') {
-        const ids = JSON.parse(localStorage.getItem('eonni_promo_items') || '[]')
-        if (Array.isArray(ids)) setPromoIds(ids)
-      }
-    } catch { /* storage unavailable */ }
     setRestored(true)
   }, [])
 
@@ -557,6 +553,7 @@ export default function SkinTestPage() {
         }),
       })
       const data = res.ok ? await res.json() : { products: [] }
+      setBasicProof(data.basicProof || undefined)
       setRecs(data.products || [])
     } catch {
       setRecs([])
@@ -582,26 +579,24 @@ export default function SkinTestPage() {
 
   const [tier, setTier] = useState(2)
   const routine = recs || []
-  const priority = ['cream', 'cleanser', 'spf']
-  const ranked = [...routine].sort((a,b) => {
-    const rank = (r: Rec) => priority.includes(r.slotKey) ? priority.indexOf(r.slotKey) : 3
-    return rank(a) - rank(b) || Number(a.price) - Number(b.price)
-  })
-  const plans = [1, Math.min(3, routine.length - 1), routine.length].map(n =>
-    routine.filter(r => ranked.slice(0, n).includes(r)))
+  const plans = skinPlans(routine)
+  const codes: (SkinCode | null)[] = [null, basicProof ? 'SKINTEST5' : null, 'SKINTEST10']
+  const offers = plans.map((plan, i) => skinTestPricing(plan, codes[i]))
   const selection = plans[tier]
-  const offer = skinTestPricing(routine)
-  const hasOffer = offer.discount > 0
-  const bundle = tier === 2 && hasOffer
+  const offer = offers[tier]
+  const hasOffer = offers[2].discount > 0
+  const bundle = offer.discount > 0
+  const percent = tier === 1 ? 5 : 10
   const inCart = (id: string) => items.some(item => item.product_id === id && Number(item.product?.sale_price) > 0)
-  const active = bundle && promoIds.length === routine.length &&
-    routine.every(r => promoIds.includes(r.id) && inCart(r.id))
+  const active = bundle && promoActive && promo?.code === codes[tier] &&
+    promo.ids.length === selection.length && selection.every(r => promo.ids.includes(r.id))
+  const keepFull = tier === 1 && promoActive && promo?.code === 'SKINTEST10'
   const addAll = async () => {
-    if (!recs || addingAll) return
+    if (!recs || addingAll || active || keepFull) return
     setAddingAll(true)
     setSwapNotice(null)
     // Кожен товар додаємо по черзі й чекаємо на відповідь сервера: знижка
-    // діє лише на повний набір, тож достатньо однієї відмови, щоб набір
+    // діє лише на всі засоби вибраного набору, тож достатньо однієї відмови, щоб набір
     // втратив сенс.
     const failed: string[] = []
     for (const r of selection) {
@@ -622,13 +617,9 @@ export default function SkinTestPage() {
       await loadRecs()
       return
     }
-    // Activate the 10% skin-test bundle promo + remember the bundle's items, so the
-    // discount only holds while ALL of them stay in the cart.
-    if (bundle) try {
-      const ids = recs.map(r => r.id)
-      localStorage.setItem('eonni_promo_items', JSON.stringify(ids))
-      localStorage.setItem('eonni_promo', 'SKINTEST10')
-      setPromoIds(ids)
+    const code = codes[tier]
+    if (bundle && code) try {
+      saveSkinPromo({ code, ids: selection.map(r => r.id), proof: tier === 1 ? basicProof : undefined })
     } catch {
       setSwapNotice('Засоби в кошику, але знижку не вдалося активувати. Дозвольте сайту зберігати дані й натисніть кнопку набору ще раз.')
       return
@@ -691,8 +682,8 @@ export default function SkinTestPage() {
         <span className="text-[26px] font-semibold text-[#A52057]">{uah(offer.total)}</span>
         <s className="text-[16px] text-[#686277]">{uah(offer.subtotal)}</s>
       </div>
-      <p className="mb-3 text-[15px] font-semibold text-[#A52057]">Економія {uah(offer.discount)} · −10%</p>
-      {active ? (
+      <p className="mb-3 text-[15px] font-semibold text-[#A52057]">Економія {uah(offer.discount)} · −{percent}%</p>
+      {active || keepFull ? (
         <Link href="/cart" className={actionStyle}>Перейти в кошик</Link>
       ) : (
         <button type="button" onClick={addAll} disabled={addingAll || !!addingId} className={actionStyle}>
@@ -700,8 +691,9 @@ export default function SkinTestPage() {
         </button>
       )}
       <p role="status" className="mt-2 text-[13px] leading-[18px] text-[#504B65]">
-        {active ? 'Знижка −10% активна. Залиште всі засоби з набору в кошику.' :
-          'Щоб отримати −10%, додайте весь набір цією кнопкою й залиште всі засоби в кошику.'}
+        {keepFull ? 'У кошику вже діє знижка 10% за повний набір. Знижки за два набори не сумуються.' :
+          active ? `Знижка −${percent}% активна. Залиште всі засоби з набору в кошику.` :
+          `Щоб отримати −${percent}%, додайте набір цією кнопкою й залиште всі засоби в кошику.`}
       </p>
     </div>
   )
@@ -738,7 +730,7 @@ export default function SkinTestPage() {
                   <p className="mt-1 font-gilroy text-[13px] leading-[19px] text-[#666]">Результат одразу після останнього питання, реєстрація не потрібна.</p>
                 </div>
                 <div className="rounded-[16px] bg-white/80 ring-1 ring-[#F6C9E2] px-4 py-3">
-                  <p className="font-gilroy font-semibold text-[15px] text-[#E84A8A]">−10% на повний набір від 3 засобів</p>
+                  <p className="font-gilroy font-semibold text-[15px] text-[#E84A8A]">−5% на основний набір, −10% на повний</p>
                   <p className="mt-1 font-gilroy text-[13px] leading-[19px] text-[#666]">Після тесту натисніть «Додати весь набір зі знижкою» та залиште всі засоби в кошику. Зі знижкою за реєстрацію — до −20% на перше замовлення.</p>
                 </div>
               </div>
@@ -846,7 +838,7 @@ export default function SkinTestPage() {
               {hasOffer && !recsLoading && (
                 <a href="#routine" onClick={() => setTier(2)}
                   className="mt-5 inline-flex items-center justify-center gap-2 rounded-full bg-[#FFE0EC] px-4 py-3 text-sm font-semibold text-[#94184B] hover:bg-[#FFD0E3]">
-                  −10% на повний догляд <span aria-hidden="true">↓</span>
+                  {offers[1].discount > 0 ? 'Основний −5% · Повний −10%' : '−10% на повний догляд'} <span aria-hidden="true">↓</span>
                 </a>
               )}
 
@@ -927,14 +919,14 @@ export default function SkinTestPage() {
                         <button type="button" key={i} aria-pressed={tier === i} disabled={addingAll} onClick={() => { setTier(i); setAddedAll(false) }}
                           className="relative min-w-0 flex-1 rounded-xl border border-[#BCC2F4] py-3 text-[13px] sm:text-[15px] aria-pressed:bg-[#4348AE] aria-pressed:text-white">
                           {['Старт','Основний','Повний'][i]}
-                          {i === 2 && hasOffer && <span className="absolute -top-3 right-1 rounded-full bg-[#AF1A56] px-2 py-0.5 text-xs font-semibold text-white">−10%</span>}
-                          <strong className="block">{uah(i === 2 ? offer.total : plan.reduce((sum,r) => sum + Number(r.price),0))}</strong>
+                          {offers[i].discount > 0 && <span className="absolute -top-3 right-1 rounded-full bg-[#AF1A56] px-2 py-0.5 text-xs font-semibold text-white">−{i === 1 ? 5 : 10}%</span>}
+                          <strong className="block">{uah(offers[i].total)}</strong>
                         </button>)}
                     </div>
                     {bundle ? <div className="mb-5">{bundleOffer}</div> : hasOffer && (
                       <button type="button" disabled={addingAll} onClick={() => { setTier(2); setAddedAll(false) }}
                         className="mb-4 w-full rounded-xl bg-[#FFE0EC] p-3 text-sm font-semibold text-[#94184B]">
-                        Повний набір зі знижкою −10% →
+                        {offers[1].discount > 0 ? 'Основний −5% · Повний −10%' : 'Повний набір зі знижкою −10%'} →
                       </button>
                     )}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
@@ -954,7 +946,7 @@ export default function SkinTestPage() {
                             <div className="mt-auto pt-3">
                               {bundle ? (
                                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                                  <span className="rounded-md bg-[#AF1A56] px-2 py-1 text-[12px] font-semibold text-white">−10% у повному наборі</span>
+                                  <span className="rounded-md bg-[#AF1A56] px-2 py-1 text-[12px] font-semibold text-white">{tier === 1 ? '−5% в основному наборі' : '−10% у повному наборі'}</span>
                                   <div className="flex w-full items-baseline gap-2">
                                     <strong className="text-[22px] text-[#A52057]">{uah(offer.prices[index])}</strong>
                                     <s className="text-[15px] text-[#686277]">{uah(Number(r.price))}</s>
