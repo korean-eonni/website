@@ -5,6 +5,10 @@ import Link from 'next/link'
 import Image from 'next/image'
 import Footer from '@/components/layout/Footer'
 import { useCart } from '@/contexts/CartContext'
+import { skinTestPricing } from '@/lib/skinTestPricing'
+
+const amount = new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 2 })
+const uah = (price: number) => amount.format(price) + ' ₴'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Skin-type quiz (original content). Evaluates 4 independent axes:
@@ -407,6 +411,7 @@ export default function SkinTestPage() {
   const [done, setDone] = useState(false)
   const [recs, setRecs] = useState<Rec[] | null>(null)
   const [recsLoading, setRecsLoading] = useState(false)
+  const [promoIds, setPromoIds] = useState<string[]>([])
   const [addedAll, setAddedAll] = useState(false)
   const [addedId, setAddedId] = useState<string | null>(null)
   // Поки запит у дорозі — кнопка про це говорить і не приймає повторний клік.
@@ -441,6 +446,12 @@ export default function SkinTestPage() {
     } catch {
       /* ignore corrupted storage */
     }
+    try {
+      if (localStorage.getItem('eonni_promo') === 'SKINTEST10') {
+        const ids = JSON.parse(localStorage.getItem('eonni_promo_items') || '[]')
+        if (Array.isArray(ids)) setPromoIds(ids)
+      }
+    } catch { /* storage unavailable */ }
     setRestored(true)
   }, [])
 
@@ -579,8 +590,12 @@ export default function SkinTestPage() {
   const plans = [1, Math.min(3, routine.length - 1), routine.length].map(n =>
     routine.filter(r => ranked.slice(0, n).includes(r)))
   const selection = plans[tier]
-  const bundle = tier === 2 && selection.length >= 3
+  const offer = skinTestPricing(routine)
+  const hasOffer = offer.discount > 0
+  const bundle = tier === 2 && hasOffer
   const inCart = (id: string) => items.some(item => item.product_id === id && Number(item.product?.sale_price) > 0)
+  const active = bundle && promoIds.length === routine.length &&
+    routine.every(r => promoIds.includes(r.id) && inCart(r.id))
   const addAll = async () => {
     if (!recs || addingAll) return
     setAddingAll(true)
@@ -610,9 +625,14 @@ export default function SkinTestPage() {
     // Activate the 10% skin-test bundle promo + remember the bundle's items, so the
     // discount only holds while ALL of them stay in the cart.
     if (bundle) try {
+      const ids = recs.map(r => r.id)
+      localStorage.setItem('eonni_promo_items', JSON.stringify(ids))
       localStorage.setItem('eonni_promo', 'SKINTEST10')
-      localStorage.setItem('eonni_promo_items', JSON.stringify(recs.map((r) => r.id)))
-    } catch { /* ignore */ }
+      setPromoIds(ids)
+    } catch {
+      setSwapNotice('Засоби в кошику, але знижку не вдалося активувати. Дозвольте сайту зберігати дані й натисніть кнопку набору ще раз.')
+      return
+    }
     setAddedAll(true)
     if (bundle) trackSkinTest('add_all', { skinType: result?.type, gender })
     setTimeout(() => setAddedAll(false), 2500)
@@ -661,8 +681,30 @@ export default function SkinTestPage() {
 
   const restart = () => {
     setGender(null); setAnswers({}); setCurrent(0); setDone(false)
-    setRecs(null); setRecsLoading(false); setAddedAll(false); setAddedId(null)
+    setRecs(null); setRecsLoading(false); setAddedAll(false); setAddedId(null); setTier(2); setSwapNotice(null)
   }
+
+  const actionStyle = 'flex w-full items-center justify-center rounded-[14px] min-h-[50px] px-3 py-3 text-center text-[15px] font-semibold bg-[#4348AE] text-white hover:bg-[#373B8A] disabled:opacity-70'
+  const bundleOffer = (
+    <div className="rounded-[16px] border border-[#DAD4F8] bg-white p-4 sm:px-6 text-center">
+      <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+        <span className="text-[26px] font-semibold text-[#A52057]">{uah(offer.total)}</span>
+        <s className="text-[16px] text-[#686277]">{uah(offer.subtotal)}</s>
+      </div>
+      <p className="mb-3 text-[15px] font-semibold text-[#A52057]">Економія {uah(offer.discount)} · −10%</p>
+      {active ? (
+        <Link href="/cart" className={actionStyle}>Перейти в кошик</Link>
+      ) : (
+        <button type="button" onClick={addAll} disabled={addingAll || !!addingId} className={actionStyle}>
+          {addingAll ? 'Додаю…' : 'Додати весь набір зі знижкою'}
+        </button>
+      )}
+      <p role="status" className="mt-2 text-[13px] leading-[18px] text-[#504B65]">
+        {active ? 'Знижка −10% активна. Залиште всі засоби з набору в кошику.' :
+          'Щоб отримати −10%, додайте весь набір цією кнопкою й залиште всі засоби в кошику.'}
+      </p>
+    </div>
+  )
 
   const profileLabel = result
     ? [
@@ -697,7 +739,7 @@ export default function SkinTestPage() {
                 </div>
                 <div className="rounded-[16px] bg-white/80 ring-1 ring-[#F6C9E2] px-4 py-3">
                   <p className="font-gilroy font-semibold text-[15px] text-[#E84A8A]">−10% на повний набір від 3 засобів</p>
-                  <p className="mt-1 font-gilroy text-[13px] leading-[19px] text-[#666]">Знижка діє, якщо додати в кошик увесь рекомендований догляд кнопкою «Додати весь догляд у кошик». Зі знижкою за реєстрацію — до −20% на перше замовлення.</p>
+                  <p className="mt-1 font-gilroy text-[13px] leading-[19px] text-[#666]">Після тесту натисніть «Додати весь набір зі знижкою» та залиште всі засоби в кошику. Зі знижкою за реєстрацію — до −20% на перше замовлення.</p>
                 </div>
               </div>
             </>
@@ -801,6 +843,13 @@ export default function SkinTestPage() {
               <h2 className="mt-2 font-bebas uppercase text-black text-[34px] leading-[38px] sm:text-[40px] sm:leading-[42px]">{profileLabel}</h2>
               <p className="mt-4 font-gilroy text-[16px] leading-[24px] text-[#444] max-w-[560px] mx-auto">{TYPE_INFO[result.type].desc}</p>
 
+              {hasOffer && !recsLoading && (
+                <a href="#routine" onClick={() => setTier(2)}
+                  className="mt-5 inline-flex items-center justify-center gap-2 rounded-full bg-[#FFE0EC] px-4 py-3 text-sm font-semibold text-[#94184B] hover:bg-[#FFD0E3]">
+                  −10% на повний догляд <span aria-hidden="true">↓</span>
+                </a>
+              )}
+
               {result.allergy && (
                 <div className="mt-6 text-left bg-[#FFF4F4] border border-[#F3C6C6] rounded-[14px] p-4 max-w-[640px] mx-auto">
                   <p className="font-gilroy text-[14px] leading-[20px] text-[#9B2C2C]">
@@ -857,10 +906,9 @@ export default function SkinTestPage() {
               </div>
 
               {/* Recommended products under the profile — highlighted block */}
-              <div className="mt-6 text-left rounded-[24px] bg-gradient-to-b from-[#F3F0FE] to-white border border-[#E4DEF6] p-5 sm:p-8 shadow-[0_10px_30px_rgba(96,70,163,0.10)]">
+              <div id="routine" className="scroll-mt-28 mt-6 -mx-6 sm:mx-0 text-left rounded-[24px] bg-gradient-to-b from-[#F3F0FE] to-white border border-[#E4DEF6] p-3 sm:p-6 shadow-[0_10px_30px_rgba(96,70,163,0.10)]">
                 <p className="text-center text-[12px] uppercase tracking-[0.22em] text-[#4348AE] font-bold mb-2">Персональна добірка</p>
-                <h3 className="font-bebas uppercase text-black text-[34px] sm:text-[44px] leading-[1.02] mb-1 text-center">Ваш повний догляд</h3>
-                <p className="font-gilroy text-[14px] sm:text-[15px] text-[#666] mb-7 text-center max-w-[460px] mx-auto">Підібрано саме під ваш профіль шкіри — натисніть на товар, щоб дізнатися більше</p>
+                <h3 className="font-bebas uppercase text-black text-[34px] sm:text-[44px] leading-[1.02] mb-5 text-center">Ваш догляд</h3>
 
                 {swapNotice && (
                   <div className="mb-6 rounded-[16px] border border-[#F5C2C2] bg-[#FDECEC] px-5 py-4 text-[14px] font-gilroy text-[#9B2C2C]">
@@ -874,16 +922,23 @@ export default function SkinTestPage() {
 
                 {!recsLoading && recs && recs.length > 0 && (
                   <>
-                    <div className="mb-5 flex justify-center gap-1">
+                    <div className="mb-4 flex justify-center gap-1.5">
                       {plans.map((plan, i) => i < 2 && (plan.length >= routine.length || plan.length <= i) ? null :
                         <button type="button" key={i} aria-pressed={tier === i} disabled={addingAll} onClick={() => { setTier(i); setAddedAll(false) }}
-                          className="flex-1 rounded-xl border border-[#BCC2F4] py-3 text-sm aria-pressed:bg-[#4348AE] aria-pressed:text-white">
+                          className="relative min-w-0 flex-1 rounded-xl border border-[#BCC2F4] py-3 text-[13px] sm:text-[15px] aria-pressed:bg-[#4348AE] aria-pressed:text-white">
                           {['Старт','Основний','Повний'][i]}
-                          <strong className="block">{plan.reduce((sum,r) => sum + Number(r.price),0)} ₴</strong>
+                          {i === 2 && hasOffer && <span className="absolute -top-3 right-1 rounded-full bg-[#AF1A56] px-2 py-0.5 text-xs font-semibold text-white">−10%</span>}
+                          <strong className="block">{uah(i === 2 ? offer.total : plan.reduce((sum,r) => sum + Number(r.price),0))}</strong>
                         </button>)}
                     </div>
+                    {bundle ? <div className="mb-5">{bundleOffer}</div> : hasOffer && (
+                      <button type="button" disabled={addingAll} onClick={() => { setTier(2); setAddedAll(false) }}
+                        className="mb-4 w-full rounded-xl bg-[#FFE0EC] p-3 text-sm font-semibold text-[#94184B]">
+                        Повний набір зі знижкою −10% →
+                      </button>
+                    )}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
-                      {selection.map((r) => (
+                      {selection.map((r, index) => (
                         <div key={r.slotKey} className="flex flex-col rounded-[18px] border border-[#ECECF3] bg-white overflow-hidden shadow-[0_2px_12px_rgba(0,0,0,0.05)] hover:shadow-[0_8px_24px_rgba(96,70,163,0.14)] transition-shadow duration-200">
                           <Link href={`/product/${r.id}`} className="relative block aspect-square bg-[#F8F7FB]">
                             {r.image && <Image src={r.image} alt={r.name} fill className="object-contain p-3 sm:p-4" sizes="(min-width: 640px) 340px, 92vw" />}
@@ -897,12 +952,22 @@ export default function SkinTestPage() {
                             <p className="mt-1.5 font-gilroy text-[13px] leading-[18px] text-[#777]">{SLOT_ROLE[r.slotKey]}</p>
                             {r.blurb && <p className="mt-1 font-gilroy text-[13px] leading-[18px] text-[#555] line-clamp-2">{r.blurb}</p>}
                             <div className="mt-auto pt-3">
-                              <div className="flex items-center gap-2">
-                                <span className="font-semibold text-[18px] text-black">₴{r.price}</span>
-                                {r.originalPrice && r.originalPrice > (r.price || 0) && (
-                                  <span className="text-[#999] line-through text-[13px]">₴{r.originalPrice}</span>
-                                )}
-                              </div>
+                              {bundle ? (
+                                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                  <span className="rounded-md bg-[#AF1A56] px-2 py-1 text-[12px] font-semibold text-white">−10% у повному наборі</span>
+                                  <div className="flex w-full items-baseline gap-2">
+                                    <strong className="text-[22px] text-[#A52057]">{uah(offer.prices[index])}</strong>
+                                    <s className="text-[15px] text-[#686277]">{uah(Number(r.price))}</s>
+                                  </div>
+                                </div>
+                              ) : (
+                                <div className="flex items-center gap-2">
+                                  <span className="font-semibold text-[18px] text-black">{uah(Number(r.price))}</span>
+                                  {r.originalPrice && r.originalPrice > (r.price || 0) && (
+                                    <s className="text-[#686277] text-[13px]">{uah(r.originalPrice)}</s>
+                                  )}
+                                </div>
+                              )}
                               <button
                                 type="button"
                                 disabled={addingAll || !!addingId || inCart(r.id)} onClick={() => addOne(r.id)}
@@ -910,7 +975,7 @@ export default function SkinTestPage() {
                                   addedId === r.id || addingId === r.id ? 'bg-[#4348AE] text-white' : 'bg-[#E2F9FF] text-black hover:bg-[#cdeef6]'
                                 }`}
                               >
-                                {addingId === r.id ? 'Додаю…' : addedId === r.id || inCart(r.id) ? '✓ Додано' : 'У кошик'}
+                                {addingId === r.id ? 'Додаю…' : addedId === r.id || inCart(r.id) ? '✓ Додано' : bundle ? 'Додати окремо · ' + uah(Number(r.price)) : 'У кошик'}
                               </button>
                             </div>
                           </div>
@@ -918,23 +983,12 @@ export default function SkinTestPage() {
                       ))}
                     </div>
 
-                    <div className="mt-7 text-center">
-                      <button
-                        type="button"
-                        onClick={addAll}
-                        disabled={addingAll || !!addingId}
-                        className={`inline-flex items-center justify-center gap-2 h-[56px] px-10 rounded-[14px] text-[16px] font-semibold transition-colors shadow-[0_4px_16px_rgba(96,70,163,0.3)] disabled:cursor-not-allowed ${
-                          addedAll || addingAll ? 'bg-[#373B8A] text-white' : 'bg-[#4348AE] text-white hover:bg-[#373B8A]'
-                        }`}
-                      >
-                        {addingAll ? (
-                          'Додаю…'
-                        ) : addedAll ? (
-                          '✓ Додано в кошик'
-                        ) : 'Додати добірку в кошик'}
+                    {bundle ? <div className="mt-5">{bundleOffer}</div> : (
+                      <button type="button" onClick={addAll} disabled={addingAll || !!addingId}
+                        className={actionStyle + ' mt-5'}>
+                        {addingAll ? 'Додаю…' : addedAll ? '✓ Додано в кошик' : 'Додати добірку в кошик'}
                       </button>
-                      {bundle && <p className="mt-2 text-[13px] text-[#666]">−10% за повний набір у кошику. Знижку побачите перед оплатою.</p>}
-                    </div>
+                    )}
                   </>
                 )}
 
