@@ -1,0 +1,108 @@
+.slide {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  color: white;
+  background: linear-gradient(150deg, #303870, #6a77bb 52%, #3c4784);
+}
+
+.art {
+  position: absolute;
+  inset: 0;
+  margin-inline: auto;
+  width: min(110cqw, 52cqh);
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  aspect-ratio: 9 / 16;
+  background: url('/hero-vita-c-mobile.webp') center top / cover no-repeat;
+  mask-image: linear-gradient(90deg, transparent, black 8% 92%, transparent),
+              linear-gradient(black 84%, transparent);
+  mask-composite: intersect;
+}
+
+.copy {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: min(4.6cqw, 2.6cqh);
+  font-weight: 600;
+  padding-top: min(17cqw, 9cqh);
+  line-height: 1.2;
+  text-shadow: 0 2px 8px #15184699;
+}
+
+.product {
+  margin-top: 0.42em;
+  font-size: 0.89em;
+}
+
+.copy h2 {
+  margin-top: 0.13em;
+  font-weight: 400;
+  font-size: 3.6em;
+  line-height: 1;
+}
+
+.signature {
+  display: flex;
+  gap: 0.26em;
+  align-items: baseline;
+  margin-top: auto;
+  font-size: min(4.3cqw, 2.4cqh);
+}
+
+.brand {
+  display: inline-block;
+  width: 4.2em;
+  aspect-ratio: 139 / 45.5;
+  background: white;
+  mask: url('/logo.svg') top / 100% auto no-repeat;
+}
+
+.catalog {
+  display: grid;
+  place-items: center;
+  margin-top: 1.8cqh;
+  margin-bottom: max(54px, 8cqh);
+  min-width: 10em;
+  min-height: clamp(44px, 7cqh, 56px);
+  font-size: clamp(16px, 2.25cqh, 19px);
+  background: #f5afc4;
+  color: #171733;
+  text-shadow: none;
+  text-transform: uppercase;
+  transition: background-color 180ms;
+}
+
+.catalog:hover, .catalog:focus-visible { background: #ffd5e2; }
+.catalog:focus-visible { outline: 2px solid white; outline-offset: 4px; }
+
+@container (aspect-ratio >= 1) {
+  .slide {
+    background: linear-gradient(105deg, #35447e, #405299 40%, #6676b4 76%, #414d8f);
+  }
+
+  .art {
+    left: 73%;
+    width: min(106cqw, 230cqh);
+    height: min(100%, 53cqw);
+    margin: 0;
+    transform: translateX(-75%);
+    background: url('/hero-vita-c-desktop.webp') center / cover no-repeat;
+    mask-image: linear-gradient(90deg, transparent, black 14% 96%, transparent),
+                linear-gradient(black 91%, transparent);
+  }
+
+  .copy {
+    padding: 0 0 4cqh max(10cqw, 68px);
+    align-items: flex-start;
+    justify-content: center;
+    font-size: min(2.25cqw, 5cqh);
+  }
+
+  .signature { margin-top: 3cqh; font-size: 0.85em; }
+  .catalog { margin: 4cqh 0 0; min-height: clamp(44px, 7cqh, 60px); }
+}

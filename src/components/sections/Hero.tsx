@@ -9,9 +9,27 @@ import { blackFridayPhase } from '@/lib/promo'
 import GlobeInvitation from '@/components/snowGlobe/GlobeInvitation'
 import CapsuleSnow from '@/components/winter/CapsuleSnow'
 import { WINTER_DECOR } from '@/lib/winterDecor'
+import mask from './VitaGift.module.css'
 
 /** How long each slide stays before switching to the next one. */
 const AUTOPLAY_MS = 5000
+
+function VitaGiftSlide({ active }: { active: boolean }) {
+  return (
+    <div className={mask.slide}>
+      <div className={mask.art} />
+      <div className={mask.copy}>
+        <p>До замовлення від 3 000 грн</p>
+        <p className={mask.product}>Medicube Deep Vita C Daily Quick Mask</p>
+        <h2 className="font-bebas uppercase">У подарунок</h2>
+        <span className={mask.signature}>від <span className={mask.brand} role="img" aria-label="eonni" /></span>
+        <Link href="/catalog" tabIndex={active ? 0 : -1} className={mask.catalog}>
+          Каталог
+        </Link>
+      </div>
+    </div>
+  )
+}
 
 function SkinProfileSlide() {
   return (
@@ -190,9 +208,7 @@ function GiftBoxesSlide() {
 const SHOW_SKIN_PROFILE_SLIDE = false
 
 export default function Hero({ bf = false }: { bf?: boolean }) {
-  // `bf` comes from the server render (page is rebuilt every 5 min), so during
-  // the promo the Black Friday poster is already the first slide in the HTML —
-  // no flash of the other slide. The browser re-checks the date on mount.
+  // The browser re-checks the seasonal promo after hydration.
   const [showBf, setShowBf] = useState(bf)
   const [currentSlide, setCurrentSlide] = useState(0)
   const [paused, setPaused] = useState(false)
@@ -201,14 +217,14 @@ export default function Hero({ bf = false }: { bf?: boolean }) {
   useEffect(() => {
     const on = blackFridayPhase() !== 'after'
     setShowBf(on)
-    setCurrentSlide(0)
-    // ?bf=1 — hold on the Black Friday slide (for previews).
-    if (on && new URLSearchParams(window.location.search).get('bf')) setPaused(true)
+    if (on && new URLSearchParams(window.location.search).get('bf')) {
+      setCurrentSlide(1)
+      setPaused(true)
+    }
   }, [])
 
-  // Black Friday poster first, SKIN PROFILE second. Узимку (16.12.2026, власниця):
-  // першим — «Новорічні бокси» (подарункові набори), другим — WINTER GLOW.
-  const slides: ('bf' | 'winter' | 'gifts' | 'skin')[] = [
+  const slides: ('vita' | 'bf' | 'winter' | 'gifts' | 'skin')[] = [
+    'vita',
     ...(showBf ? (['bf'] as const) : []),
     ...(WINTER_DECOR ? (['gifts', 'winter'] as const) : []),
     ...(SHOW_SKIN_PROFILE_SLIDE || !WINTER_DECOR ? (['skin'] as const) : []),
@@ -258,7 +274,7 @@ export default function Hero({ bf = false }: { bf?: boolean }) {
             onClick={currentSlide === idx ? undefined : () => go(idx)}
           >
             <div className={currentSlide === idx ? 'contents' : 'contents pointer-events-none'}>
-              {kind === 'bf' ? <BlackFridaySlide active={currentSlide === idx} /> : kind === 'winter' ? <WinterGlowSlide /> : kind === 'gifts' ? <GiftBoxesSlide /> : <SkinProfileSlide />}
+              {kind === 'vita' ? <VitaGiftSlide active={currentSlide === idx} /> : kind === 'bf' ? <BlackFridaySlide active={currentSlide === idx} /> : kind === 'winter' ? <WinterGlowSlide /> : kind === 'gifts' ? <GiftBoxesSlide /> : <SkinProfileSlide />}
             </div>
           </div>
         ))}
@@ -266,7 +282,7 @@ export default function Hero({ bf = false }: { bf?: boolean }) {
 
       {/* Новорічний «сніг» з капсул */}
       <CapsuleSnow />
-      <GlobeInvitation giftPoster={slides[currentSlide] === 'gifts'} />
+      {slides[currentSlide] !== 'vita' && <GlobeInvitation giftPoster={slides[currentSlide] === 'gifts'} />}
 
       {count > 1 && (
         <>
