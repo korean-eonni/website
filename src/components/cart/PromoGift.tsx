@@ -6,6 +6,22 @@ import Link from 'next/link'
 import { useCart } from '@/contexts/CartContext'
 import { PROMO_MIN_SUBTOTAL } from '@/lib/promoCodes'
 import { GLOBE_ENABLED, GLOBE_GIFTS } from '@/lib/globeGift'
+import { VITA_ID, VITA_NAME } from '@/lib/vitaGift'
+
+export function VitaGiftRow({ total }: { total: number }) {
+  const { hasVitaGift } = useCart()
+  if (!hasVitaGift(total)) return null
+  return (
+    <div className="flex items-center gap-3 py-3" aria-live="polite">
+      <Image src="/vita-gift.webp" width={64} height={64} alt="" className="rounded-lg bg-white" />
+      <div className="min-w-0 flex-1 text-sm">
+        <Link href={`/product/${VITA_ID}`} className="hover:text-[#4348AE]">{VITA_NAME}</Link>
+        <p className="text-xs font-semibold text-[#4348AE]">У подарунок · 1 упаковка</p>
+      </div>
+      <span className="font-semibold text-[#4348AE]">0 ₴</span>
+    </div>
+  )
+}
 
 /** Мінімалістичний подаруночок — тонка лінія, рожевий акцент. */
 export function GiftIcon({ className = 'w-full h-full' }: { className?: string }) {

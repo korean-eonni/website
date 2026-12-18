@@ -1,6 +1,8 @@
 import { db } from '@vercel/postgres'
 import { randomUUID } from 'crypto'
 import type { Order } from '@/lib/userStore'
+import { VITA_ID, VITA_THRESHOLD } from '@/lib/vitaGift'
+import { reserveVita, refreshVitaHome } from '@/lib/vitaGiftStore'
 
 /**
  * Створення замовлення разом із резервуванням залишків — однією транзакцією.
@@ -36,8 +38,8 @@ export type OrderGift = {
 export type OrderDraft = Omit<Order, 'id' | 'created_at' | 'updated_at'>
 
 export type CreateOrderResult =
-  | { ok: true; orderId: string; createdAt: string }
-  | { ok: false; status: number; error: string }
+  | { ok: true; orderId: string; createdAt: string; vitaGift: boolean }
+  | { ok: false; status: number; error: string; vitaUnavailable?: boolean }
 
 export async function createOrderWithStock(args: {
   draft: OrderDraft
@@ -47,6 +49,8 @@ export async function createOrderWithStock(args: {
   gifts: OrderGift[]
   /** Одноразовий промокод (уже перевірений). Записується тією ж транзакцією. */
   promoCode?: string | null
+  /** Лише перевірка обіцянки на екрані, не право на подарунок. */
+  expectVita?: boolean
 }): Promise<CreateOrderResult> {
   const { draft, lines, gifts, promoCode } = args
 
@@ -60,12 +64,22 @@ export async function createOrderWithStock(args: {
   const client = await db.connect()
   try {
     await client.sql`BEGIN`
+    const now = new Date().toISOString()
+    const orderId =
+      'ORD-' + Date.now().toString(36).toUpperCase() + '-' + randomUUID().slice(0, 4).toUpperCase()
+    const eligible = draft.total_amount >= VITA_THRESHOLD
+    const products = new Set(needed.keys())
+    if (eligible) products.add(VITA_ID)
+    let vita: OrderGift | null = null
 
     // Ідемо по товарах у сталому порядку: два одночасних замовлення беруть
     // рядки в тій самій послідовності й не блокують одне одного намертво.
-    for (const productId of Array.from(needed.keys()).sort()) {
-      const qty = needed.get(productId) as number
-      const now = new Date().toISOString()
+    for (const productId of Array.from(products).sort()) {
+      const qty = needed.get(productId) ?? 0
+      if (!qty) {
+        vita = await reserveVita(client, orderId, now)
+        continue
+      }
 
       // Перевірка й зменшення — одним запитом, тому між ними неможливо
       // «протиснути» чуже замовлення. Умови ті самі, що й на решті сайту:
@@ -110,11 +124,16 @@ export async function createOrderWithStock(args: {
               : `Товару немає в наявності: ${name}`,
         }
       }
+      if (eligible && productId === VITA_ID) vita = await reserveVita(client, orderId, now)
     }
 
-    const now = new Date().toISOString()
-    const orderId =
-      'ORD-' + Date.now().toString(36).toUpperCase() + '-' + randomUUID().slice(0, 4).toUpperCase()
+    if (!vita && args.expectVita) {
+      await client.sql`ROLLBACK`
+      return {
+        ok: false, status: 409, vitaUnavailable: true,
+        error: 'Подарунок Medicube Deep Vita C вже недоступний. Перевірте кошик і підтвердьте замовлення ще раз.',
+      }
+    }
 
     await client.sql`
       INSERT INTO orders (
@@ -139,7 +158,7 @@ export async function createOrderWithStock(args: {
       `
     }
 
-    for (const gift of gifts) {
+    for (const gift of vita ? [...gifts, vita] : gifts) {
       await client.sql`
         INSERT INTO order_items (id, order_id, product_id, product_name, product_image, quantity, price, created_at, cost_price, original_price)
         VALUES (${randomUUID()}, ${orderId}, ${gift.productId}, ${'Подарунок — ' + gift.name}, ${gift.image}, ${1}, ${0}, ${now},
@@ -161,7 +180,8 @@ export async function createOrderWithStock(args: {
     }
 
     await client.sql`COMMIT`
-    return { ok: true, orderId, createdAt: now }
+    if (vita || needed.has(VITA_ID)) refreshVitaHome()
+    return { ok: true, orderId, createdAt: now, vitaGift: !!vita }
   } catch (error) {
     // Якщо впав будь-який крок — склад лишається таким, яким був до спроби.
     try {

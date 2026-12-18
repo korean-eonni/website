@@ -1,7 +1,7 @@
 'use client'
 
 import { useSkinPromo, clearSkinPromo } from '@/lib/useSkinPromo'
-import { PromoGiftRow, GlobeGiftRow } from '@/components/cart/PromoGift'
+import { PromoGiftRow, VitaGiftRow, GlobeGiftRow } from '@/components/cart/PromoGift'
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { useCart } from '@/contexts/CartContext'
@@ -83,7 +83,7 @@ const WAREHOUSE_SHOW_LIMIT = 300
 
 export default function CheckoutPage() {
   const router = useRouter()
-  const { items, subtotal, clearCart, giftMasks, loading: cartLoading, refreshCart, promoCode: giftPromoCode, removePromo, globeGift, clearGlobeGift } = useCart()
+  const { items, subtotal, clearCart, giftMasks, loading: cartLoading, refreshCart, promoCode: giftPromoCode, removePromo, globeGift, clearGlobeGift, hasVitaGift, refreshVita } = useCart()
   // Піксель Meta: «Почав оформлення» — один раз, коли кошик уже завантажився.
   const [checkoutTracked, setCheckoutTracked] = useState(false)
   useEffect(() => {
@@ -539,6 +539,7 @@ export default function CheckoutPage() {
         giftPromoCode,
         // Маска зі сніжної кулі — сервер приймає лише id з переліку globeGift.ts.
         globeGiftId: globeGift?.productId ?? null,
+        expectVita: hasVitaGift(total),
         notes,
         adAttribution: readAdAttribution(),
         // Звідки людина прийшла на сайт (Instagram, Google, прямий захід…) — для адмінки.
@@ -561,6 +562,7 @@ export default function CheckoutPage() {
         // Сервер міг відповісти не JSON (наприклад, таймаут) — тоді показуємо свій текст.
         const data = await res.json().catch(() => ({ error: 'Не вдалося оформити замовлення. Спробуйте ще раз.' }))
         // Товару стало менше — підтягуємо кошик, щоб він сам зменшив кількість.
+        if (data.vitaUnavailable) refreshVita()
         if (res.status === 409) refreshCart().catch(() => {})
         if (data.field === 'phone') {
           // Only the number is wrong — point at it, keep the rest of the form.
@@ -578,7 +580,8 @@ export default function CheckoutPage() {
         throw new Error(data.error || 'Помилка оформлення замовлення')
       }
 
-      const { orderId } = await res.json()
+      const { orderId, vitaGift } = await res.json()
+      if (vitaGift) refreshVita()
       funnel('add_payment_info', { payment_type:paymentMethod, value:total })
       rememberOrder(orderId, paymentMethod, total)
 
@@ -1416,6 +1419,7 @@ export default function CheckoutPage() {
                     </div>
                   ))}
 
+                  <VitaGiftRow total={total} />
                   <PromoGiftRow compact />
                   <GlobeGiftRow compact />
                 </div>

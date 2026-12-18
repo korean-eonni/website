@@ -9,6 +9,8 @@ import { PROMO_MIN_SUBTOTAL } from '@/lib/promoCodes'
 import { GLOBE_GIFT_KEY, globeGiftById, GlobeGift } from '@/lib/globeGift'
 import { CART_ADDED_EVENT } from '@/lib/winterDecor'
 import { maxOrderable } from '@/lib/stock'
+import { usePathname } from 'next/navigation'
+import { VITA_ID, VITA_THRESHOLD, qualifiesForVita } from '@/lib/vitaGift'
 
 const PROMO_KEY = 'eonni_gift_promo'
 
@@ -41,6 +43,9 @@ type CartContextType = {
   items: CartItem[]
   itemCount: number
   subtotal: number
+  vitaStock: number | null
+  hasVitaGift: (total: number) => boolean
+  refreshVita: () => void
   loading: boolean
   /** Free "подарунок" masks earned by the current subtotal (derived, read-only). */
   giftMasks: GiftLine[]
@@ -78,6 +83,49 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([])
   const [itemCount, setItemCount] = useState(0)
   const [subtotal, setSubtotal] = useState(0)
+  const pathname = usePathname()
+  const [vitaStock, setVitaStock] = useState<number | null>(null)
+  const [revision, setRevision] = useState(0)
+  const refreshVita = useCallback(() => {
+    setVitaStock(0)
+    setRevision(n => n + 1)
+  }, [])
+  const buyingVita = items.reduce((n, item) => n + (item.product_id === VITA_ID ? item.quantity : 0), 0)
+  const hasVitaGift = (total: number) => qualifiesForVita(total, vitaStock ?? 0, buyingVita)
+  const checkVita = pathname === '/' || subtotal >= VITA_THRESHOLD
+
+  // Один запит для всієї сторінки. Оновлюємо і вже відкриті кошики та банери.
+  useEffect(() => {
+    if (!checkVita) {
+      setVitaStock(null)
+      return
+    }
+    const controller = new AbortController()
+    let busy = false
+    async function update() {
+      if (busy || document.hidden) return
+      busy = true
+      try {
+        const res = await fetch('/api/vita-gift', { cache: 'no-store', signal: controller.signal })
+        const data = res.ok ? await res.json() : null
+        if (!controller.signal.aborted) setVitaStock(Number(data?.stock) || 0)
+      } catch {
+        if (!controller.signal.aborted) setVitaStock(0)
+      } finally {
+        busy = false
+      }
+    }
+    update()
+    const timer = window.setInterval(update, 15000)
+    document.addEventListener('visibilitychange', update)
+    window.addEventListener('pageshow', update)
+    return () => {
+      controller.abort()
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', update)
+      window.removeEventListener('pageshow', update)
+    }
+  }, [checkVita, pathname, revision])
   const [loading, setLoading] = useState(true)
   const [giftFly, setGiftFly] = useState<GiftFly | null>(null)
   // Why the server last refused an add. Shown to the customer, then cleared.
@@ -384,6 +432,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
         items,
         itemCount,
         subtotal,
+        vitaStock,
+        hasVitaGift,
+        refreshVita,
         loading,
         giftMasks,
         giftFly,

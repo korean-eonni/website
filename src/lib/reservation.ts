@@ -1,4 +1,7 @@
 import { ensurePromoSchema } from '@/lib/promoStore'
+import { VITA_ID } from '@/lib/vitaGift'
+import { refreshVitaHome, VITA_SLOTS } from '@/lib/vitaGiftStore'
+import type { VercelPoolClient } from '@vercel/postgres'
 import { db, sql } from '@vercel/postgres'
 import type { Order } from '@/lib/userStore'
 import { ensureUserSchema } from '@/lib/userStore'
@@ -23,6 +26,20 @@ export { RESERVATION_MINUTES } from '@/lib/reservationWindow'
 
 export type ReleaseOutcome = 'released' | 'already-released' | 'not-found' | 'kept'
 
+// Звичайні подарунки не резервуються. Кожен внутрішній ключ Vita відповідає
+// одній додатковій упаковці, навіть якщо цей самий товар ще й купили.
+async function reservedItems(client: VercelPoolClient, orderId: string) {
+  return client.sql`
+    SELECT product_id, SUM(quantity)::int AS qty FROM (
+      SELECT product_id, quantity FROM order_items
+      WHERE order_id = ${orderId} AND price > 0
+      UNION ALL
+      SELECT ${VITA_ID}::text, 1 FROM promo_redemptions
+      WHERE order_id = ${orderId} AND code IN (${VITA_SLOTS[0]}, ${VITA_SLOTS[1]})
+    ) reserved GROUP BY product_id ORDER BY product_id
+  `
+}
+
 export type ReleaseOptions = {
   /** Новий статус замовлення (за замовчуванням — 'cancelled'). */
   status?: Order['status']
@@ -39,8 +56,7 @@ export type ReleaseOptions = {
  *
  * Одна транзакція: рядок замовлення блокується (FOR UPDATE), позиції
  * повертаються на склад, замовлення отримує новий статус і позначку про
- * повернення. Подарункові маски (позиції по 0 ₴) не повертаються — вони
- * ніколи не резервувалися.
+ * повернення. Повертаємо тільки ті позиції, які були зарезервовані.
  */
 export async function releaseOrderStock(
   orderId: string,
@@ -79,14 +95,7 @@ export async function releaseOrderStock(
       return 'kept'
     }
 
-    // Позиції по 0 ₴ — подарунки; їх запас ведеться вручну і не резервувався.
-    const items = await client.sql`
-      SELECT product_id, SUM(quantity)::int AS qty
-      FROM order_items
-      WHERE order_id = ${orderId} AND price > 0
-      GROUP BY product_id
-      ORDER BY product_id
-    `
+    const items = await reservedItems(client, orderId)
 
     for (const item of items.rows) {
       const qty = Number(item.qty)
@@ -120,6 +129,7 @@ export async function releaseOrderStock(
     `
 
     await client.sql`COMMIT`
+    if (items.rows.some(row => row.product_id === VITA_ID)) refreshVitaHome()
     return 'released'
   } catch (error) {
     try {
@@ -267,14 +277,11 @@ export async function deleteOrder(id: string): Promise<'deleted' | 'not-found'> 
     }
 
     // Товар повертаємо лише якщо резерв ще не було знято (інакше повернули б
-    // двічі). Подарунки по 0 ₴ не резервувалися — їх пропускаємо.
+    // двічі).
+    let refreshVita = false
     if (!order.stock_released_at) {
-      const items = await client.sql`
-        SELECT product_id, SUM(quantity)::int AS qty
-        FROM order_items
-        WHERE order_id = ${id} AND price > 0
-        GROUP BY product_id
-      `
+      const items = await reservedItems(client, id)
+      refreshVita = items.rows.some(row => row.product_id === VITA_ID)
       for (const item of items.rows) {
         const qty = Number(item.qty)
         if (!Number.isFinite(qty) || qty <= 0) continue
@@ -294,6 +301,7 @@ export async function deleteOrder(id: string): Promise<'deleted' | 'not-found'> 
     await client.sql`DELETE FROM orders WHERE id = ${id}`
 
     await client.sql`COMMIT`
+    if (refreshVita) refreshVitaHome()
     return 'deleted'
   } catch (error) {
     try {

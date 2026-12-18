@@ -219,7 +219,7 @@ export async function POST(request: Request) {
     // Якщо другого товару вже не вистачає, залишок першого НЕ зменшується:
     // раніше він «згорав» на кожній невдалій спробі, бо повернення через
     // tryDecrementStock(id, -qty) не працювало (вона відхиляє qty <= 0).
-    // Подарункові маски додаються тією ж транзакцією, але не резервуються.
+    // Лімітований подарунок резервується за остаточною сумою товарів.
     await ensureProductSchema()
     await ensureUserSchema()
     await ensurePromoSchema()
@@ -261,10 +261,11 @@ export async function POST(request: Request) {
         ...globeGifts,
       ],
       promoCode: giftCodeName ? giftCode : null,
+      expectVita: data.expectVita === true,
     })
 
     if (!created.ok) {
-      return NextResponse.json({ error: created.error }, { status: created.status })
+      return NextResponse.json({ error: created.error, vitaUnavailable: created.vitaUnavailable }, { status: created.status })
     }
 
     // Кошик очищаємо лише тоді, коли замовлення вже остаточне. Для онлайн-
@@ -287,6 +288,7 @@ export async function POST(request: Request) {
     const response = NextResponse.json({
       success: true,
       orderId: created.orderId,
+      vitaGift: created.vitaGift,
       totalAmount,
       message: 'Замовлення успішно створено',
     })

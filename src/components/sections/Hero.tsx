@@ -10,6 +10,8 @@ import GlobeInvitation from '@/components/snowGlobe/GlobeInvitation'
 import CapsuleSnow from '@/components/winter/CapsuleSnow'
 import { WINTER_DECOR } from '@/lib/winterDecor'
 import mask from './VitaGift.module.css'
+import { useCart } from '@/contexts/CartContext'
+import { VITA_NAME, VITA_THRESHOLD, VITA_MIN_REMAINING } from '@/lib/vitaGift'
 
 /** How long each slide stays before switching to the next one. */
 const AUTOPLAY_MS = 5000
@@ -19,8 +21,8 @@ function VitaGiftSlide({ active }: { active: boolean }) {
     <div className={mask.slide}>
       <div className={mask.art} />
       <div className={mask.copy}>
-        <p>До замовлення від 3 000 грн</p>
-        <p className={mask.product}>Medicube Deep Vita C Daily Quick Mask</p>
+        <p>До замовлення від {VITA_THRESHOLD.toLocaleString('uk-UA')} грн</p>
+        <p className={mask.product}>{VITA_NAME}</p>
         <h2 className="font-bebas uppercase">У подарунок</h2>
         <span className={mask.signature}>від <span className={mask.brand} role="img" aria-label="eonni" /></span>
         <Link href="/catalog" tabIndex={active ? 0 : -1} className={mask.catalog}>
@@ -207,7 +209,13 @@ function GiftBoxesSlide() {
 /** 10.12.2026: постер SKIN PROFILE тимчасово схований на її прохання — повернути: true */
 const SHOW_SKIN_PROFILE_SLIDE = false
 
-export default function Hero({ bf = false }: { bf?: boolean }) {
+export default function Hero({ bf = false, initialVitaStock = 0 }: { bf?: boolean; initialVitaStock?: number }) {
+  const { vitaStock } = useCart()
+  const vita = (vitaStock ?? initialVitaStock) > VITA_MIN_REMAINING
+  return <Carousel key={vita ? 'offer' : 'regular'} bf={bf} vita={vita} />
+}
+
+function Carousel({ bf, vita }: { bf: boolean; vita: boolean }) {
   // The browser re-checks the seasonal promo after hydration.
   const [showBf, setShowBf] = useState(bf)
   const [currentSlide, setCurrentSlide] = useState(0)
@@ -218,13 +226,13 @@ export default function Hero({ bf = false }: { bf?: boolean }) {
     const on = blackFridayPhase() !== 'after'
     setShowBf(on)
     if (on && new URLSearchParams(window.location.search).get('bf')) {
-      setCurrentSlide(1)
+      setCurrentSlide(vita ? 1 : 0)
       setPaused(true)
     }
-  }, [])
+  }, [vita])
 
   const slides: ('vita' | 'bf' | 'winter' | 'gifts' | 'skin')[] = [
-    'vita',
+    ...(vita ? (['vita'] as const) : []),
     ...(showBf ? (['bf'] as const) : []),
     ...(WINTER_DECOR ? (['gifts', 'winter'] as const) : []),
     ...(SHOW_SKIN_PROFILE_SLIDE || !WINTER_DECOR ? (['skin'] as const) : []),
