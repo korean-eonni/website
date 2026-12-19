@@ -87,7 +87,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ProductLayout({ params, children }: Props) {
   let productJsonLd: Record<string, unknown> | null = null
   let breadcrumbJsonLd: Record<string, unknown> | null = null
-  let faqJsonLd: Record<string, unknown> | null = null
   let missing = false
   let initialProduct: Record<string, unknown> | null = null
 
@@ -119,36 +118,20 @@ export default async function ProductLayout({ params, children }: Props) {
               url: productUrl,
               priceCurrency: 'UAH',
               price: product.sale_price,
+              priceSpecification:
+                product.original_price && product.original_price > product.sale_price
+                  ? {
+                      '@type': 'UnitPriceSpecification',
+                      priceType: 'https://schema.org/StrikethroughPrice',
+                      price: product.original_price,
+                      priceCurrency: 'UAH',
+                    }
+                  : undefined,
               // 10.12.2026: передзамовлень немає — недоступний товар = OutOfStock.
               availability: isPurchasable(product)
                 ? 'https://schema.org/InStock'
                 : 'https://schema.org/OutOfStock',
               itemCondition: 'https://schema.org/NewCondition',
-              hasMerchantReturnPolicy: {
-                '@type': 'MerchantReturnPolicy',
-                applicableCountry: 'UA',
-                returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
-                merchantReturnDays: 14,
-                returnMethod: 'https://schema.org/ReturnByMail',
-                returnFees: 'https://schema.org/FreeReturn',
-              },
-              shippingDetails: {
-                '@type': 'OfferShippingDetails',
-                shippingRate: {
-                  '@type': 'MonetaryAmount',
-                  value: '70',
-                  currency: 'UAH',
-                },
-                shippingDestination: {
-                  '@type': 'DefinedRegion',
-                  addressCountry: 'UA',
-                },
-                deliveryTime: {
-                  '@type': 'ShippingDeliveryTime',
-                  handlingTime: { '@type': 'QuantitativeValue', minValue: 0, maxValue: 1, unitCode: 'DAY' },
-                  transitTime: { '@type': 'QuantitativeValue', minValue: 1, maxValue: 3, unitCode: 'DAY' },
-                },
-              },
             }
           : undefined,
         aggregateRating:
@@ -184,46 +167,6 @@ export default async function ProductLayout({ params, children }: Props) {
           item: c.url,
         })),
       }
-
-      // FAQ schema — mirrors the FAQ section visible on every product page.
-      faqJsonLd = {
-        '@context': 'https://schema.org',
-        '@type': 'FAQPage',
-        mainEntity: [
-          {
-            '@type': 'Question',
-            name: 'Чи підходить цей засіб для чутливої шкіри?',
-            acceptedAnswer: {
-              '@type': 'Answer',
-              text: 'Так, формула розроблена для чутливої та реактивної шкіри. Перед першим застосуванням рекомендуємо протестувати засіб на невеликій ділянці шкіри.',
-            },
-          },
-          {
-            '@type': 'Question',
-            name: 'Як часто використовувати засіб?',
-            acceptedAnswer: {
-              '@type': 'Answer',
-              text: 'Рекомендована частота — щодня, відповідно до інструкції на упаковці та етапу вашого догляду.',
-            },
-          },
-          {
-            '@type': 'Question',
-            name: 'Можна використовувати ранком та ввечері?',
-            acceptedAnswer: {
-              '@type': 'Answer',
-              text: 'Так, засіб підходить для ранкового та вечірнього догляду. У ранковій рутині завершіть догляд SPF.',
-            },
-          },
-          {
-            '@type': 'Question',
-            name: 'Через скільки часу буде помітний результат?',
-            acceptedAnswer: {
-              '@type': 'Answer',
-              text: 'Перші зміни помітні через 2-4 тижні регулярного використання. Стійкий результат — 6-8 тижнів.',
-            },
-          },
-        ],
-      }
     }
   } catch (err) {
     console.error('[product/jsonld] error:', err)
@@ -236,19 +179,13 @@ export default async function ProductLayout({ params, children }: Props) {
       {productJsonLd && (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd).replace(/</g, '\\u003c') }}
         />
       )}
       {breadcrumbJsonLd && (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
-        />
-      )}
-      {faqJsonLd && (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, '\\u003c') }}
         />
       )}
       <InitialProductProvider product={initialProduct}>{children}</InitialProductProvider>

@@ -2,6 +2,7 @@ import { GIFT_LIMITS, fitsGiftBudget, compareBudgetGifts } from '@/lib/giftBudge
 import { GIFT_SET_IDS } from '@/lib/giftSets'
 import { DEFAULT_OG_IMAGES } from '@/lib/ogDefault'
 import type { Metadata } from 'next'
+import Image from 'next/image'
 import { Suspense } from 'react'
 import CatalogContent from './CatalogContent'
 import { listProducts, CARD_COLUMNS } from '@/lib/productStore'
@@ -61,8 +62,15 @@ function CatalogPreview({ products }: { products: CatalogProduct[] }) {
               <li key={p.id}>
                 <a href={`/product/${encodeURIComponent(p.id)}`} className="block">
                   {img && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={img} alt={p.name} loading="lazy" className="aspect-square w-full object-cover rounded-lg bg-white/40 mb-3" />
+                    <Image
+                      src={img}
+                      alt={p.name}
+                      width={288}
+                      height={288}
+                      sizes="(min-width: 1280px) 288px, (min-width: 640px) 280px, 50vw"
+                      loading="lazy"
+                      className="aspect-square w-full h-auto object-cover rounded-lg bg-white/40 mb-3"
+                    />
                   )}
                   <span className="block text-[14px] text-black line-clamp-3">{p.name}</span>
                   {p.sale_price ? <span className="block mt-1 font-semibold">₴{Math.round(Number(p.sale_price))}</span> : null}
