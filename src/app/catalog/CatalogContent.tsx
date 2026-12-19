@@ -1525,6 +1525,21 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
                     </div>
                   )}
                   
+                  {/* Without JS, the load-more button cannot expose the remaining links. */}
+                  <noscript>
+                    <ul>
+                      {filteredProducts.slice(displayCount).map(product => (
+                        <li key={product.id}>
+                          <a href={'/product/' + encodeURIComponent(product.id)}>{product.name} — ₴{product.sale_price}</a>
+                        </li>
+                      ))}
+                      {searchParams.size === 0 && products.filter(p => GIFT_SET_IDS.has(p.id)).map(product => (
+                        <li key={product.id}>
+                          <a href={'/product/' + encodeURIComponent(product.id)}>{product.name} — ₴{product.sale_price}</a>
+                        </li>
+                      ))}
+                    </ul>
+                  </noscript>
                   {/* Show More Button */}
                   {hasMoreProducts && (
                     <div className="mt-10 text-center">
