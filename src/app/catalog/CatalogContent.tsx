@@ -489,7 +489,7 @@ function ProductSkeleton() {
 
 export default function CatalogContent({ initialProducts, brandPage }: {
   initialProducts?: Product[]
-  brandPage?: { name: string; intro: React.ReactNode }
+  brandPage?: { name: string; intro: React.ReactNode; series?: string; showAll?: boolean }
 }) {
   const searchParams = useSearchParams()
   const router = useRouter()
@@ -511,7 +511,13 @@ export default function CatalogContent({ initialProducts, brandPage }: {
   const setsParam = searchParams.get('sets')
   const { addToCart } = useCart()
   
-  const [products, setProducts] = useState<Product[]>(initialProducts || [])
+  const [sourceProducts, setProducts] = useState<Product[]>(initialProducts || [])
+  // Scope both the filters and their results, including the API fallback.
+  const series = brandPage?.series?.toLowerCase()
+  const products = useMemo(() => series
+    ? sourceProducts.filter(p => p.name.toLowerCase().includes(series))
+    : sourceProducts, [sourceProducts, series])
+  const showAll = brandPage?.showAll === true
   const [loading, setLoading] = useState(!(initialProducts && initialProducts.length > 0))
   const [filtersOpen, setFiltersOpen] = useState(false)
   // Панель фільтрів на телефоні відкрита — сторінка під нею не прокручується.
@@ -980,9 +986,9 @@ export default function CatalogContent({ initialProducts, brandPage }: {
         break
     }
 
-    // У боксах при сортуванні за ціною порядок визначає лише ціна.
+    // У боксах і повних списках бренду при сортуванні за ціною порядок визначає лише ціна.
     // В інших списках «скоро в наявності» йдуть у кінці, а в «Новинках» набори йдуть першими.
-    if (!isBoxPage || (sortBy !== 'price-asc' && sortBy !== 'price-desc')) {
+    if ((!isBoxPage && !showAll) || (sortBy !== 'price-asc' && sortBy !== 'price-desc')) {
       const rank = (p: Product) => (isComingSoon(p) ? 2 : newParam && isBundle(p) ? 0 : 1)
       sorted.sort((a, b) => rank(a) - rank(b))
     }
@@ -1000,11 +1006,11 @@ export default function CatalogContent({ initialProducts, brandPage }: {
     }
 
     return { items: sorted, relaxedStock: relaxed }
-  }, [filteredIgnoringStock, stockTab, sortBy, searchScores, isBoxPage, newParam])
+  }, [filteredIgnoringStock, stockTab, sortBy, searchScores, isBoxPage, newParam, showAll])
   
   const displayedProducts = useMemo(() => {
-    return filteredProducts.slice(0, displayCount)
-  }, [filteredProducts, displayCount])
+    return showAll ? filteredProducts : filteredProducts.slice(0, displayCount)
+  }, [filteredProducts, displayCount, showAll])
   
   // Товари «Чорної п'ятниці» стоять на початку списку (див. сортування вище) —
   // показуємо їх окремою бузковою плашкою, решту — звичайною сіткою під нею.
@@ -1017,7 +1023,7 @@ export default function CatalogContent({ initialProducts, brandPage }: {
     return { bfShown: displayedProducts.slice(0, n), restShown: displayedProducts.slice(n) }
   }, [displayedProducts, sortBy])
 
-  const hasMoreProducts = displayCount < filteredProducts.length
+  const hasMoreProducts = displayedProducts.length < filteredProducts.length
   
   const loadMoreProducts = useCallback(() => {
     setLoadingMore(true)
@@ -1181,7 +1187,12 @@ export default function CatalogContent({ initialProducts, brandPage }: {
       {/* Stock-status tabs — pill-shaped, sit just below the hero, sticky-ish above grid */}
       <section id={brandPage ? 'all-products' : undefined} className="pt-6 sm:pt-8 scroll-mt-28">
         <div className="max-w-[1440px] mx-auto px-6 sm:px-8 lg:px-[72px] xl:px-[100px]">
-          {brandPage && <h2 className="font-gilroy text-2xl font-semibold mb-4">Усі товари {brandPage.name}</h2>}
+          {brandPage && (
+            <h2 className="font-gilroy text-2xl font-semibold mb-4">
+              {brandPage.series || `Усі товари ${brandPage.name}`}
+              {showAll && !loading && <span className="ml-2 text-base text-[#4348AE]" aria-live="polite">({filteredProducts.length})</span>}
+            </h2>
+          )}
           <div
             role="tablist"
             aria-label="Статус наявності"
@@ -1220,15 +1231,15 @@ export default function CatalogContent({ initialProducts, brandPage }: {
       </section>
 
       {/* Catalog Content */}
-      <section className="py-8 sm:py-12">
+      <section className={showAll ? 'pt-4 pb-8 lg:py-10' : 'py-8 sm:py-12'}>
         <div className="max-w-[1440px] mx-auto px-6 sm:px-8 lg:px-[72px] xl:px-[100px]">
-          <div className="flex flex-col lg:flex-row gap-8">
+          <div className={`flex flex-col lg:flex-row ${showAll ? 'gap-3 lg:gap-8' : 'gap-8'}`}>
 
             {/* Filters Sidebar */}
             <aside className="w-full lg:w-[260px] flex-shrink-0">
               <button
                 onClick={() => setFiltersOpen(true)}
-                className="lg:hidden min-w-[150px] h-[40px] px-[24px] py-[10px] border border-black flex items-center gap-[10px] mb-6"
+                className={`lg:hidden min-w-[150px] h-[40px] px-[24px] py-[10px] border border-black flex items-center gap-[10px] ${showAll ? '' : 'mb-6'}`}
               >
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
                   <path d="M2 4h12M4 8h8M6 12h4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
@@ -1441,7 +1452,7 @@ export default function CatalogContent({ initialProducts, brandPage }: {
             <div id="catalog-results" className="flex-1 scroll-mt-28">
               {/* Active filters and sort */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-                <div className="flex flex-wrap items-center gap-2">
+                <div className={`flex flex-wrap items-center gap-2 ${showAll ? 'max-lg:empty:hidden' : ''}`}>
                   {activeFilters.map((filter, index) => (
                     <ActiveFilterTag key={index} label={filter.label} onRemove={filter.onRemove} />
                   ))}
@@ -1517,7 +1528,7 @@ export default function CatalogContent({ initialProducts, brandPage }: {
                       </h2>
                       <div className="grid grid-cols-2 xl:grid-cols-3 gap-x-3 sm:gap-x-6 gap-y-6 sm:gap-y-10">
                         {bfShown.map((product, index) => (
-                          <ProductCard key={product.id} product={product} aboveFold={!brandPage && index < 2} onAddToCart={addToCart} />
+                          <ProductCard key={product.id} product={product} aboveFold={(!brandPage || showAll) && index < 2} onAddToCart={addToCart} />
                         ))}
                       </div>
                     </div>
@@ -1525,7 +1536,7 @@ export default function CatalogContent({ initialProducts, brandPage }: {
                   {restShown.length > 0 && (
                     <div className="grid grid-cols-2 xl:grid-cols-3 gap-x-3 sm:gap-x-6 gap-y-6 sm:gap-y-10">
                       {restShown.map((product, index) => (
-                        <ProductCard key={product.id} product={product} aboveFold={!brandPage && bfShown.length + index < 2} onAddToCart={addToCart} />
+                        <ProductCard key={product.id} product={product} aboveFold={(!brandPage || showAll) && bfShown.length + index < 2} onAddToCart={addToCart} />
                       ))}
                     </div>
                   )}
@@ -1533,7 +1544,7 @@ export default function CatalogContent({ initialProducts, brandPage }: {
                   {/* Without JS, the load-more button cannot expose the remaining links. */}
                   <noscript>
                     <ul>
-                      {filteredProducts.slice(displayCount).map(product => (
+                      {filteredProducts.slice(displayedProducts.length).map(product => (
                         <li key={product.id}>
                           <a href={'/product/' + encodeURIComponent(product.id)}>{product.name} — ₴{product.sale_price}</a>
                         </li>
@@ -1577,7 +1588,7 @@ export default function CatalogContent({ initialProducts, brandPage }: {
         </div>
       </section>
       
-      {!giftLimit && setsParam !== '1' && exclusiveProducts.length > 0 && (
+      {!showAll && !giftLimit && setsParam !== '1' && exclusiveProducts.length > 0 && (
         <ExclusiveProducts products={exclusiveProducts} />
       )}
       

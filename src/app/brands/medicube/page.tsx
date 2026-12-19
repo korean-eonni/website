@@ -7,6 +7,7 @@ import { productSearchMetadata } from '@/lib/productSearchMetadata'
 import { isUnavailable } from '@/lib/stock'
 import CatalogContent from '../../catalog/CatalogContent'
 import { catalogProducts } from '../../catalog/catalogProducts'
+import SeriesNav from './SeriesNav'
 
 export const dynamic = 'force-dynamic'
 
@@ -49,6 +50,10 @@ const collections = [
     ],
   },
 ]
+const series = [
+  ...collections.map(({ id, name }) => ({ id, name })),
+  { id: 'all-products', name: 'Усі товари' },
+]
 const site = (process.env.NEXT_PUBLIC_SITE_URL || 'https://eonni.com.ua').trim().replace(/\/$/, '')
 const breadcrumbs = [
   { name: 'Головна', href: '/' },
@@ -57,7 +62,10 @@ const breadcrumbs = [
 ]
 const money = new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 2 })
 
-function MedicubeIntro({ products }: { products: Awaited<ReturnType<typeof catalogProducts>> }) {
+function MedicubeIntro({ products, selected }: {
+  products: Awaited<ReturnType<typeof catalogProducts>>
+  selected?: string
+}) {
   const byId = new Map(products.map(p => [p.id, p]))
   const groups = collections.map(group => ({
     ...group,
@@ -82,17 +90,10 @@ function MedicubeIntro({ products }: { products: Awaited<ReturnType<typeof catal
             className="w-[166px] sm:w-[232px] max-w-full h-auto" />
         </h1>
         <p className="mt-5 text-base sm:text-lg">Порівняй моделі Booster Pro або обери догляд із серій PDRN Pink і Zero Pore.</p>
-        <nav aria-label="Серії Medicube" className="mt-5 grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
-          {[...groups, { id: 'all-products', name: 'Усі товари' }].map(g => (
-            <a key={g.id} href={'#' + g.id}
-              className={`rounded-lg py-3 px-1 sm:px-5 text-center font-semibold text-sm sm:text-base transition-colors hover:bg-[#373B8A] hover:text-white ${g.id === 'all-products' ? 'bg-[#4348AE] text-white' : 'bg-white text-[#4348AE]'}`}>
-              {g.name} <span aria-hidden="true">↓</span>
-            </a>
-          ))}
-        </nav>
+        <SeriesNav options={series} selected={selected} />
       </div>
-      {groups.map((group, index) => (
-        <section key={group.id} id={group.id} className="scroll-mt-32 my-7 sm:my-10">
+      {!selected && groups.map((group, index) => (
+        <section key={group.id} className="my-7 sm:my-10">
           <h2 className="text-[26px] sm:text-[32px] font-semibold">{group.name}</h2>
           <p className="text-[#595668] mb-4">{group.label}</p>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-5">
@@ -125,8 +126,9 @@ function MedicubeIntro({ products }: { products: Awaited<ReturnType<typeof catal
   )
 }
 
-export default async function MedicubePage() {
+export default async function MedicubePage({ searchParams }: { searchParams: { series?: string | string[] } }) {
   const products = await catalogProducts('Medicube')
+  const selected = series.find(group => group.id === searchParams.series)
   const schema = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
@@ -137,7 +139,16 @@ export default async function MedicubePage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
-      <CatalogContent initialProducts={products} brandPage={{ name: 'Medicube', intro: <MedicubeIntro products={products} /> }} />
+      <CatalogContent
+        key={selected?.id ?? 'overview'}
+        initialProducts={products}
+        brandPage={{
+          name: 'Medicube',
+          series: selected?.id === 'all-products' ? undefined : selected?.name,
+          showAll: Boolean(selected),
+          intro: <MedicubeIntro products={products} selected={selected?.id} />,
+        }}
+      />
     </>
   )
 }
