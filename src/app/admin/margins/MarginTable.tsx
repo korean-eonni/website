@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { allowance, moneyInput, type MarginRow } from '@/lib/adMargin'
+import { allowance, DEFAULT_PACKAGING, moneyInput, type MarginRow } from '@/lib/adMargin'
 
 const money = (value:number | null) => value === null ? '—' : value.toLocaleString('uk-UA') + ' ₴'
 const filters = ['Усі', 'Невідома собівартість', 'Без запасу', 'Є запас', 'Від постачальника за 0 ₴'] as const
@@ -12,21 +12,24 @@ function inFilter(p: MarginRow & { group:number }, filter:number) {
 const input = 'min-w-0 w-full rounded-lg border border-[#CFD1E4] bg-white px-3 py-2 text-base focus:outline-[#4348AE]'
 
 export default function MarginTable({ rows }: { rows: MarginRow[] }) {
+  const [packaging, setPackaging] = useState(String(DEFAULT_PACKAGING))
   const [other, setOther] = useState('')
   const [postage, setPostage] = useState('')
   const [keep, setKeep] = useState('')
   const [filter, setFilter] = useState<number>(0)
   const [query, setQuery] = useState('')
-  const costs = [moneyInput(other), moneyInput(postage), moneyInput(keep)] as const
+  const costs = [moneyInput(other), moneyInput(postage), moneyInput(keep), moneyInput(packaging)] as const
   const calculated = rows.map(p => {
     const { margin, limit } = allowance(p,...costs)
-    const group = margin === null ? 1 : margin <= 0 || (limit !== null && limit <= 0) ? 2 : limit !== null ? 3 : 4
+    const group = p.cost === null || p.giftCost === null ? 1 : margin === null ? 4
+      : margin <= 0 || (limit !== null && limit <= 0) ? 2 : limit !== null ? 3 : 4
     return { ...p, margin, limit, group }
   }).sort((a,b) => a.group - b.group || (a.group === 2 ? 1 : -1) *
     ((a.limit ?? a.margin ?? 0) - (b.limit ?? b.margin ?? 0)) || a.name.localeCompare(b.name,'uk'))
   const matches = calculated.filter(p => inFilter(p,filter) &&
     (p.name + ' ' + p.merchantId).toLowerCase().includes(query.trim().toLowerCase()))
   const fields = [
+    ['Пакування та дрібні подарунки',packaging,setPackaging],
     ['Інші витрати на замовлення',other,setOther],
     ['Доставка за рахунок магазину',postage,setPostage],
     ['Скільки залишити магазину',keep,setKeep],
@@ -36,9 +39,9 @@ export default function MarginTable({ rows }: { rows: MarginRow[] }) {
     <div className="max-w-[1180px] mx-auto">
       <a href="/admin" className="text-[#4348AE] hover:underline">← Товари</a>
       <h1 className="mt-4 text-3xl font-semibold">Скільки можна витратити на покупку</h1>
-      <p className="mt-2 text-sm leading-6">Одна одиниця товару, перше замовлення зі знижкою 10%. Враховано собівартість і доступний автоматичний подарунок Vita C. Інші промокоди та подарунки сюди не входять.</p>
+      <p className="mt-2 text-sm leading-6">Кожен рядок — окреме перше замовлення з одним товаром і знижкою 10%. Залишок після пакування враховує собівартість товару й автоматичний подарунок Vita C, якщо він доступний. Інші промокоди не враховано.</p>
       <section className="my-5 bg-white rounded-2xl p-4 sm:p-6 shadow-sm">
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {fields.map(([label, value, set]) =>
             <label key={label} className="text-sm font-semibold">{label}, ₴
               <input className={input + ' mt-2 font-normal'} inputMode="decimal" value={value}
@@ -46,7 +49,7 @@ export default function MarginTable({ rows }: { rows: MarginRow[] }) {
               {value && moneyInput(value) === null && <span className="text-red-700 font-normal">Введіть суму від нуля з точністю до копійок</span>}
             </label>)}
         </div>
-        <p className="mt-4 text-sm leading-6">В інші витрати включіть пакування, комісії, податки й резерв на повернення. Доставка враховується лише для товарів із безкоштовною доставкою. Якщо витрати немає, введіть 0.</p>
+        <p className="mt-4 text-sm leading-6">Пакування рахуємо один раз на замовлення. Для кошика з кількома товарами не додавайте залишки з різних рядків. До інших витрат включіть комісії, податки й резерв на повернення. Доставку віднімаємо від суми на рекламу лише тоді, коли її оплачує магазин. Якщо витрати немає, введіть 0.</p>
         <p className="mt-1 text-sm text-[#535775]">Межа на рекламу охоплює всі рекламні витрати на одне оплачене замовлення. Поля діють до оновлення сторінки. Ціни та кампанії не змінюються.</p>
       </section>
       <div className="flex flex-wrap gap-2 items-center">
@@ -66,7 +69,7 @@ export default function MarginTable({ rows }: { rows: MarginRow[] }) {
           </div>
           <div>
             <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {([['Зі знижкою',p.firstPrice],['Собівартість',p.cost],['Після подарунка',p.margin],
+              {([['Зі знижкою',p.firstPrice],['Собівартість',p.cost],['Після пакування',p.margin],
                 ['На рекламу',p.limit === null ? null : Math.max(0,p.limit)]] as const).map(([label,value]) =>
                 <div key={label}><dt className="text-xs text-[#585D7C]">{label}</dt>
                   <dd className="text-lg font-semibold tabular-nums">{money(value)}</dd></div>)}
@@ -75,6 +78,7 @@ export default function MarginTable({ rows }: { rows: MarginRow[] }) {
               <span className={p.group<=2 ? 'font-semibold text-red-800' : p.group===3 ? 'text-emerald-800 font-semibold' : 'text-[#585D7C]'}>
                 {p.miniature ? 'Мініатюра · без рекомендацій і рекламного бюджету'
                   : p.group===1 ? p.cost===null ? 'Уточніть собівартість товару' : 'Уточніть собівартість подарунка'
+                  : p.margin===null ? 'Введіть витрати на пакування'
                   : p.group===2 ? 'Без запасу на рекламу' : p.group===3 ? 'Є запас за цим розрахунком' : 'Введіть витрати й бажаний залишок'}
               </span>
               {p.cost === 0 && <span>Подарунок від постачальника</span>}
