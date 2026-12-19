@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Image from 'next/image'
 import Link from 'next/link'
+import { medicubeLogo } from '@/data/brands'
 import SubscribeSection from '@/components/sections/SubscribeSection'
 import DeliverySection from '@/components/sections/DeliverySection'
 import Footer from '@/components/layout/Footer'
@@ -1540,7 +1541,17 @@ export default function ProductPage() {
 
             {/* Right: Product Info */}
             <div className="flex flex-col">
-              {product.brand && <p className="mb-1 text-sm tracking-widest uppercase">{product.brand}</p>}
+              {product.brand && (
+                <p className="mb-1 text-sm tracking-widest uppercase">
+                  {product.brand === 'Medicube'
+                    ? (
+                      <Link className="inline-flex py-1 mb-1" href="/brands/medicube">
+                        <Image src={medicubeLogo} width={112} height={40} alt="Medicube" className="w-[98px] sm:w-[112px] h-auto" />
+                      </Link>
+                    )
+                    : product.brand}
+                </p>
+              )}
               <h1 className="font-gilroy text-[21px] sm:text-[32px] lg:text-[36px] leading-[1.25] font-semibold text-black mb-2 sm:mb-4">
                 <span className="sm:hidden">{shortName || product.name}</span>
                 <span className="hidden sm:inline">{product.name}</span>

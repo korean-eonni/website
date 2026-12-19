@@ -7,10 +7,16 @@ export type Brand = {
   logoClassName?: string
 }
 
-// `name` MUST match the value in the sheet's "Бренд" column character-for-character —
-// the catalog filter uses exact string equality on URL ?brand=…  to match products.
+export function brandHref(name: string) {
+  return name === 'Medicube' ? '/brands/medicube' : `/catalog?brand=${encodeURIComponent(name)}`
+}
+
+// Official header artwork from https://medicube.us/cdn/shop/files/25ME_global.svg
+export const medicubeLogo = '/brands/medicube-global.svg'
+
+// The catalog filter uses exact brand names.
 export const brands: Brand[] = [
-  { name: 'Medicube',                   slug: 'medicube',     logo: '/brands/medicube.png',     tone: '#FDF3F6' },
+  { name: 'Medicube',                   slug: 'medicube',     logo: medicubeLogo,              tone: '#FDF3F6' },
   { name: 'Mediheal',                   slug: 'mediheal',     logo: '/brands/mediheal.svg',     tone: '#EEF3FF' },
   { name: 'Torriden',                   slug: 'torriden',     logo: '/brands/torriden.webp',    tone: '#E2F9FF', scale: 2.08 },
   { name: 'UNOVE',                      slug: 'unove',        logo: '/brands/unove.webp',       tone: '#F4F8F3', scale: 1.4 },

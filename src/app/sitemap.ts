@@ -12,6 +12,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/kyiv`, changeFrequency: 'weekly', priority: 0.85 },
     { url: `${SITE_URL}/promotions`, changeFrequency: 'weekly', priority: 0.8 },
     { url: `${SITE_URL}/brands`, changeFrequency: 'weekly', priority: 0.8 },
+    { url: `${SITE_URL}/brands/medicube`, changeFrequency: 'daily', priority: 0.9 },
     { url: `${SITE_URL}/skin-test`, changeFrequency: 'monthly', priority: 0.6 },
     { url: `${SITE_URL}/about`, changeFrequency: 'monthly', priority: 0.5 },
     { url: `${SITE_URL}/contacts`, changeFrequency: 'monthly', priority: 0.5 },

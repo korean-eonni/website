@@ -9,7 +9,7 @@ import Logo from '@/components/ui/Logo'
 import HeaderGlaze from '@/components/winter/HeaderGlaze'
 import CartDropdown from '@/components/cart/CartDropdown'
 import Magnetic from '@/components/ui/Magnetic'
-import { brands } from '@/data/brands'
+import { brandHref, brands } from '@/data/brands'
 import { useAuth } from '@/contexts/AuthContext'
 import { buildAnnouncements } from '@/lib/announcements'
 
@@ -304,10 +304,9 @@ export default function Header() {
   ]
 
   // Brand flyout — reuses the canonical brand list (same links as the /brands page).
-  // `name` matches the sheet's "Бренд" column, so ?brand=… pre-checks the catalog filter.
   const brandLinks = brands.map((b) => ({
     label: b.name,
-    href: `/catalog?brand=${encodeURIComponent(b.name)}`,
+    href: brandHref(b.name),
   }))
 
   const navLinks = [

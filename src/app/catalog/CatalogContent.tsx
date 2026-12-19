@@ -487,12 +487,15 @@ function ProductSkeleton() {
   )
 }
 
-export default function CatalogContent({ initialProducts }: { initialProducts?: Product[] }) {
+export default function CatalogContent({ initialProducts, brandPage }: {
+  initialProducts?: Product[]
+  brandPage?: { name: string; intro: React.ReactNode }
+}) {
   const searchParams = useSearchParams()
   const router = useRouter()
   const categoryParam = searchParams.get('category')
   const subcategoryParam = searchParams.get('subcategory')
-  const brandParam = searchParams.get('brand')
+  const brandParam = brandPage ? null : searchParams.get('brand')
   const searchParam = searchParams.get('search')
   const stockParam = searchParams.get('stock')
   const newParam = searchParams.get('new')
@@ -531,7 +534,7 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
   const [selectedSkinTypes, setSelectedSkinTypes] = useState<string[]>([])
   // Pre-seed from URL ?brand=Medicube — same pattern as subcategory below.
   const [selectedBrands, setSelectedBrands] = useState<string[]>(() => {
-    const initial = searchParams.get('brand')
+    const initial = brandParam
     return initial ? [initial] : []
   })
   const [selectedVolumes, setSelectedVolumes] = useState<string[]>([])
@@ -624,8 +627,8 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
       try {
         const res = await fetch('/api/products')
         const data = await res.json()
-        const productsArray = Array.isArray(data) ? data : (data.products || [])
-        setProducts(productsArray)
+        const productsArray: Product[] = Array.isArray(data) ? data : (data.products || [])
+        setProducts(brandPage ? productsArray.filter(p => p.brand === brandPage.name) : productsArray)
       } catch {
         // Failed to fetch
       } finally {
@@ -1158,7 +1161,7 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
 
   return (
     <main className="min-h-screen bg-[#E2F9FF]">
-      {/* Hero Banner */}
+      {brandPage ? brandPage.intro : (
       <section className="relative h-[200px] sm:h-[250px] overflow-hidden bg-[#E2F9FF]">
         <FloatingIcons count={7} offset={3} />
         <div className="relative z-10 max-w-[1440px] mx-auto px-6 sm:px-8 lg:px-[72px] xl:px-[100px] h-full flex flex-col justify-end pb-8">
@@ -1173,14 +1176,16 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
           <GiftBudgets limit={giftLimit} boxes={setsParam === '1'} />
         </div>
       </section>
+      )}
       
       {/* Stock-status tabs — pill-shaped, sit just below the hero, sticky-ish above grid */}
-      <section className="pt-6 sm:pt-8">
+      <section id={brandPage ? 'all-products' : undefined} className="pt-6 sm:pt-8 scroll-mt-28">
         <div className="max-w-[1440px] mx-auto px-6 sm:px-8 lg:px-[72px] xl:px-[100px]">
+          {brandPage && <h2 className="font-gilroy text-2xl font-semibold mb-4">Усі товари {brandPage.name}</h2>}
           <div
             role="tablist"
             aria-label="Статус наявності"
-            className="inline-flex items-center gap-1 p-1 rounded-full bg-white border border-[#E5E5E5] shadow-[0_4px_16px_rgba(96,70,163,0.06)]"
+            className={`inline-flex items-center gap-1 p-1 bg-white border border-[#E5E5E5] shadow-[0_4px_16px_rgba(96,70,163,0.06)] ${brandPage ? 'flex-wrap rounded-[24px]' : 'rounded-full'}`}
           >
             {([
               { v: 'all',         label: 'Усі' },
@@ -1304,7 +1309,7 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
                 </FilterSection>
 
                 {/* Brand filter */}
-                {filterOptions.brands.length > 0 && (
+              {!brandPage && filterOptions.brands.length > 0 && (
                   <FilterSection title="Бренд" isOpen={brandOpen} onToggle={() => setBrandOpen(!brandOpen)}>
                     {visibleBrands.map(brand => (
                       <Checkbox
@@ -1512,7 +1517,7 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
                       </h2>
                       <div className="grid grid-cols-2 xl:grid-cols-3 gap-x-3 sm:gap-x-6 gap-y-6 sm:gap-y-10">
                         {bfShown.map((product, index) => (
-                          <ProductCard key={product.id} product={product} aboveFold={index < 2} onAddToCart={addToCart} />
+                          <ProductCard key={product.id} product={product} aboveFold={!brandPage && index < 2} onAddToCart={addToCart} />
                         ))}
                       </div>
                     </div>
@@ -1520,7 +1525,7 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
                   {restShown.length > 0 && (
                     <div className="grid grid-cols-2 xl:grid-cols-3 gap-x-3 sm:gap-x-6 gap-y-6 sm:gap-y-10">
                       {restShown.map((product, index) => (
-                        <ProductCard key={product.id} product={product} aboveFold={bfShown.length + index < 2} onAddToCart={addToCart} />
+                        <ProductCard key={product.id} product={product} aboveFold={!brandPage && bfShown.length + index < 2} onAddToCart={addToCart} />
                       ))}
                     </div>
                   )}

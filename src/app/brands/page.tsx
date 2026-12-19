@@ -4,7 +4,7 @@ import Footer from '@/components/layout/Footer'
 import FloatingIcons from '@/components/FloatingIcons'
 import Image from 'next/image'
 import Link from 'next/link'
-import { brands } from '@/data/brands'
+import { brandHref, brands } from '@/data/brands'
 
 export const metadata: Metadata = {
   title: 'Бренди корейської косметики',
@@ -54,9 +54,7 @@ export default function BrandsPage() {
             {brands.map((brand) => (
               <Link
                 key={brand.slug}
-                // Use the brand's display name (matches `brand` column in the sheet
-                // exactly) so the catalog can pre-check the right filter checkbox.
-                href={`/catalog?brand=${encodeURIComponent(brand.name)}`}
+                href={brandHref(brand.name)}
                 className="group relative rounded-[16px] sm:rounded-[20px] border border-white/60 p-3 sm:p-6 shadow-[0_10px_30px_rgba(96,70,163,0.10)] hover:shadow-[0_18px_44px_rgba(96,70,163,0.22)] hover:-translate-y-1 transition-[transform,box-shadow] duration-300 block overflow-hidden bg-center bg-cover"
                 style={{ backgroundImage: "url('/promo-gradient.webp')" }}
               >
