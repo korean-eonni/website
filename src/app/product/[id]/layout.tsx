@@ -1,3 +1,5 @@
+import { cache } from 'react'
+import { productSearchMetadata } from '@/lib/productSearchMetadata'
 import { boxDescription } from '@/lib/giftSets'
 import { DEFAULT_OG_IMAGES } from '@/lib/ogDefault'
 import type { Metadata } from 'next'
@@ -29,10 +31,13 @@ function safeUrl(u: string): string {
   return u.replace(/[^!-~]/g, (c) => encodeURIComponent(c))
 }
 
+// Share the read between metadata and the page for this request only.
+const readProduct = cache(getProduct)
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   let productMissing = false
   try {
-    const product = await getProduct(decodeId(params.id))
+    const product = await readProduct(decodeId(params.id))
     // Метадані готуються до початку відповіді — тут notFound() дає справжній код 404.
     if (!product) productMissing = true
     if (!product) {
@@ -55,8 +60,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       : null
 
     return {
-      title,
-      description,
+      ...productSearchMetadata(title, description),
       alternates: { canonical },
       openGraph: {
         type: 'website',
@@ -91,7 +95,7 @@ export default async function ProductLayout({ params, children }: Props) {
   let initialProduct: Record<string, unknown> | null = null
 
   try {
-    const product = await getProduct(decodeId(params.id))
+    const product = await readProduct(decodeId(params.id))
     if (!product) missing = true
     if (product) {
       // Для сторінки — без собівартості й постачальника, лише прості значення.

@@ -2,7 +2,7 @@
 
 import { searchScore, searchTerms } from '@/lib/searchMatch'
 import { subcategoriesOf } from '@/lib/subcategories'
-import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
+import { memo, useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import ExclusiveProducts from '@/components/sections/ExclusiveProducts'
 import ReviewsSection from '@/components/sections/ReviewsSection'
 import SubscribeSection from '@/components/sections/SubscribeSection'
@@ -231,7 +231,7 @@ function VolumeButton({ label, selected, onClick }: { label: string; selected: b
   )
 }
 
-function ProductCard({ product, onAddToCart }: { product: Product; onAddToCart: (productId: string) => Promise<boolean> }) {
+const ProductCard = memo(function ProductCard({ product, onAddToCart, aboveFold }: { product: Product; aboveFold: boolean; onAddToCart: (productId: string) => Promise<boolean> }) {
   const router = useRouter()
   // «adding» — запит у дорозі, «added» — сервер підтвердив. Галочку
   // малюємо лише за другим станом.
@@ -309,7 +309,7 @@ function ProductCard({ product, onAddToCart }: { product: Product; onAddToCart: 
             fill
             className={`product-image object-contain p-3 transition-opacity duration-300 ${comingSoon ? 'opacity-50' : ''}`}
             sizes="(min-width: 1280px) 288px, (min-width: 640px) 280px, 50vw"
-            loading="lazy"
+            priority={aboveFold}
             placeholder="blur"
             blurDataURL="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjg4IiBoZWlnaHQ9IjI4OCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjRjhGN0ZCIi8+PC9zdmc+"
           />
@@ -475,7 +475,7 @@ function ProductCard({ product, onAddToCart }: { product: Product; onAddToCart: 
       </div>
     </Link>
   )
-}
+})
 
 function ProductSkeleton() {
   return (
@@ -1511,16 +1511,16 @@ export default function CatalogContent({ initialProducts }: { initialProducts?: 
                         Чорна п&apos;ятниця
                       </h2>
                       <div className="grid grid-cols-2 xl:grid-cols-3 gap-x-3 sm:gap-x-6 gap-y-6 sm:gap-y-10">
-                        {bfShown.map((product) => (
-                          <ProductCard key={product.id} product={product} onAddToCart={addToCart} />
+                        {bfShown.map((product, index) => (
+                          <ProductCard key={product.id} product={product} aboveFold={index < 2} onAddToCart={addToCart} />
                         ))}
                       </div>
                     </div>
                   )}
                   {restShown.length > 0 && (
                     <div className="grid grid-cols-2 xl:grid-cols-3 gap-x-3 sm:gap-x-6 gap-y-6 sm:gap-y-10">
-                      {restShown.map((product) => (
-                        <ProductCard key={product.id} product={product} onAddToCart={addToCart} />
+                      {restShown.map((product, index) => (
+                        <ProductCard key={product.id} product={product} aboveFold={bfShown.length + index < 2} onAddToCart={addToCart} />
                       ))}
                     </div>
                   )}

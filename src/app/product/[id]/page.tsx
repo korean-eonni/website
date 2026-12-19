@@ -268,6 +268,7 @@ function Breadcrumbs({
       {category && (
         <>
           <Link 
+            prefetch={false}
             href={`/catalog?category=${encodeURIComponent(category)}`}
             className="font-semibold text-black hover:text-[#7C83C9] transition-colors"
           >
@@ -278,6 +279,7 @@ function Breadcrumbs({
       )}
       {subcategory && (
         <Link
+          prefetch={false}
           href={`/catalog?subcategory=${encodeURIComponent(subcategory)}`}
           className="font-normal text-black hover:text-[#7C83C9] transition-colors"
         >
@@ -968,6 +970,7 @@ function ProductTags({ tags }: { tags?: string | null }) {
       {shown.map((tag, i) => (
         <Link
           key={i}
+          prefetch={false}
           href={`/catalog?tag=${encodeURIComponent(tag)}`}
           className="text-[11px] leading-[16px] px-2 py-[1px] rounded-full bg-[#F5F3FF] text-[#4348AE] hover:bg-[#E7DEFF] transition-colors"
         >
