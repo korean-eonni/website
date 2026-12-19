@@ -1,4 +1,5 @@
 import GiftBudgets from '@/components/GiftBudgets'
+import { canRecommend } from '@/lib/miniatures'
 import Hero from '@/components/sections/Hero'
 import { vitaStock } from '@/lib/vitaGiftStore'
 import { boosterPoster } from '@/lib/boosterPoster'
@@ -98,9 +99,9 @@ export default async function Home() {
       listProducts(`is_active = 1 AND is_exclusive = 1 AND ${NOT_GIFT_SET_SQL}`, CARD_COLUMNS, { limit: 12, cacheable: true }),
       bfOn ? listProducts(`is_active = 1 AND id IN (${bfIn}) AND ${NOT_GIFT_SET_SQL}`, CARD_COLUMNS, { limit: 100, cacheable: true }) : Promise.resolve([]),
     ])
-    newRows = fresh as unknown as RawRow[]
-    exclusiveRows = exclusive as unknown as RawRow[]
-    bfRows = bf as unknown as RawRow[]
+    newRows = fresh.filter(canRecommend) as unknown as RawRow[]
+    exclusiveRows = exclusive.filter(canRecommend) as unknown as RawRow[]
+    bfRows = bf.filter(canRecommend) as unknown as RawRow[]
   } catch (error) {
     console.error('[home] product query failed:', error)
   }

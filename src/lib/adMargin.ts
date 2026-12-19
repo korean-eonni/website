@@ -9,6 +9,12 @@ export type MarginRow = {
   cost: number | null
   giftCost: number | null
   freeShipping: boolean
+  miniature: boolean
+}
+
+// The admin form stores a blank field as null and an explicit supplier gift as 0.
+export function purchaseCost(raw: number | null | undefined) {
+  return typeof raw === 'number' && Number.isFinite(raw) && raw >= 0 ? raw : null
 }
 
 export function moneyInput(text: string): number | null {
@@ -17,11 +23,13 @@ export function moneyInput(text: string): number | null {
 }
 
 export function allowance(row: MarginRow, other: number | null, postage: number | null, keep: number | null) {
-  if (!row.cost || row.cost <= 0 || row.giftCost === null) return { margin:null, limit:null }
+  const cost = purchaseCost(row.cost)
+  const gift = purchaseCost(row.giftCost)
+  if (cost === null || gift === null) return { margin:null, limit:null }
   const cents = (v: number) => Math.round(v * 100)
-  const balance = cents(row.firstPrice) - cents(row.cost) - cents(row.giftCost)
+  const balance = cents(row.firstPrice) - cents(cost) - cents(gift)
   const margin = balance / 100
-  if (other === null || keep === null || (row.freeShipping && postage === null)) {
+  if (row.miniature || other === null || keep === null || (row.freeShipping && postage === null)) {
     return { margin, limit:null }
   }
   const limit = (balance - cents(other) - cents(keep) - (row.freeShipping ? cents(postage!) : 0)) / 100

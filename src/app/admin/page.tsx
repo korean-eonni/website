@@ -379,7 +379,8 @@ export default async function AdminPage({
             </div>
             <div>
               <label className="block text-sm mb-2">Собівартість (₴)</label>
-              <input name="cost_price" type="number" step="0.01" className="w-full h-11 border border-[#CCCCCC] rounded-lg px-3" />
+              <input name="cost_price" type="number" min="0" step="0.01" className="w-full h-11 border border-[#CCCCCC] rounded-lg px-3" />
+              <p className="mt-1 text-xs text-[#555]">Для подарунка від постачальника вкажіть 0. Якщо сума невідома, залиште поле порожнім.</p>
             </div>
             <div>
               <label className="block text-sm mb-2">Ціна продажу (₴)</label>

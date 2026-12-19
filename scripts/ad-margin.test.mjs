@@ -5,11 +5,12 @@ import { memberPrice } from '../src/lib/memberDiscount.ts'
 import { hasFreeShipping } from '../src/lib/shipping.ts'
 import { qualifiesForVita } from '../src/lib/vitaGift.ts'
 import { feedId } from '../src/lib/feedId.ts'
+import { canRecommend, isMiniature } from '../src/lib/miniatures.ts'
 
 const example = { firstPrice:900, cost:540, giftCost:0, freeShipping:false }
 
 test('missing cost or missing inputs never produce a suggested allowance', () => {
-  for (const cost of [null,0,-1]) assert.equal(allowance({...example,cost},1,1,1).limit,null)
+  for (const cost of [null,undefined,NaN,-1,'']) assert.equal(allowance({...example,cost},1,1,1).limit,null)
   assert.equal(allowance({...example,giftCost:null},1,1,1).margin,null)
   assert.equal(allowance(example,null,1,1).limit,null)
   assert.equal(allowance(example,1,1,null).limit,null)
@@ -17,6 +18,24 @@ test('missing cost or missing inputs never produce a suggested allowance', () =>
   for (const t of ['',' ','-5','0.123','2e3']) assert.equal(moneyInput(t),null)
   assert.equal(moneyInput('0'),0)
   assert.equal(moneyInput('20,45'),20.45)
+})
+
+test('zero cost counts for margin, miniatures have no advertising allowance', () => {
+  const free = {...example,cost:0}
+  assert.deepEqual(allowance(free,40,0,100),{margin:900,limit:760})
+  assert.deepEqual(allowance({...free,miniature:true},40,0,100),{margin:900,limit:null})
+})
+
+test('exclude minis from suggestions without matching small full-size products', () => {
+  for (const id of ['medicube-pdrn-pink-hyaluronic-moisturizi-92','medicube-zero-pore-one-day-cream-крем-дл-94']) {
+    assert.equal(canRecommend({id,name:'renamed cream'}),false)
+  }
+  for (const name of ['Cream MINI, 10 ml','Крем міні, 15 г','Мініатюра крему','Travel Size Serum']) {
+    assert.equal(isMiniature({id:'test',name}),true)
+  }
+  for (const name of ['Minimalist Eye Cream 10 ml','Medicube, PDRN Pink Hyaluronic Moisturizing Cream','UNOVE, Mist, 200 мл + мініатюра']) {
+    assert.equal(canRecommend({id:'test',name}),true)
+  }
 })
 
 test('delivery uses price before discounts, gift eligibility uses order total', () => {

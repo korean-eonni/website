@@ -4,7 +4,11 @@ import { useState } from 'react'
 import { allowance, moneyInput, type MarginRow } from '@/lib/adMargin'
 
 const money = (value:number | null) => value === null ? '—' : value.toLocaleString('uk-UA') + ' ₴'
-const filters = ['Усі', 'Без собівартості', 'Без запасу', 'Є запас'] as const
+const filters = ['Усі', 'Невідома собівартість', 'Без запасу', 'Є запас', 'Від постачальника за 0 ₴'] as const
+function inFilter(p: MarginRow & { group:number }, filter:number) {
+  if (filter === 4) return p.cost === 0
+  return !filter || filter === p.group
+}
 const input = 'min-w-0 w-full rounded-lg border border-[#CFD1E4] bg-white px-3 py-2 text-base focus:outline-[#4348AE]'
 
 export default function MarginTable({ rows }: { rows: MarginRow[] }) {
@@ -20,7 +24,7 @@ export default function MarginTable({ rows }: { rows: MarginRow[] }) {
     return { ...p, margin, limit, group }
   }).sort((a,b) => a.group - b.group || (a.group === 2 ? 1 : -1) *
     ((a.limit ?? a.margin ?? 0) - (b.limit ?? b.margin ?? 0)) || a.name.localeCompare(b.name,'uk'))
-  const matches = calculated.filter(p => (!filter || filter === p.group) &&
+  const matches = calculated.filter(p => inFilter(p,filter) &&
     (p.name + ' ' + p.merchantId).toLowerCase().includes(query.trim().toLowerCase()))
   const fields = [
     ['Інші витрати на замовлення',other,setOther],
@@ -48,7 +52,7 @@ export default function MarginTable({ rows }: { rows: MarginRow[] }) {
       <div className="flex flex-wrap gap-2 items-center">
         {filters.map((label,i) => <button key={label} type="button" aria-pressed={filter===i} onClick={() => setFilter(i)}
           className={'rounded-lg px-3 py-2 text-sm font-semibold ' + (filter===i ? 'bg-[#4348AE] text-white' : 'bg-white text-[#4348AE]')}>
-          {label} · {calculated.filter(p => !i || p.group === i).length}
+          {label} · {calculated.filter(p => inFilter(p,i)).length}
         </button>)}
         <input type="search" className={input + ' lg:ml-auto lg:max-w-xs'} placeholder="Назва або ID Google" aria-label="Пошук товару" value={query} onChange={e => setQuery(e.target.value)} />
       </div>
@@ -69,9 +73,11 @@ export default function MarginTable({ rows }: { rows: MarginRow[] }) {
             </dl>
             <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
               <span className={p.group<=2 ? 'font-semibold text-red-800' : p.group===3 ? 'text-emerald-800 font-semibold' : 'text-[#585D7C]'}>
-                {p.group===1 ? p.cost===null ? 'Уточніть собівартість товару' : 'Уточніть собівартість подарунка'
+                {p.miniature ? 'Мініатюра · без рекомендацій і рекламного бюджету'
+                  : p.group===1 ? p.cost===null ? 'Уточніть собівартість товару' : 'Уточніть собівартість подарунка'
                   : p.group===2 ? 'Без запасу на рекламу' : p.group===3 ? 'Є запас за цим розрахунком' : 'Введіть витрати й бажаний залишок'}
               </span>
+              {p.cost === 0 && <span>Подарунок від постачальника</span>}
               {p.giftCost !== 0 && <span>Vita C · {money(p.giftCost)}</span>}
             </div>
           </div>

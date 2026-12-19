@@ -6,6 +6,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { FREE_SHIPPING_THRESHOLD, hasFreeShipping } from '@/lib/shipping'
 import { memberPrice } from '@/lib/memberDiscount'
 import { boxDescription, giftSetSavings } from '@/lib/giftSets'
+import { canRecommend } from '@/lib/miniatures'
 import { GlobeLink } from '@/components/cart/PromoGift'
 import StickyPurchase from '@/components/StickyPurchase'
 import { useEffect, useRef, useState } from 'react'
@@ -1039,7 +1040,7 @@ function recommendTwo(
   const sameTypeOk = curStep === 'hair' || curStep === 'body' || curStep === 'supplement'
 
   const scored = pool
-    .filter(p => p.id !== current.id && isPurchasable(p) && (p.sale_price ?? 0) > 0)
+    .filter(p => p.id !== current.id && canRecommend(p) && isPurchasable(p) && (p.sale_price ?? 0) > 0)
     .map(p => {
       const step = routineStep(p.name, p.subcategory, p.tags)
       const reasons: { w: number; text: string }[] = []
@@ -1425,7 +1426,8 @@ export default function ProductPage() {
               const r = await fetch(`/api/products?${qs}&exclude=${encodeURIComponent(data.id)}&limit=8`)
               if (!r.ok) return []
               const j = await r.json()
-              return Array.isArray(j) ? j : j.products || []
+              const candidates: SimilarProduct[] = Array.isArray(j) ? j : j.products || []
+              return candidates.filter(canRecommend)
             }
             let list: SimilarProduct[] = data.subcategory
               ? await load(`subcategory=${encodeURIComponent(data.subcategory)}`)

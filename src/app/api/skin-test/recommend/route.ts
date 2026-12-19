@@ -5,6 +5,7 @@ import { subcategoriesOf, type WithSubcategories } from '@/lib/subcategories'
 import { listProducts } from '@/lib/productStore'
 import { NOT_GIFT_SET_SQL } from '@/lib/giftSets'
 import { isPurchasable } from '@/lib/stock'
+import { canRecommend } from '@/lib/miniatures'
 
 export const dynamic = 'force-dynamic'
 
@@ -106,7 +107,7 @@ export async function POST(request: Request) {
     const face = all.filter(
       // Only products that can actually be bought — recommending a sold-out or
       // "coming soon" item sends the customer to a page with no button.
-      (p) => (p.category ?? '').toLowerCase() === 'обличчя' && (p.sale_price ?? 0) > 0 && isPurchasable(p),
+      (p) => (p.category ?? '').toLowerCase() === 'обличчя' && (p.sale_price ?? 0) > 0 && isPurchasable(p) && canRecommend(p),
     )
 
     // Ретиноїди не застосовують під час вагітності та грудного вигодовування без

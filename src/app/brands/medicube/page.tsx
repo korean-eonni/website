@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
 import { medicubeLogo } from '@/data/brands'
+import { canRecommend } from '@/lib/miniatures'
 import { DEFAULT_OG_IMAGES } from '@/lib/ogDefault'
 import { productSearchMetadata } from '@/lib/productSearchMetadata'
 import { isUnavailable } from '@/lib/stock'
@@ -66,7 +67,7 @@ function MedicubeIntro({ products, selected }: {
   products: Awaited<ReturnType<typeof catalogProducts>>
   selected?: string
 }) {
-  const byId = new Map(products.map(p => [p.id, p]))
+  const byId = new Map(products.filter(canRecommend).map(p => [p.id, p]))
   const groups = collections.map(group => ({
     ...group,
     items: group.ids.flatMap(id => {

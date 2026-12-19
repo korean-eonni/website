@@ -7,6 +7,8 @@ import { hasFreeShipping } from '@/lib/shipping'
 import { qualifiesForVita, VITA_ID } from '@/lib/vitaGift'
 import { vitaStock } from '@/lib/vitaGiftStore'
 import { feedId } from '@/lib/feedId'
+import { purchaseCost } from '@/lib/adMargin'
+import { isMiniature } from '@/lib/miniatures'
 import MarginTable from './MarginTable'
 
 export const dynamic = 'force-dynamic'
@@ -24,8 +26,9 @@ export default async function MarginsPage() {
     return {
       id:p.id, name:p.name, merchantId:feedId(String(p.sku || p.id)), stock:Number(p.stock_quantity),
       price:Number(p.sale_price), firstPrice, freeShipping:hasFreeShipping(Number(p.sale_price)),
-      cost:Number(p.cost_price) > 0 ? Number(p.cost_price) : null,
-      giftCost:withGift ? (Number(gift?.cost_price) > 0 ? Number(gift?.cost_price) : null) : 0,
+      cost:purchaseCost(p.cost_price),
+      giftCost:withGift ? purchaseCost(gift?.cost_price) : 0,
+      miniature:isMiniature(p),
     }
   })
   return <MarginTable rows={rows} />

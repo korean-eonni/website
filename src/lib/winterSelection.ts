@@ -14,7 +14,6 @@ export const WINTER_SELECTION_IDS: ReadonlySet<string> = new Set([
   "torriden-dive-in-low-molecular-hyaluroni-120", // Torriden, Dive-In Low Molecular Hyaluronic Acid Cream
   "medicube-hyaluronic-ceramide-jelly-cream-29", // Medicube, Hyaluronic Ceramide Jelly Cream
   "medicube-pdrn-pink-hyaluronic-moisturizi-52", // Medicube, PDRN Pink Hyaluronic Moisturizing Cream
-  "medicube-pdrn-pink-hyaluronic-moisturizi-92", // Medicube, PDRN Pink Hyaluronic Moisturizing Cream mini
   "medicube-pdrn-hydrating-gel-cleanser-гел-47", // Medicube, PDRN Hydrating Gel Cleanser
   "medicube-pdrn-pink-collagen-volume-multi-100", // Medicube, PDRN Pink Collagen Volume Multi Balm
   "torriden-solid-in-ceramide-lip-essence-е-123", // Torriden, Solid-In Ceramide Lip Essence

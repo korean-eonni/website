@@ -262,7 +262,8 @@ export default async function AdminEditPage({
 
             {/* ---------- ЦІНИ / СКЛАД ---------- */}
             <Field label="Собівартість (₴)">
-              <input name="cost_price" type="number" step="0.01" defaultValue={product.cost_price ?? ''} className={inputCls} />
+              <input name="cost_price" type="number" min="0" step="0.01" defaultValue={product.cost_price ?? ''} className={inputCls} />
+              <p className="mt-1 text-xs text-[#555]">Для подарунка від постачальника вкажіть 0. Якщо сума невідома, залиште поле порожнім.</p>
             </Field>
             <Field label="Ціна продажу (₴)">
               <input name="sale_price" type="number" step="0.01" defaultValue={product.sale_price ?? ''} className={inputCls} />
