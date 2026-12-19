@@ -106,26 +106,21 @@ export default function RegisterOffer({
   }
 
   return (
-    <div className="mt-6 rounded-[16px] bg-[#FFE8F0] ring-1 ring-[#FFD6E6] p-5">
-      <p className="font-semibold text-[16px] text-[#B03060]">
-        Зареєструйтеся та отримайте знижку 10% на перше замовлення
-      </p>
-      <p className="mt-1 text-[14px] text-[#7A3550]">
-        Реєстрація за вашими даними{savings > 0 ? ` — і ви заощадите ₴${savings.toFixed(0)} уже на цьому замовленні` : ''}. Залишилося лише придумати пароль і підтвердити номер кодом з SMS.
-      </p>
-      <ul className="mt-2 space-y-0.5 text-[14px] text-[#7A3550]">
-        <li>✓ −10% на перше замовлення</li>
-        <li>✓ Відстежуйте замовлення у своєму кабінеті</li>
-      </ul>
+    <details className="mt-5 rounded-[16px] bg-[#FFE8F0] ring-1 ring-[#FFD6E6] px-4 text-[#7A3550]">
+      <summary className="cursor-pointer py-3 text-sm font-semibold text-[#98294F]">
+        Зареєструватися й отримати −10% на перше замовлення{savings > 0 && ` (−${savings.toFixed(0)} ₴)`}
+      </summary>
+      <div className="pb-4">
+      <p className="text-sm">Придумайте пароль і підтвердьте номер кодом із SMS. Знижка застосовується до першого замовлення в акаунті.</p>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-[1fr,1fr,auto]">
         <input
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          placeholder="Придумайте пароль (від 6 символів)"
+          placeholder="Пароль від 6 символів"
           autoComplete="new-password"
-          className={`h-[46px] px-4 rounded-lg border border-[#E8B4C8] bg-white text-[15px] outline-none focus:border-[#E84A8A] sm:col-span-2`}
+          className="w-full min-w-0 h-[46px] px-3 rounded-lg border border-[#E8B4C8] bg-white text-base outline-none focus:border-[#E84A8A] sm:col-span-2"
         />
         <button
           type="button"
@@ -140,6 +135,7 @@ export default function RegisterOffer({
         <SmsCodeInput className="mt-3" value={code} onChange={setCode} phone={phone} onResend={() => submit(true)} />
       )}
       {error && <p className="mt-2 text-[13px] text-[#9B2C2C]">{error}</p>}
-    </div>
+      </div>
+    </details>
   )
 }

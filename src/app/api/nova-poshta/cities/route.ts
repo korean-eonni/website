@@ -15,6 +15,7 @@ export async function POST(request: Request) {
 
     const response = await fetch(NOVA_POSHTA_API, {
       method: 'POST',
+      signal: AbortSignal.timeout(4500),
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         apiKey: API_KEY,
@@ -30,9 +31,8 @@ export async function POST(request: Request) {
 
     const data = await response.json()
 
-    if (!data.success) {
-      console.error('Nova Poshta API error:', data.errors)
-      return NextResponse.json({ cities: [] })
+    if (!response.ok || !data.success) {
+      return NextResponse.json({ cities: [] }, { status: 502 })
     }
 
     const cities = data.data?.[0]?.Addresses?.map((addr: any) => ({

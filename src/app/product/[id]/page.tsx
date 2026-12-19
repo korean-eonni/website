@@ -3,7 +3,7 @@
 import { useInitialProduct } from './InitialProduct'
 import EasyReviewForm from '@/components/reviews/EasyReviewForm'
 import { useAuth } from '@/contexts/AuthContext'
-import { FREE_SHIPPING_THRESHOLD } from '@/lib/shipping'
+import { FREE_SHIPPING_THRESHOLD, hasFreeShipping } from '@/lib/shipping'
 import { memberPrice } from '@/lib/memberDiscount'
 import { boxDescription, giftSetSavings } from '@/lib/giftSets'
 import { GlobeLink } from '@/components/cart/PromoGift'
@@ -1588,7 +1588,18 @@ export default function ProductPage() {
               <div className="mb-4 text-[13px] text-[#454565]">
                 {!user ? <p>Увійдіть або зареєструйтеся до оформлення, щоб отримати −10% на перше замовлення.</p>
                   : discountEligible ? <p>За перше замовлення в кошику −{(Number(product.sale_price) - memberPrice(product.sale_price)) * quantity} ₴</p> : null}
-                <p>Безкоштовна доставка від {FREE_SHIPPING_THRESHOLD} ₴ до знижок на замовлення.</p>
+                {!soldOut && <div className="mt-2 space-y-1 text-sm leading-5">
+                  <p>
+                    <span className="font-semibold text-[#17624D]">В наявності</span>
+                    {' · Нова пошта · '}
+                    {hasFreeShipping(Number(product.sale_price) * quantity)
+                      ? 'доставка безкоштовна'
+                      : `безкоштовна доставка від ${FREE_SHIPPING_THRESHOLD} ₴ до знижок на замовлення`}
+                  </p>
+                  <p>Карткою онлайн або при отриманні.{' '}
+                    <Link href="/payment-delivery" className="text-[#4348AE] underline underline-offset-2">Умови доставки й оплати</Link>
+                  </p>
+                </div>}
               </div>
               {volumeOptions.length > 0 && (
                 <div className="mb-6">

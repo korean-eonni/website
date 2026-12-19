@@ -1,0 +1,32 @@
+import { redirect } from 'next/navigation'
+import { isAuthed } from '@/lib/adminAuth'
+import { listProducts } from '@/lib/productStore'
+import { isPurchasable } from '@/lib/stock'
+import { memberPrice } from '@/lib/memberDiscount'
+import { hasFreeShipping } from '@/lib/shipping'
+import { qualifiesForVita, VITA_ID } from '@/lib/vitaGift'
+import { vitaStock } from '@/lib/vitaGiftStore'
+import { feedId } from '@/lib/feedId'
+import MarginTable from './MarginTable'
+
+export const dynamic = 'force-dynamic'
+
+export default async function MarginsPage() {
+  if (!isAuthed()) redirect('/admin')
+  const [products, stock] = await Promise.all([
+    listProducts('is_active = 1', ['id','name','sku','sale_price','stock_quantity','coming_soon','cost_price']),
+    vitaStock(),
+  ])
+  const gift = products.find(p => p.id === VITA_ID)
+  const rows = products.filter(p => isPurchasable(p) && Number(p.sale_price) > 0).map(p => {
+    const firstPrice = memberPrice(p.sale_price)
+    const withGift = qualifiesForVita(firstPrice, stock, p.id === VITA_ID ? 1 : 0)
+    return {
+      id:p.id, name:p.name, merchantId:feedId(String(p.sku || p.id)), stock:Number(p.stock_quantity),
+      price:Number(p.sale_price), firstPrice, freeShipping:hasFreeShipping(Number(p.sale_price)),
+      cost:Number(p.cost_price) > 0 ? Number(p.cost_price) : null,
+      giftCost:withGift ? (Number(gift?.cost_price) > 0 ? Number(gift?.cost_price) : null) : 0,
+    }
+  })
+  return <MarginTable rows={rows} />
+}

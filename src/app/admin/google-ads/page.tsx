@@ -93,6 +93,7 @@ export default async function AdminGoogleAdsPage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2 sm:gap-3">
+            <Link href="/admin/margins" className="h-10 px-4 inline-flex items-center rounded-lg bg-[#4348AE] text-white text-sm">Маржа товарів</Link>
             <Link href="/admin/orders" className="h-10 px-4 inline-flex items-center rounded-lg border border-black text-black uppercase text-[14px] hover:bg-black hover:text-white transition-colors">
               Замовлення
             </Link>

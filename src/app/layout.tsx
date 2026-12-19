@@ -10,11 +10,8 @@ import SkinTestTab from '@/components/SkinTestTab'
 import SnowGlobeGift from '@/components/snowGlobe/SnowGlobeGift'
 import WinterCartBurst from '@/components/winter/WinterCartBurst'
 import LenisProvider from '@/components/providers/LenisProvider'
-import MicrosoftClarity from '@/components/analytics/MicrosoftClarity'
+import StorefrontAnalytics from '@/components/analytics/StorefrontAnalytics'
 import PurchaseTracker from '@/components/analytics/PurchaseTracker'
-import GoogleTag from '@/components/analytics/GoogleTag'
-import AdAttributionCapture from '@/components/analytics/AdAttributionCapture'
-import MetaPixel from '@/components/analytics/MetaPixel'
 import PendingPaymentWatcher from '@/components/PendingPaymentWatcher'
 
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://eonni.com.ua').trim().replace(/\/$/, '')
@@ -200,10 +197,7 @@ export default function RootLayout({
         />
       </head>
       <body className="antialiased">
-        <MicrosoftClarity />
-        <GoogleTag />
-        <AdAttributionCapture />
-        <MetaPixel />
+        <StorefrontAnalytics />
         <AuthProvider>
           <CartProvider>
             <WishlistProvider>

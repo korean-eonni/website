@@ -1,0 +1,43 @@
+import { strict as assert } from 'node:assert'
+import test from 'node:test'
+import { allowance, moneyInput } from '../src/lib/adMargin.ts'
+import { memberPrice } from '../src/lib/memberDiscount.ts'
+import { hasFreeShipping } from '../src/lib/shipping.ts'
+import { qualifiesForVita } from '../src/lib/vitaGift.ts'
+import { feedId } from '../src/lib/feedId.ts'
+
+const example = { firstPrice:900, cost:540, giftCost:0, freeShipping:false }
+
+test('missing cost or missing inputs never produce a suggested allowance', () => {
+  for (const cost of [null,0,-1]) assert.equal(allowance({...example,cost},1,1,1).limit,null)
+  assert.equal(allowance({...example,giftCost:null},1,1,1).margin,null)
+  assert.equal(allowance(example,null,1,1).limit,null)
+  assert.equal(allowance(example,1,1,null).limit,null)
+  assert.equal(allowance({...example,freeShipping:true},1,null,1).limit,null)
+  for (const t of ['',' ','-5','0.123','2e3']) assert.equal(moneyInput(t),null)
+  assert.equal(moneyInput('0'),0)
+  assert.equal(moneyInput('20,45'),20.45)
+})
+
+test('delivery uses price before discounts, gift eligibility uses order total', () => {
+  const price = 2500
+  assert.equal(hasFreeShipping(price),true)
+  assert.equal(qualifiesForVita(memberPrice(price),3),false)
+  assert.deepEqual(allowance({...example,firstPrice:memberPrice(price), freeShipping:true},50,100,200),
+    {margin:1710,limit:1360})
+  assert.deepEqual(allowance(example,25.25,null,100.5),{margin:360,limit:234.25})
+})
+
+test('automatic gifts and first-order discount can exceed the full margin', () => {
+  assert.equal(qualifiesForVita(3000,2),true)
+  assert.equal(qualifiesForVita(3000,1),false)
+  assert.deepEqual(allowance({...example, firstPrice:memberPrice(4000),cost:3500,giftCost:300,freeShipping:true},0,100,0),
+    {margin:-200,limit:-300})
+})
+
+test('Merchant ID stays stable, ASCII and short', () => {
+  assert.equal(feedId('SKU-100'),'SKU-100')
+  const id = feedId('medicube-товар-довгий'.repeat(6))
+  assert.match(id,/^[!-~]{1,50}$/)
+  assert.equal(id,feedId('medicube-товар-довгий'.repeat(6)))
+})

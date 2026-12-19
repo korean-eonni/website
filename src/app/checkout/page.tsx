@@ -54,7 +54,7 @@ function StepIndicator({ currentStep }: { currentStep: number }) {
   ]
 
   return (
-    <div className="flex items-center justify-center gap-2 sm:gap-4 mb-10">
+    <div className="flex items-center justify-center gap-2 sm:gap-4 mb-5 sm:mb-10">
       {steps.map((step, index) => (
         <div key={step.num} className="flex items-center">
           <div className={`flex items-center gap-2 ${currentStep >= step.num ? 'text-[#4348AE]' : 'text-[#999]'}`}>
@@ -97,7 +97,7 @@ export default function CheckoutPage() {
     })
     setCheckoutTracked(true)
   }, [checkoutTracked, cartLoading, items, subtotal])
-  const { discountEligible, refresh: refreshAuth } = useAuth()
+  const { user: customer, discountEligible, refresh: refreshAuth } = useAuth()
   const [redirecting, setRedirecting] = useState(false)
 
   // Повернення кнопкою «Назад» зі сторінки оплати: браузер може показати цю сторінку
@@ -184,6 +184,8 @@ export default function CheckoutPage() {
   const [npDeliveryType, setNpDeliveryType] = useState<NpDeliveryType>('branch')
   const [citySearch, setCitySearch] = useState('')
   const [cities, setCities] = useState<City[]>([])
+  const [cityStatus, setCityStatus] = useState<'idle' | 'loading' | 'ready' | 'failed'>('idle')
+  const [cityRetry, setCityRetry] = useState(0)
   const [selectedCity, setSelectedCity] = useState<City | null>(null)
   const [warehouses, setWarehouses] = useState<Warehouse[]>([])
   const [selectedWarehouse, setSelectedWarehouse] = useState<Warehouse | null>(null)
@@ -264,42 +266,79 @@ export default function CheckoutPage() {
   const memberApplied = memberDiscount > 0
   const total = subtotal - memberDiscount - promoDiscount
 
-  // Search cities (Nova Poshta API)
+  // Never retain a pickup number, street or suggestions for a different destination.
+  function resetDestination() {
+    setSelectedWarehouse(null)
+    setWarehouses([])
+    setWarehousesLoaded(false)
+    setWarehousesFailed(false)
+    setWarehouseSearch('')
+    setShowWarehouseDropdown(false)
+    setManualWarehouseMode(false)
+    setManualWarehouse('')
+    setSelectedStreet('')
+    setStreetSearch('')
+    setStreets([])
+    setShowStreetDropdown(false)
+    setHouseNumber('')
+    setApartment('')
+    setAddress('')
+    setError(null)
+  }
+
   useEffect(() => {
-    if (citySearch.length < 2) {
-      setCities([])
+    const search = citySearch.trim()
+    setCities([])
+    if (search.length < 2 || selectedCity) {
+      setCityStatus('idle')
       return
     }
-
+    setCityStatus('loading')
+    let alive = true
+    let controller: AbortController | undefined
     const timer = setTimeout(async () => {
-      try {
-        const res = await fetch('/api/nova-poshta/cities', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ search: citySearch }),
-        })
-        if (res.ok) {
+      for (let attempt = 0; attempt < 2 && alive; attempt++) {
+        controller = new AbortController()
+        const timeout = setTimeout(() => controller?.abort(), 5500)
+        try {
+          const res = await fetch('/api/nova-poshta/cities', {
+            method: 'POST', signal: controller.signal,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ search }),
+          })
+          if (!res.ok) continue
           const data = await res.json()
-          setCities(data.cities || [])
+          if (!alive) return
+          if (!Array.isArray(data.cities)) continue
+          setCities(data.cities)
+          setCityStatus('ready')
+          return
+        } catch {
+          if (!alive) return
+        } finally {
+          clearTimeout(timeout)
         }
-      } catch (err) {
-        console.error('Failed to search cities:', err)
       }
-    }, 300)
-
-    return () => clearTimeout(timer)
-  }, [citySearch])
+      if (alive) setCityStatus('failed')
+    }, 280)
+    return () => {
+      alive = false
+      clearTimeout(timer)
+      controller?.abort()
+    }
+  }, [citySearch, selectedCity, cityRetry])
 
   // Load warehouses for the selected city — server-side search via Nova Poshta's
   // FindByString, debounced, so typing the first letters/number surfaces matches
   // across the WHOLE city (not a capped client-side list).
   useEffect(() => {
-    if (!selectedCity || shippingMethod !== 'nova_poshta' || npDeliveryType === 'courier') {
+    if (!selectedCity || shippingMethod !== 'nova_poshta' || npDeliveryType === 'courier' || manualWarehouseMode || selectedWarehouse) {
       setWarehouses([])
       setWarehousesLoaded(false)
       return
     }
 
+    setWarehouses([])
     setWarehousesLoaded(false)
     setWarehousesFailed(false)
     let alive = true
@@ -335,7 +374,7 @@ export default function CheckoutPage() {
       alive = false
       clearTimeout(timer)
     }
-  }, [selectedCity, shippingMethod, npDeliveryType, warehouseSearch, warehousesRetry])
+  }, [selectedCity, shippingMethod, npDeliveryType, warehouseSearch, warehousesRetry, selectedWarehouse, manualWarehouseMode])
 
   // Nova Poshta courier: street autocomplete for the selected settlement (debounced).
   useEffect(() => {
@@ -349,23 +388,29 @@ export default function CheckoutPage() {
       return
     }
 
+    setStreets([])
+    const controller = new AbortController()
     const timer = setTimeout(async () => {
       try {
         const res = await fetch('/api/nova-poshta/streets', {
+          signal: controller.signal,
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ settlementRef: selectedCity.SettlementRef, search: streetSearch }),
         })
         if (res.ok) {
           const data = await res.json()
-          setStreets(data.streets || [])
+          if (!controller.signal.aborted) setStreets(data.streets || [])
         }
       } catch (err) {
-        console.error('Failed to search streets:', err)
+        if (!controller.signal.aborted) console.error('Failed to search streets:', err)
       }
     }, 300)
 
-    return () => clearTimeout(timer)
+    return () => {
+      controller.abort()
+      clearTimeout(timer)
+    }
   }, [selectedCity, shippingMethod, npDeliveryType, streetSearch])
 
   // Only split by type here — the text search is already done server-side.
@@ -403,7 +448,7 @@ export default function CheckoutPage() {
         if (!(selectedStreet || streetSearch).trim()) return 'Вкажіть вулицю'
         if (!houseNumber.trim()) return 'Введіть номер будинку'
       } else if (manualWarehouseMode) {
-        if (!manualWarehouse.trim()) return npDeliveryType === 'postomat' ? 'Вкажіть номер поштомату' : 'Вкажіть номер відділення'
+        if (!/^№?\s*[1-9]\d{0,7}$/.test(manualWarehouse.trim())) return npDeliveryType === 'postomat' ? 'Вкажіть номер поштомату' : 'Вкажіть номер відділення'
       } else if (!selectedWarehouse) {
         return npDeliveryType === 'postomat' ? 'Оберіть поштомат' : 'Оберіть відділення'
       }
@@ -798,10 +843,10 @@ export default function CheckoutPage() {
 
   return (
     <main className="min-h-screen bg-[#E2F9FF]">
-      <section className="py-8 sm:py-12">
-        <div className="max-w-[1200px] mx-auto px-6">
+      <section className="pt-4 pb-8 sm:py-12">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
           {/* Breadcrumbs */}
-          <nav className="flex items-center gap-1.5 text-[14px] text-[#666666] mb-6">
+          <nav className="hidden sm:flex items-center gap-1.5 text-[14px] text-[#666666] mb-6">
             <Link href="/" className="hover:text-[#4348AE] transition-colors">Головна</Link>
             <svg className="w-3.5 h-3.5 text-[#BBBBBB]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M9 18l6-6-6-6"/></svg>
             <Link href="/cart" className="hover:text-[#4348AE] transition-colors">Кошик</Link>
@@ -809,7 +854,11 @@ export default function CheckoutPage() {
             <span className="text-black font-medium">Оформлення замовлення</span>
           </nav>
 
-          <h1 className="font-bebas uppercase text-black text-[40px] sm:text-[56px] leading-tight mb-8">
+          <div className="mb-3 flex items-center justify-between text-sm sm:hidden">
+            <Link href="/cart" className="py-1 text-[#4348AE]">← Кошик</Link>
+            <a href="#checkout-summary" className="font-semibold text-[#4348AE] underline underline-offset-4">Товари на {total.toLocaleString('uk-UA')} ₴</a>
+          </div>
+          <h1 className="font-bebas uppercase text-black text-[30px] sm:text-[56px] leading-tight mb-4 sm:mb-8">
             Оформлення замовлення
           </h1>
 
@@ -823,18 +872,19 @@ export default function CheckoutPage() {
 
           <div className="flex flex-col lg:flex-row gap-8">
             {/* Form */}
-            <div className="flex-grow">
-              <div className="bg-[#E2F9FF] rounded-[24px] p-6 sm:p-8 shadow-sm">
+            <div data-clarity-mask="true" className="min-w-0 flex-grow">
+              <div className="bg-[#E2F9FF] rounded-[24px] p-3 sm:p-8 shadow-sm">
                 {/* Step 1: Contact Info */}
                 {step === 1 && (
                   <div>
-                    <h2 className="font-bebas text-[28px] text-black mb-6">Контактна інформація</h2>
+                    <h2 className="font-bebas text-[28px] text-black mb-2">Контактна інформація</h2>
+                    {!customer && <p className="text-sm text-[#454565] mb-4">Замовити можна без реєстрації.</p>}
                     
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-[14px] text-[#666] mb-2">Ім'я *</label>
+                        <label className="block text-[14px] text-[#666] mb-2" htmlFor="contact-firstName">Ім'я *</label>
                         <input
-                          type="text"
+                          id="contact-firstName" name="firstName" autoComplete="given-name" type="text"
                           value={firstName}
                           onChange={(e) => setFirstName(e.target.value)}
                           className="w-full h-[50px] px-4 border border-[#BBBBBB] rounded-lg font-gilroy text-[16px] outline-none focus:border-[#4348AE] transition-colors"
@@ -842,9 +892,9 @@ export default function CheckoutPage() {
                         />
                       </div>
                       <div>
-                        <label className="block text-[14px] text-[#666] mb-2">Прізвище *</label>
+                        <label className="block text-[14px] text-[#666] mb-2" htmlFor="contact-lastName">Прізвище *</label>
                         <input
-                          type="text"
+                          id="contact-lastName" name="lastName" autoComplete="family-name" type="text"
                           value={lastName}
                           onChange={(e) => setLastName(e.target.value)}
                           className="w-full h-[50px] px-4 border border-[#BBBBBB] rounded-lg font-gilroy text-[16px] outline-none focus:border-[#4348AE] transition-colors"
@@ -854,9 +904,9 @@ export default function CheckoutPage() {
                     </div>
 
                     <div className="mt-4">
-                      <label className="block text-[14px] text-[#666] mb-2">Email <span className="text-[#999]">(необов'язково)</span></label>
+                      <label className="block text-[14px] text-[#666] mb-2" htmlFor="contact-email">Email <span className="text-[#999]">(необов'язково)</span></label>
                       <input
-                        type="email"
+                        id="contact-email" name="email" autoComplete="email" type="email"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         className="w-full h-[50px] px-4 border border-[#BBBBBB] rounded-lg font-gilroy text-[16px] outline-none focus:border-[#4348AE] transition-colors"
@@ -866,8 +916,8 @@ export default function CheckoutPage() {
                     </div>
 
                     <div className="mt-4">
-                      <label className="block text-[14px] text-[#666] mb-2">Телефон *</label>
-                      <PhoneInput ref={phoneRef} value={phone} onChange={setPhone} required showError={phoneChecked} />
+                      <label className="block text-[14px] text-[#666] mb-2" htmlFor="contact-phone">Телефон *</label>
+                      <PhoneInput ref={phoneRef} id="contact-phone" name="phone" value={phone} onChange={setPhone} required showError={phoneChecked} />
                     </div>
 
                     <RegisterOffer
@@ -880,7 +930,7 @@ export default function CheckoutPage() {
 
                     <button
                       onClick={handleNextStep}
-                      className="mt-8 w-full sm:w-auto px-12 py-4 bg-[#4348AE] text-white font-semibold rounded-lg hover:bg-[#373B8A] transition-colors"
+                      className="mt-5 w-full sm:w-auto px-5 sm:px-12 py-4 bg-[#4348AE] text-white font-semibold rounded-lg hover:bg-[#373B8A] transition-colors"
                     >
                       Продовжити
                     </button>
@@ -895,7 +945,7 @@ export default function CheckoutPage() {
                     {/* Shipping Method Selection */}
                     <div className="space-y-3 mb-8">
                       {/* Nova Poshta */}
-                      <label className={`flex items-center gap-4 p-4 border rounded-lg cursor-pointer transition-colors ${
+                      <label className={`flex items-center gap-2 p-3 sm:gap-4 sm:p-4 border rounded-lg cursor-pointer transition-colors ${
                         shippingMethod === 'nova_poshta' ? 'border-[#4348AE] bg-[#F5F3FF]' : 'border-[#E5E5E5] hover:border-[#BBBBBB]'
                       }`}>
                         <input
@@ -906,14 +956,11 @@ export default function CheckoutPage() {
                             setShippingMethod('nova_poshta')
                             setSelectedWarehouse(null)
                           }}
-                          className="w-5 h-5 accent-[#4348AE]"
+                          className="w-5 h-5 shrink-0 accent-[#4348AE]"
                         />
-                        <Image src="/icons/nova-poshta.png" alt="Нова Пошта" width={500} height={179} className="flex-shrink-0 h-9 w-auto" />
-                        <div className="flex-grow">
-                          <p className="text-[13px] text-[#666]">Відділення або поштомат</p>
-                        </div>
-                        <span className="text-[14px] text-[#666]">
-                          {hasFreeShipping(subtotal) ? 'Безкоштовно' : 'За тарифами перевізника'}
+                        <Image src="/icons/nova-poshta.png" alt="Нова Пошта" width={500} height={179} className="shrink-0 h-7 sm:h-9 w-auto" />
+                        <span className="ml-auto text-right text-sm text-[#454565]">
+                          {freeShipping ? 'Безкоштовно' : 'За тарифами перевізника'}
                         </span>
                       </label>
 
@@ -937,16 +984,11 @@ export default function CheckoutPage() {
                                     key={opt.v}
                                     type="button"
                                     onClick={() => {
+                                      if (opt.v === npDeliveryType) return
+                                      resetDestination()
                                       setNpDeliveryType(opt.v)
-                                      setSelectedWarehouse(null)
-                                      setWarehouseSearch('')
-                                      setAddress('')
-                                      setSelectedStreet('')
-                                      setStreetSearch('')
-                                      setHouseNumber('')
-                                      setApartment('')
                                     }}
-                                    className={`h-[44px] px-2 rounded-lg border text-[14px] font-gilroy transition-colors ${
+                                    className={`min-h-[44px] px-0 sm:px-2 rounded-lg border text-[13px] sm:text-[14px] font-gilroy transition-colors ${
                                       npDeliveryType === opt.v
                                         ? 'border-[#4348AE] bg-[#F5F3FF] text-[#4348AE] font-semibold'
                                         : 'border-[#BBBBBB] text-black hover:border-[#999]'
@@ -960,24 +1002,34 @@ export default function CheckoutPage() {
 
                             {/* Settlement */}
                             <div className="relative">
-                              <label className="block text-[14px] text-[#666] mb-2">Населений пункт *</label>
+                              <label className="block text-[14px] text-[#666] mb-2" htmlFor="delivery-city">Населений пункт *</label>
                               <input
                                 type="text"
                                 value={selectedCity ? selectedCity.Description : citySearch}
                                 onChange={(e) => {
+                                  resetDestination()
+                                  setCities([])
                                   setCitySearch(e.target.value)
                                   setSelectedCity(null)
-                                  setSelectedWarehouse(null)
-                                  setSelectedStreet('')
-                                  setStreetSearch('')
-                                  setHouseNumber('')
-                                  setApartment('')
                                   setShowCityDropdown(true)
                                 }}
                                 onFocus={(e) => { e.target.select(); setShowCityDropdown(true) }}
                                 className="w-full h-[50px] px-4 border border-[#BBBBBB] rounded-lg font-gilroy text-[16px] outline-none focus:border-[#4348AE] transition-colors"
-                                placeholder="Почніть вводити назву населеного пункту"
+                                id="delivery-city" autoComplete="off" placeholder="Введіть місто або село"
                               />
+                              {showCityDropdown && !selectedCity && citySearch.trim().length >= 2 && (
+                                <div role="status" className="mt-1 text-sm text-[#454565]">
+                                  {cityStatus === 'loading' && 'Шукаємо населений пункт…'}
+                                  {cityStatus === 'ready' && !cities.length && 'Не знайдено. Перевірте назву або введіть перші кілька літер українською.'}
+                                  {cityStatus === 'failed' && (
+                                    <div className="rounded-lg bg-white p-3">
+                                      <p>Нова пошта не відповідає. Введені дані залишилися у формі.</p>
+                                      <button type="button" onClick={() => setCityRetry(v => v + 1)} className="py-2 font-semibold text-[#4348AE] underline">Повторити пошук</button>
+                                      <a href="https://t.me/Eonni_KC" target="_blank" rel="noreferrer" className="block text-[#4348AE] underline">Допомога в Telegram ↗</a>
+                                    </div>
+                                  )}
+                                </div>
+                              )}
                               {showCityDropdown && cities.length > 0 && (
                                 <div className="absolute z-10 w-full mt-1 bg-[#E2F9FF] border border-[#E5E5E5] rounded-lg shadow-lg max-h-[200px] overflow-y-auto">
                                   {cities.map((city) => (
@@ -985,6 +1037,7 @@ export default function CheckoutPage() {
                                       key={city.SettlementRef || city.Ref}
                                       type="button"
                                       onClick={() => {
+                                        resetDestination()
                                         setSelectedCity(city)
                                         setCitySearch('')
                                         setShowCityDropdown(false)
@@ -1009,8 +1062,11 @@ export default function CheckoutPage() {
                                 </label>
                                 <input
                                   type="text"
+                                  hidden={manualWarehouseMode}
                                   value={selectedWarehouse ? selectedWarehouse.Description : warehouseSearch}
                                   onChange={(e) => {
+                                    setWarehouses([])
+                                    setWarehousesLoaded(false)
                                     setWarehouseSearch(e.target.value)
                                     setSelectedWarehouse(null)
                                     setShowWarehouseDropdown(true)
@@ -1019,8 +1075,8 @@ export default function CheckoutPage() {
                                   className="w-full h-[50px] px-4 border border-[#BBBBBB] rounded-lg font-gilroy text-[16px] outline-none focus:border-[#4348AE] transition-colors"
                                   placeholder={npDeliveryType === 'postomat' ? 'Оберіть поштомат або введіть номер' : 'Оберіть відділення або введіть номер'}
                                 />
-                                {showWarehouseDropdown && filteredWarehouses.length > 0 && (
-                                  <div className="absolute z-10 w-full mt-1 bg-[#E2F9FF] border border-[#E5E5E5] rounded-lg shadow-lg max-h-[250px] overflow-y-auto">
+                                {showWarehouseDropdown && warehousesLoaded && filteredWarehouses.length > 0 && (
+                                  <div className="mt-1 w-full rounded-lg border border-[#DCD4F5] bg-white max-h-[220px] overflow-y-auto">
                                     {filteredWarehouses.length > WAREHOUSE_SHOW_LIMIT && (
                                       <p className="px-4 py-2 text-[13px] text-[#666] border-b border-[#F0F0F0]">
                                         Усього {filteredWarehouses.length} {npDeliveryType === 'postomat' ? 'поштоматів' : 'відділень'} — введіть номер або вулицю, щоб швидко знайти свій.
@@ -1057,7 +1113,7 @@ export default function CheckoutPage() {
                                     </button>
                                   </div>
                                 )}
-                                {!selectedWarehouse && !manualWarehouseMode && warehousesLoaded && (
+                                {!selectedWarehouse && !manualWarehouseMode && !warehousesFailed && (
                                   <button
                                     type="button"
                                     className="mt-2 text-[13px] text-[#4348AE] underline"
@@ -1083,7 +1139,7 @@ export default function CheckoutPage() {
                                     <button
                                       type="button"
                                       className="mt-2 text-[13px] text-[#4348AE] underline"
-                                      onClick={() => { setManualWarehouseMode(false); setWarehousesRetry((n) => n + 1) }}
+                                      onClick={() => { setManualWarehouseMode(false); setManualWarehouse(''); setWarehousesRetry((n) => n + 1) }}
                                     >
                                       Обрати зі списку
                                     </button>
@@ -1196,16 +1252,16 @@ export default function CheckoutPage() {
                         )}
                     </div>
 
-                    <div className="mt-8 flex gap-4">
+                    <div className="mt-6 flex items-stretch gap-2 sm:mt-8 sm:gap-4">
                       <button
                         onClick={() => setStep(1)}
-                        className="px-8 py-4 border border-[#BBBBBB] text-black rounded-lg hover:bg-[#F8F7FB] transition-colors"
+                        className="px-3 sm:px-8 py-3 sm:py-4 border border-[#BBBBBB] text-black rounded-lg hover:bg-[#F8F7FB] transition-colors"
                       >
                         Назад
                       </button>
                       <button
                         onClick={handleNextStep}
-                        className="flex-grow sm:flex-grow-0 px-12 py-4 bg-[#4348AE] text-white font-semibold rounded-lg hover:bg-[#373B8A] transition-colors"
+                        className="min-w-0 flex-grow sm:flex-grow-0 px-2 sm:px-12 py-3 sm:py-4 bg-[#4348AE] text-white font-semibold rounded-lg hover:bg-[#373B8A] transition-colors"
                       >
                         Продовжити
                       </button>
@@ -1261,7 +1317,7 @@ export default function CheckoutPage() {
 
                     <div className="space-y-3 mb-8">
                       {/* Cash on Delivery */}
-                      <label className={`flex items-center gap-4 p-4 border rounded-lg cursor-pointer transition-colors ${
+                      <label className={`flex items-center gap-2 p-3 sm:gap-4 sm:p-4 border rounded-lg cursor-pointer transition-colors ${
                         paymentMethod === 'cash_on_delivery' ? 'border-[#4348AE] bg-[#F5F3FF]' : 'border-[#E5E5E5] hover:border-[#BBBBBB]'
                       }`}>
                         <input
@@ -1269,7 +1325,7 @@ export default function CheckoutPage() {
                           name="payment"
                           checked={paymentMethod === 'cash_on_delivery'}
                           onChange={() => setPaymentMethod('cash_on_delivery')}
-                          className="w-5 h-5 accent-[#4348AE]"
+                          className="w-5 h-5 shrink-0 accent-[#4348AE]"
                         />
                         <div className="w-10 h-10 bg-[#FEF3C7] rounded-lg flex items-center justify-center flex-shrink-0">
                           <svg className="w-5 h-5 text-[#B45309]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1284,7 +1340,7 @@ export default function CheckoutPage() {
 
                       {paymentMethod === 'cash_on_delivery' && (
                         <div className="p-4 border border-[#F5E1B0] bg-[#FFFBEB] rounded-lg text-[13px] leading-[20px] text-[#6B4E16]">
-                          <p>• Усю суму <span className="font-semibold">₴{total.toFixed(0)}</span> ви сплачуєте у відділенні після огляду посилки — готівкою або карткою.</p>
+                          <p>• Сума за товари при отриманні становить <span className="font-semibold">₴{total.toFixed(0)}</span>.</p>
                           <p>• Передоплата не потрібна.</p>
                           <p>
                             • Нова Пошта додатково бере свою комісію за грошовий переказ: ~20 ₴ + 2% від суми
@@ -1295,7 +1351,7 @@ export default function CheckoutPage() {
                       )}
 
                       {/* Platon — hosted form: card / Apple Pay / Google Pay / Privat24 / installments */}
-                      <label className={`flex items-center gap-4 p-4 border rounded-lg cursor-pointer transition-colors ${
+                      <label className={`flex items-center gap-2 p-3 sm:gap-4 sm:p-4 border rounded-lg cursor-pointer transition-colors ${
                         paymentMethod === 'platon' ? 'border-[#4348AE] bg-[#F5F3FF]' : 'border-[#E5E5E5] hover:border-[#BBBBBB]'
                       }`}>
                         <input
@@ -1303,7 +1359,7 @@ export default function CheckoutPage() {
                           name="payment"
                           checked={paymentMethod === 'platon'}
                           onChange={() => setPaymentMethod('platon')}
-                          className="w-5 h-5 accent-[#4348AE]"
+                          className="w-5 h-5 shrink-0 accent-[#4348AE]"
                         />
                         <span className="text-[28px] flex-shrink-0 leading-none">💳</span>
                         <div className="flex-grow">
@@ -1313,7 +1369,7 @@ export default function CheckoutPage() {
                       </label>
 
                       {/* Рахунок ФОП — менеджер передзвонює й надсилає реквізити */}
-                      <label className={`flex items-center gap-4 p-4 border rounded-lg cursor-pointer transition-colors ${
+                      <label className={`flex items-center gap-2 p-3 sm:gap-4 sm:p-4 border rounded-lg cursor-pointer transition-colors ${
                         paymentMethod === 'bank_transfer' ? 'border-[#4348AE] bg-[#F5F3FF]' : 'border-[#E5E5E5] hover:border-[#BBBBBB]'
                       }`}>
                         <input
@@ -1321,7 +1377,7 @@ export default function CheckoutPage() {
                           name="payment"
                           checked={paymentMethod === 'bank_transfer'}
                           onChange={() => { setPaymentMethod('bank_transfer'); setBankPhone((v) => v || phone) }}
-                          className="w-5 h-5 accent-[#4348AE]"
+                          className="w-5 h-5 shrink-0 accent-[#4348AE]"
                         />
                         <span className="text-[28px] flex-shrink-0 leading-none">🏦</span>
                         <div className="flex-grow">
@@ -1353,17 +1409,23 @@ export default function CheckoutPage() {
                       />
                     </div>
 
-                    <div className="mt-8 flex gap-4">
+                    <div className="mt-6 border-t border-[#C4DCE5] pt-4 lg:hidden">
+                      <p className="flex justify-between gap-2 font-semibold"><span>За товари</span><span>{total.toLocaleString('uk-UA')} ₴</span></p>
+                      <p className="mt-1 text-sm text-[#454565]">{freeShipping ? 'Безкоштовна доставка' : 'Доставка за тарифами Нової пошти'}</p>
+                      {paymentMethod === 'cash_on_delivery' && <p className="text-sm text-[#454565]">Окремо за післяплату ≈ {(20 + total * 0.02).toFixed(2)} ₴</p>}
+                    </div>
+                    <div className="mt-4 flex items-stretch gap-2 sm:mt-8 sm:gap-4">
                       <button
+                        disabled={loading}
                         onClick={() => setStep(2)}
-                        className="px-8 py-4 border border-[#BBBBBB] text-black rounded-lg hover:bg-[#F8F7FB] transition-colors"
+                        className="px-3 sm:px-8 py-3 sm:py-4 border border-[#BBBBBB] text-black rounded-lg hover:bg-[#F8F7FB] transition-colors"
                       >
                         Назад
                       </button>
                       <button
                         onClick={handleSubmitOrder}
                         disabled={loading}
-                        className="flex-grow sm:flex-grow-0 px-12 py-4 bg-[#4348AE] text-white font-semibold rounded-lg hover:bg-[#373B8A] transition-colors disabled:opacity-50"
+                        className="min-w-0 flex-grow sm:flex-grow-0 px-2 sm:px-12 py-3 sm:py-4 bg-[#4348AE] text-white font-semibold rounded-lg hover:bg-[#373B8A] transition-colors disabled:opacity-50"
                       >
                         {loading
                           ? 'Оформлення...'
@@ -1380,7 +1442,7 @@ export default function CheckoutPage() {
             {/* Order Summary */}
             <div className="lg:w-[380px] flex-shrink-0">
               <div className="bg-[#E2F9FF] rounded-[24px] p-6 shadow-sm sticky top-28">
-                <h3 className="font-bebas text-[24px] text-black mb-4">Ваше замовлення</h3>
+                <h3 id="checkout-summary" className="scroll-mt-28 font-bebas text-[24px] text-black mb-4">Ваше замовлення</h3>
 
                 {/* Items */}
                 <div className="max-h-[250px] overflow-y-auto mb-4">

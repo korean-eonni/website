@@ -1,18 +1,10 @@
 import { NextResponse } from 'next/server'
 import { listProducts } from '@/lib/productStore'
-import { createHash } from 'crypto'
+import { feedId } from '@/lib/feedId'
 import { isPurchasable } from '@/lib/stock'
 import { GIFT_SET_IDS } from '@/lib/giftSets'
 import { productGtin } from '@/lib/productIdentifiers'
 import { merchantCategory } from '@/lib/merchantCategory'
-
-// Google limits g:id to 50 bytes; keep ids ASCII-only and short, with a stable hash suffix
-function feedId(raw: string): string {
-  if (/^[!-~]{1,50}$/.test(raw)) return raw
-  const hash = createHash('sha1').update(raw).digest('hex').slice(0, 8)
-  const ascii = raw.replace(/[^!-~]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '')
-  return `${ascii.slice(0, 41).replace(/-$/, '')}-${hash}`
-}
 
 export const revalidate = 3600 // refresh feed hourly
 
