@@ -206,6 +206,7 @@ export default async function CatalogPage() {
 
   return (
     <>
+      <link rel="preload" href="/promo-gradient.png" as="image" />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}

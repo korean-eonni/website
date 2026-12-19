@@ -190,7 +190,6 @@ export default function RootLayout({
   return (
     <html lang="uk">
       <head>
-        <link rel="preload" href="/promo-gradient.png" as="image" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
