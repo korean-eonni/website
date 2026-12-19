@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { isAuthed } from '@/lib/adminAuth'
 import { getGoogleAdsOrders, getOrderItems, type OrderItem } from '@/lib/userStore'
 import { parseAdAttribution } from '@/lib/adAttribution'
+import { purchaseReport } from '@/lib/paidQueue'
 
 export const dynamic = 'force-dynamic'
 
@@ -65,6 +66,7 @@ export default async function AdminGoogleAdsPage() {
   }
 
   const orders = await getGoogleAdsOrders(500)
+  const report = await purchaseReport().catch(() => null)
   const itemsByOrder = new Map<string, OrderItem[]>()
   await Promise.all(
     orders.map(async (o) => {
@@ -73,6 +75,8 @@ export default async function AdminGoogleAdsPage() {
   )
 
   const active = orders.filter((o) => o.status !== 'cancelled' && o.payment_status === 'paid')
+  const cod = active.filter(o => o.payment_method === 'cash_on_delivery')
+  const codRevenue = cod.reduce((sum, o) => sum + Number(o.total_amount), 0)
   const revenue = active.reduce((sum, o) => sum + (Number(o.total_amount) || 0), 0)
 
   return (
@@ -83,6 +87,9 @@ export default async function AdminGoogleAdsPage() {
             <h1 className="font-bebas text-[28px] sm:text-[40px] leading-none text-black">Замовлення з Google Ads</h1>
             <p className="text-[14px] text-[#666] mt-1">
               Замовлень: {orders.length} · Оплачено без скасувань: {active.length} · Виторг: ₴{revenue.toFixed(0)}
+            </p>
+            <p className="text-sm text-[#555] mt-1">
+              З них післяплатою оплачено {cod.length} на суму {codRevenue.toLocaleString('uk-UA')} ₴
             </p>
           </div>
           <div className="flex flex-wrap gap-2 sm:gap-3">
@@ -100,6 +107,23 @@ export default async function AdminGoogleAdsPage() {
           «Ключове слово» — слово з кампанії, на яке спрацювала реклама. Точні пошукові запити видно в Google Ads:
           Кампанії → Аналітика → «Пошукові запити».
         </div>
+
+        <section className="bg-white rounded-2xl p-4 sm:p-5 mb-6 text-sm">
+          <h2 className="font-semibold mb-2">Серверна передача оплат · весь магазин</h2>
+          {report ? report.map(r => (
+            <p key={r.channel} className="py-1">
+              <strong>{r.channel === 'google' ? 'Google Ads' : 'Meta'}</strong>
+              {r.enabled ? ' · увімкнено' : ' · вимкнено'}
+              {' · у черзі '}{r.queued}{' · прийнято API '}{r.accepted}
+              <span className={r.review ? 'text-red-700 font-semibold' : ''}>{' · перевірити '}{r.review}</span>
+              {r.attention.map(id => (
+                <Link key={id} href={'/admin/orders/' + encodeURIComponent(id)}
+                  className="ml-2 inline-block text-[#4348AE] underline">{id}</Link>
+              ))}
+            </p>
+          )) : <p>Не вдалося завантажити стан передачі.</p>}
+          <p className="mt-2 text-xs text-[#555]">Тут враховано лише серверні події. Зарахування покупок до реклами перевіряй у відповідному кабінеті.</p>
+        </section>
 
         {orders.length === 0 ? (
           <div className="bg-white rounded-2xl p-10 text-center text-[#666]">

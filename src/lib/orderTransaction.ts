@@ -1,5 +1,6 @@
 import { db } from '@vercel/postgres'
 import { randomUUID } from 'crypto'
+import type { Route as PurchaseRoute } from './paidConversions'
 import type { Order } from '@/lib/userStore'
 import { VITA_ID, VITA_THRESHOLD } from '@/lib/vitaGift'
 import { reserveVita, refreshVitaHome } from '@/lib/vitaGiftStore'
@@ -42,6 +43,7 @@ export type CreateOrderResult =
   | { ok: false; status: number; error: string; vitaUnavailable?: boolean }
 
 export async function createOrderWithStock(args: {
+  purchaseRoutes?: PurchaseRoute[]
   draft: OrderDraft
   lines: OrderLine[]
   /** Подарунки не резервуються: їх запас ведеться вручну, і брак маски
@@ -179,6 +181,19 @@ export async function createOrderWithStock(args: {
       }
     }
 
+    // Ownership is committed with the order. If queuing fails, keep the browser path.
+    if (args.purchaseRoutes?.length) {
+      await client.sql`SAVEPOINT analytics`
+      try {
+        for (const route of args.purchaseRoutes) {
+          await client.sql`INSERT INTO paid_conversions (order_id, channel, destination, agent)
+            VALUES (${orderId}, ${route.channel}, ${route.destination}, ${route.agent})`
+        }
+      } catch {
+        await client.sql`ROLLBACK TO SAVEPOINT analytics`
+        console.warn('Purchase queue unavailable, using browser tracking')
+      }
+    }
     await client.sql`COMMIT`
     if (vita || needed.has(VITA_ID)) refreshVitaHome()
     return { ok: true, orderId, createdAt: now, vitaGift: !!vita }

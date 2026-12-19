@@ -36,14 +36,18 @@ export async function GET(
     if (!admin && !await canViewOrder(order)) {
       return NextResponse.json({ order: minimalOrder(order), items: [] })
     }
-    const [items, receipt] = await Promise.all([
+    const [items, receipt, serverChannels] = await Promise.all([
       getOrderItems(orderId),
       sql`SELECT fiscal_code FROM eonni_receipts WHERE order_id = ${orderId}`,
+      !admin && order.payment_status === 'paid'
+        ? sql`SELECT channel FROM paid_conversions WHERE order_id = ${orderId}`.then(r => r.rows.map(row => row.channel))
+        : [],
     ])
     const receiptUrl = receipt.rows[0]?.fiscal_code
       ? 'https://api.checkbox.ua/api/v1/receipts/' + saleId(orderId) + '/pdf' : null
     return NextResponse.json({
       adminView: admin,
+      serverChannels,
       order: admin ? order : publicOrder(order),
       items: admin ? items : items.map(publicItem),
       receiptUrl, receiptQueued: receipt.rows.length > 0,

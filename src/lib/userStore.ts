@@ -238,6 +238,17 @@ export async function ensureUserSchema() {
     sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS cart_session TEXT;`,
     sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS ad_attribution TEXT;`,
     sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS visit_source TEXT;`,
+    sql`CREATE TABLE IF NOT EXISTS paid_conversions (
+      order_id TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+      channel TEXT NOT NULL CHECK (channel IN ('google','meta')),
+      destination TEXT NOT NULL,
+      agent TEXT,
+      state TEXT NOT NULL DEFAULT 'waiting',
+      attempts INTEGER NOT NULL DEFAULT 0,
+      next_try TIMESTAMPTZ NOT NULL DEFAULT now(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      PRIMARY KEY (order_id, channel)
+    )`,
     sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_confirmed_at TEXT,
       ADD COLUMN IF NOT EXISTS delivered_at TEXT,
       ADD COLUMN IF NOT EXISTS cancelled_at TEXT,

@@ -1,4 +1,6 @@
 import { settledPayment } from '@/lib/platonSettlement'
+import { drainPurchases } from '@/lib/paidQueue'
+import { destinations } from '@/lib/paidConversions'
 import { NextResponse } from 'next/server'
 import { sql } from '@vercel/postgres'
 import { clearCart, ensureUserSchema, markPendingOrderPaid } from '@/lib/userStore'
@@ -35,6 +37,7 @@ function authorized(request: Request): boolean {
 }
 
 export async function GET(request: Request) {
+  const deadline = Date.now() + 50000
   if (!authorized(request)) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
   }
@@ -79,6 +82,13 @@ export async function GET(request: Request) {
   }
 
   const { expired } = await expireStaleReservations()
+
+  // Keep fiscal, inventory and payment processing independent of ad platform outages.
+  const active = destinations()
+  if ((active.google || active.meta) && Date.now() + 6000 < deadline &&
+    request.headers.get('authorization') === 'Bearer ' + process.env.CRON_SECRET) {
+    await drainPurchases(deadline).catch(() => console.error('Purchase queue unavailable'))
+  }
 
   return NextResponse.json({
     ok: true,

@@ -3,6 +3,7 @@ import { validBasicProof } from '@/lib/skinTestProof'
 import { guestProof } from '@/lib/storefrontOrder'
 import { sanitizeAdAttribution } from '@/lib/adAttribution'
 import { sanitizeVisitSource } from '@/lib/visitSource'
+import { purchaseRoutes } from '@/lib/paidConversions'
 import { NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { getSessionByToken, clearCart, userHasOrders, ensureUserSchema } from '@/lib/userStore'
@@ -224,7 +225,12 @@ export async function POST(request: Request) {
     await ensureUserSchema()
     await ensurePromoSchema()
 
+    const source = {
+      ad_attribution: sanitizeAdAttribution(data.adAttribution),
+      visit_source: sanitizeVisitSource(data.visitSource),
+    }
     const created = await createOrderWithStock({
+      purchaseRoutes: purchaseRoutes(source, request.headers),
       draft: {
         user_id: userId,
         guest_email: userId ? null : (emailNorm || null),
@@ -249,10 +255,7 @@ export async function POST(request: Request) {
         }),
         // Щоб callback Platon міг очистити саме цей кошик після оплати.
         cart_session: cartSession,
-        // Клік з Google Ads (ключове слово, кампанія), якщо замовлення прийшло з реклами.
-        ad_attribution: sanitizeAdAttribution(data.adAttribution),
-        // Звідки прийшов покупець (будь-яке джерело, не лише реклама).
-        visit_source: sanitizeVisitSource(data.visitSource),
+        ...source,
       },
       lines,
       gifts: [

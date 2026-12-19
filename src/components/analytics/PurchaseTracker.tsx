@@ -93,6 +93,9 @@ async function check(id: string) {
     window.dispatchEvent(new CustomEvent('eonni:paid', { detail:o }))
     funnel('payment_confirmed', { ...params, payment_type:o.payment_method })
   }
+  // A channel delegated at checkout stays server-owned across visits and retries.
+  if (data.serverChannels?.includes('google')) localStorage.setItem(google,'1')
+  if (data.serverChannels?.includes('meta')) localStorage.setItem(meta,'1')
   if (!localStorage.getItem(google) && typeof w.gtag === 'function') {
     const user = buildEnhancedConversionData(o)
     w.gtag('event','conversion',{ ...params, send_to: GOOGLE_ADS_PURCHASE_SEND_TO, ...(user ? {user_data:user} : {}) })
