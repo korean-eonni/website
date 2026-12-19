@@ -347,7 +347,7 @@ export default function Header() {
           ref={innerRef}
           className="relative bg-center bg-cover mx-auto"
           style={{
-            backgroundImage: "url('/promo-gradient.png')",
+            backgroundImage: "url('/promo-gradient.webp')",
             maxWidth: 1920,
           }}
         >
@@ -654,7 +654,7 @@ export default function Header() {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.35, ease: EXPO_OUT }}
             className="fixed inset-0 z-[55] lg:hidden bg-center bg-cover"
-            style={{ backgroundImage: "url('/promo-gradient.png')" }}
+            style={{ backgroundImage: "url('/promo-gradient.webp')" }}
           >
             <div className="absolute top-0 left-0 right-0 px-4 sm:px-6 pt-5 flex items-center justify-end">
               <button

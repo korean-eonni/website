@@ -298,7 +298,7 @@ function Carousel({ bf, vita, boosters }: { bf: boolean; vita: boolean; boosters
           <div
             key={kind}
             className={`relative h-full flex-none w-[calc(100%-2*var(--peek)-2*var(--gap))] overflow-hidden transition-opacity motion-reduce:transition-none duration-700 ${currentSlide === idx ? '' : 'opacity-70 cursor-pointer'}`}
-            style={{ backgroundImage: "url('/promo-gradient.png')", backgroundSize: 'cover', backgroundPosition: 'center' }}
+            style={{ backgroundImage: "url('/promo-gradient.webp')", backgroundSize: 'cover', backgroundPosition: 'center' }}
             aria-hidden={currentSlide !== idx}
             onClick={currentSlide === idx ? undefined : () => go(idx)}
           >

@@ -42,7 +42,7 @@ export default function Footer() {
   return (
     <footer
       className="relative bg-center bg-cover"
-      style={{ backgroundImage: "url('/promo-gradient.png')" }}
+      style={{ backgroundImage: "url('/promo-gradient.webp')" }}
     >
       <SnowDrift variant="hang" />
       <div className="max-w-[1440px] mx-auto px-6 sm:px-8 lg:px-[72px] xl:px-[100px] py-12 sm:py-16">
