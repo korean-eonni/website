@@ -4,7 +4,7 @@ import { useSkinPromo } from '@/lib/useSkinPromo'
 import { useState, useEffect } from 'react'
 import { useCart } from '@/contexts/CartContext'
 import { useAuth } from '@/contexts/AuthContext'
-import { MEMBER_DISCOUNT_LABEL, memberDiscountForLines, memberPrice } from '@/lib/memberDiscount'
+import { allowsExtraDiscount, cartDiscountLines, FIXED_PRICE_NOTE, MEMBER_DISCOUNT_LABEL, memberDiscountForLines, memberPrice } from '@/lib/memberDiscount'
 import { FREE_SHIPPING_THRESHOLD, hasFreeShipping } from '@/lib/shipping'
 import Footer from '@/components/layout/Footer'
 import Image from 'next/image'
@@ -43,9 +43,8 @@ export default function CartPage() {
 
   const { promoActive, promoDiscount, promoLabel } = useSkinPromo()
   // Both discounts can apply to the first order.
-  const memberDiscount = discountEligible
-    ? memberDiscountForLines(items.map(i => ({ price: i.product?.sale_price, quantity: i.quantity })))
-    : 0
+  const firstOrderSavings = memberDiscountForLines(cartDiscountLines(items))
+  const memberDiscount = discountEligible ? firstOrderSavings : 0
   const memberApplied = memberDiscount > 0
   const discount = memberDiscount + (promoActive ? promoDiscount : 0)
   const total = subtotal - discount
@@ -134,6 +133,7 @@ export default function CartPage() {
                           >
                             {item.product?.name}
                           </Link>
+                          {!allowsExtraDiscount(item.product_id) && <p className="mt-1 text-xs text-[#454565]">{FIXED_PRICE_NOTE}</p>}
                           {unavailableIds.has(item.id) && (
                             <p className="mt-1.5 inline-flex items-center gap-1.5 self-start rounded-full bg-[#FFF4F4] border border-[#F3C6C6] px-2.5 py-1 text-[12px] font-semibold text-[#9B2C2C]">
                               Немає в наявності — приберіть із кошика
@@ -142,9 +142,9 @@ export default function CartPage() {
 
                           {/* Mobile price — mirrors the desktop column, discount included */}
                           <p className="md:hidden mt-2 font-semibold">
-                            {memberApplied ? (
+                            {memberApplied && allowsExtraDiscount(item.product_id) ? (
                               <>
-                                <span className="text-[#E84A8A]">₴{memberPrice(item.product?.sale_price)}</span>
+                                <span className="text-[#E84A8A]">₴{memberPrice(item.product?.sale_price, item.product_id)}</span>
                                 <span className="ml-2 text-[13px] font-normal text-[#999] line-through">
                                   ₴{item.product?.sale_price}
                                 </span>
@@ -158,10 +158,10 @@ export default function CartPage() {
 
                       {/* Price */}
                       <div className="hidden md:block text-center">
-                        {memberApplied ? (
+                        {memberApplied && allowsExtraDiscount(item.product_id) ? (
                           <>
                             <span className="font-semibold text-[#E84A8A]">
-                              ₴{memberPrice(item.product?.sale_price)}
+                              ₴{memberPrice(item.product?.sale_price, item.product_id)}
                             </span>
                             <span className="block text-[13px] text-[#999] line-through">
                               ₴{item.product?.sale_price}
@@ -306,14 +306,12 @@ export default function CartPage() {
                     </div>
                   </div>
 
-                  {!isMember && subtotal > 0 && (
+                  {!isMember && firstOrderSavings > 0 && (
                     <div className="mt-4 p-4 bg-[#FFE8F0] rounded-lg">
                       <p className="text-[14px] text-[#B03060]">
                         <span className="font-semibold">Зареєструйтеся та отримайте знижку 10% на перше замовлення</span>. Ви б
                         зекономили ₴
-                        {memberDiscountForLines(
-                          items.map(i => ({ price: i.product?.sale_price, quantity: i.quantity }))
-                        ).toFixed(0)}
+                        {firstOrderSavings.toFixed(0)}
                         .{' '}
                         <Link href="/account" className="underline font-semibold hover:text-black">
                           Увійти або зареєструватися

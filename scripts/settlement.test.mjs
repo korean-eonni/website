@@ -24,7 +24,7 @@ test('Each box saves the difference between its crossed-out price and selling pr
     ['fc8dea72-1b64-42fb-8151-47dd71d0c890',4579,4121,458],
     ['2fe3463d-4ee4-4c28-8945-a7e5239828af',5064,4558,506],
     ['f23f0ef0-d677-462c-b87e-ccc504c7dfdb',2270,2043,227],
-    ['907da5d6-7d50-4ae7-97ea-18dc3a2706f8',3380,3042,338],
+    ['907da5d6-7d50-4ae7-97ea-18dc3a2706f8',3380,2999,381],
   ]
   for (const [id,original_price,sale_price,saving] of cases) {
     assert.equal(giftSetSavings({id,original_price,sale_price}),saving)

@@ -4,7 +4,7 @@ import { useInitialProduct } from './InitialProduct'
 import EasyReviewForm from '@/components/reviews/EasyReviewForm'
 import { useAuth } from '@/contexts/AuthContext'
 import { FREE_SHIPPING_THRESHOLD, hasFreeShipping } from '@/lib/shipping'
-import { memberPrice } from '@/lib/memberDiscount'
+import { allowsExtraDiscount, FIXED_PRICE_NOTE, memberPrice } from '@/lib/memberDiscount'
 import { boxDescription, giftSetSavings } from '@/lib/giftSets'
 import { canRecommend } from '@/lib/miniatures'
 import { GlobeLink } from '@/components/cart/PromoGift'
@@ -1588,8 +1588,9 @@ export default function ProductPage() {
                 </p>
               )}
               <div className="mb-4 text-[13px] text-[#454565]">
-                {!user ? <p>Увійдіть або зареєструйтеся до оформлення, щоб отримати −10% на перше замовлення.</p>
-                  : discountEligible ? <p>За перше замовлення в кошику −{(Number(product.sale_price) - memberPrice(product.sale_price)) * quantity} ₴</p> : null}
+                {!allowsExtraDiscount(product.id) ? <p>{FIXED_PRICE_NOTE}</p>
+                  : !user ? <p>Увійдіть або зареєструйтеся до оформлення, щоб отримати −10% на перше замовлення.</p>
+                  : discountEligible ? <p>За перше замовлення в кошику −{(Number(product.sale_price) - memberPrice(product.sale_price, product.id)) * quantity} ₴</p> : null}
                 {!soldOut && <div className="mt-2 space-y-1 text-sm leading-5">
                   <p>
                     <span className="font-semibold text-[#17624D]">В наявності</span>

@@ -6,7 +6,7 @@ import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import { useCart } from '@/contexts/CartContext'
 import { useAuth } from '@/contexts/AuthContext'
-import { MEMBER_DISCOUNT_LABEL, memberDiscountForLines, memberPrice } from '@/lib/memberDiscount'
+import { allowsExtraDiscount, cartDiscountLines, FIXED_PRICE_NOTE, MEMBER_DISCOUNT_LABEL, memberDiscountForLines, memberPrice } from '@/lib/memberDiscount'
 import Image from 'next/image'
 import Link from 'next/link'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -89,9 +89,8 @@ export default function CartDropdown() {
 
   const { promoActive, promoDiscount, promoLabel } = useSkinPromo()
   // Both discounts can apply to the first order.
-  const memberDiscount = discountEligible
-    ? memberDiscountForLines(items.map(i => ({ price: i.product?.sale_price, quantity: i.quantity })))
-    : 0
+  const firstOrderSavings = memberDiscountForLines(cartDiscountLines(items))
+  const memberDiscount = discountEligible ? firstOrderSavings : 0
   const memberApplied = memberDiscount > 0
   const total = subtotal - memberDiscount - promoDiscount
 
@@ -246,6 +245,7 @@ export default function CartDropdown() {
                       >
                         {item.product?.name}
                       </Link>
+                      {!allowsExtraDiscount(item.product_id) && <p className="mt-1 text-xs text-[#454565]">{FIXED_PRICE_NOTE}</p>}
                       
                       <div className="flex items-center justify-between mt-2">
                         {/* Quantity Controls */}
@@ -268,10 +268,10 @@ export default function CartDropdown() {
 
                         {/* Price */}
                         <span className="font-semibold text-[14px]">
-                          {memberApplied ? (
+                          {memberApplied && allowsExtraDiscount(item.product_id) ? (
                             <>
                               <span className="text-[#E84A8A]">
-                                ₴{(memberPrice(item.product?.sale_price) * item.quantity).toFixed(0)}
+                                ₴{(memberPrice(item.product?.sale_price, item.product_id) * item.quantity).toFixed(0)}
                               </span>
                               <span className="ml-1.5 text-[12px] font-normal text-[#999] line-through">
                                 ₴{((item.product?.sale_price || 0) * item.quantity).toFixed(0)}

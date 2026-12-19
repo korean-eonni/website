@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation'
 import { useCart } from '@/contexts/CartContext'
 import { useAuth } from '@/contexts/AuthContext'
 import RegisterOffer from '@/components/checkout/RegisterOffer'
-import { MEMBER_DISCOUNT_LABEL, memberDiscountForLines } from '@/lib/memberDiscount'
+import { allowsExtraDiscount, cartDiscountLines, FIXED_PRICE_NOTE, MEMBER_DISCOUNT_LABEL, memberDiscountForLines } from '@/lib/memberDiscount'
 import { hasFreeShipping } from '@/lib/shipping'
 import { maxOrderable } from '@/lib/stock'
 import { RESERVATION_MINUTES, RESERVATION_TIMER_ENABLED } from '@/lib/reservationWindow'
@@ -260,9 +260,8 @@ export default function CheckoutPage() {
   const freeShipping = hasFreeShipping(subtotal)
   const { promo, promoActive, promoDiscount, promoLabel } = useSkinPromo()
   // Both discounts can apply to the first order.
-  const memberDiscount = discountEligible
-    ? memberDiscountForLines(items.map(i => ({ price: i.product?.sale_price, quantity: i.quantity })))
-    : 0
+  const firstOrderSavings = memberDiscountForLines(cartDiscountLines(items))
+  const memberDiscount = discountEligible ? firstOrderSavings : 0
   const memberApplied = memberDiscount > 0
   const total = subtotal - memberDiscount - promoDiscount
 
@@ -920,13 +919,15 @@ export default function CheckoutPage() {
                       <PhoneInput ref={phoneRef} id="contact-phone" name="phone" value={phone} onChange={setPhone} required showError={phoneChecked} />
                     </div>
 
-                    <RegisterOffer
-                      firstName={firstName}
-                      lastName={lastName}
-                      email={email}
-                      phone={phone}
-                      savings={memberDiscountForLines(items.map(i => ({ price: i.product?.sale_price, quantity: i.quantity })))}
-                    />
+                    {firstOrderSavings > 0 && (
+                      <RegisterOffer
+                        firstName={firstName}
+                        lastName={lastName}
+                        email={email}
+                        phone={phone}
+                        savings={firstOrderSavings}
+                      />
+                    )}
 
                     <button
                       onClick={handleNextStep}
@@ -1463,6 +1464,7 @@ export default function CheckoutPage() {
                       </div>
                       <div className="flex-grow min-w-0">
                         <p className="text-[13px] text-black line-clamp-2">{item.product?.name}</p>
+                        {!allowsExtraDiscount(item.product_id) && <p className="text-xs text-[#454565]">{FIXED_PRICE_NOTE}</p>}
                         <p className="text-[13px] font-medium mt-1">₴{((item.product?.sale_price || 0) * item.quantity).toFixed(0)}</p>
                       </div>
                     </div>

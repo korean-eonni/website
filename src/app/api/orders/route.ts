@@ -10,7 +10,7 @@ import { getSessionByToken, clearCart, userHasOrders, ensureUserSchema } from '@
 import { getProduct, ensureProductSchema } from '@/lib/productStore'
 import { createOrderWithStock } from '@/lib/orderTransaction'
 import { expireStaleReservations, releaseOwnPendingReservations } from '@/lib/reservation'
-import { DISCOUNT_FOR_EVERYONE, MEMBER_DISCOUNT_LABEL, memberDiscountForLines } from '@/lib/memberDiscount'
+import { discountableSubtotal, DISCOUNT_FOR_EVERYONE, MEMBER_DISCOUNT_LABEL, memberDiscountForLines } from '@/lib/memberDiscount'
 import { giftMasksForSubtotal } from '@/lib/giftMasks'
 import { globeGiftById } from '@/lib/globeGift'
 import { giftProductIdFor, normalizePromoCode, promoGiftFor, PROMO_MIN_SUBTOTAL } from '@/lib/promoCodes'
@@ -204,7 +204,7 @@ export async function POST(request: Request) {
       ? data.promoItems.filter((id: unknown) => typeof id === 'string' && id.length > 0)
       : []
     const promoDiscount = skinDiscount(promoCode, promoItemIds,
-      lines.map(l => ({ id: l.productId, price: l.price })), totalAmount)
+      lines.map(l => ({ id: l.productId, price: l.price })), discountableSubtotal(lines))
     if (promoCode === 'SKINTEST5' && (!validBasicProof(promoItemIds, data.promoProof) || !promoDiscount)) {
       return NextResponse.json({ error: 'Не вдалося підтвердити знижку 5%. Відкрийте результат Skin Test і повторно додайте основний набір.' }, { status: 409 })
     }

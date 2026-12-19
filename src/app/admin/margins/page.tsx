@@ -21,7 +21,7 @@ export default async function MarginsPage() {
   ])
   const gift = products.find(p => p.id === VITA_ID)
   const rows = products.filter(p => isPurchasable(p) && Number(p.sale_price) > 0).map(p => {
-    const firstPrice = memberPrice(p.sale_price)
+    const firstPrice = memberPrice(p.sale_price, p.id)
     const withGift = qualifiesForVita(firstPrice, stock, p.id === VITA_ID ? 1 : 0)
     return {
       id:p.id, name:p.name, merchantId:feedId(String(p.sku || p.id)), stock:Number(p.stock_quantity),
