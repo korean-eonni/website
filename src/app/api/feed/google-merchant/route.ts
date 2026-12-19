@@ -2,6 +2,9 @@ import { NextResponse } from 'next/server'
 import { listProducts } from '@/lib/productStore'
 import { createHash } from 'crypto'
 import { isPurchasable } from '@/lib/stock'
+import { GIFT_SET_IDS } from '@/lib/giftSets'
+import { productGtin } from '@/lib/productIdentifiers'
+import { merchantCategory } from '@/lib/merchantCategory'
 
 // Google limits g:id to 50 bytes; keep ids ASCII-only and short, with a stable hash suffix
 function feedId(raw: string): string {
@@ -83,7 +86,16 @@ export async function GET(request: Request) {
       const id = escapeXml(feedId(String(p.sku || p.id)))
       // Обрізаємо ДО екранування і по цілому слову, щоб не лишалось «&am» чи пів слова.
       const title = escapeXml(cutAtWord(p.name, 150))
-      const desc = escapeXml(description).slice(0, 5000)
+      const desc = escapeXml(cutAtWord(description, 5000))
+      const gtin = productGtin(p.barcode)
+      const category = merchantCategory(p)
+      // Unknown isn't the same as never assigned. Only our own assembled
+      // gift sets lack a manufacturer identifier for the complete set.
+      const attributes = [
+        gtin ? `<g:gtin>${gtin}</g:gtin>` :
+          GIFT_SET_IDS.has(p.id) ? '<g:identifier_exists>no</g:identifier_exists>' : '',
+        category ? `<g:google_product_category>${category}</g:google_product_category>` : '',
+      ].filter(Boolean).join('\n      ')
       const brand = p.brand ? escapeXml(p.brand) : 'eonni'
       const link = `${SITE_URL}/product/${encodeURIComponent(p.id)}`
       const salePrice = `${p.sale_price!.toFixed(2)} UAH`
@@ -104,8 +116,7 @@ export async function GET(request: Request) {
         regularPrice ? `\n      <g:sale_price>${salePrice}</g:sale_price>` : ''
       }
       <g:brand>${brand}</g:brand>
-      <g:identifier_exists>no</g:identifier_exists>
-      <g:google_product_category>Health &amp; Beauty &gt; Personal Care &gt; Cosmetics</g:google_product_category>
+      ${attributes}
       <g:product_type>${escapeXml(p.category || 'Корейська косметика')}</g:product_type>
     </item>`
     })

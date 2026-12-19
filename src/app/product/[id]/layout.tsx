@@ -7,6 +7,7 @@ import { notFound } from 'next/navigation'
 import { getProduct, PRIVATE_PRODUCT_COLUMNS } from '@/lib/productStore'
 import { InitialProductProvider } from './InitialProduct'
 import { isPurchasable } from '@/lib/stock'
+import { productGtin } from '@/lib/productIdentifiers'
 
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://eonni.com.ua').trim().replace(/\/$/, '')
 
@@ -116,6 +117,7 @@ export default async function ProductLayout({ params, children }: Props) {
           : undefined,
         category: product.category || undefined,
         sku: product.sku || product.id,
+        gtin: productGtin(product.barcode),
         offers: product.sale_price
           ? {
               '@type': 'Offer',
