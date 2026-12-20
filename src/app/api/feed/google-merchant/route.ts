@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server'
 import { listProducts } from '@/lib/productStore'
 import { feedId } from '@/lib/feedId'
 import { isPurchasable } from '@/lib/stock'
-import { GIFT_SET_IDS } from '@/lib/giftSets'
+import { listingTitle, merchantType, shopSet } from '@/lib/merchantListing'
+import { merchantPhotos } from '@/lib/merchantPhotos'
 import { productGtin } from '@/lib/productIdentifiers'
 import { merchantCategory } from '@/lib/merchantCategory'
 
@@ -80,10 +81,11 @@ export async function GET(request: Request) {
         stripHtml(p.short_description) ||
         stripHtml(p.long_description) ||
         p.name
-      const image = p.image_url || p.image_path || `${SITE_URL}/logo.svg`
+      const [image, ...additional] = merchantPhotos(p)
+      if (!image) return ''
       const id = escapeXml(feedId(String(p.sku || p.id)))
       // Обрізаємо ДО екранування і по цілому слову, щоб не лишалось «&am» чи пів слова.
-      const title = escapeXml(cutAtWord(p.name, 150))
+      const title = escapeXml(cutAtWord(listingTitle(p), 150))
       const desc = escapeXml(cutAtWord(description, 5000))
       const gtin = productGtin(p.barcode)
       const category = merchantCategory(p)
@@ -91,7 +93,8 @@ export async function GET(request: Request) {
       // gift sets lack a manufacturer identifier for the complete set.
       const attributes = [
         gtin ? `<g:gtin>${gtin}</g:gtin>` :
-          GIFT_SET_IDS.has(p.id) ? '<g:identifier_exists>no</g:identifier_exists>' : '',
+          shopSet(p) ? '<g:identifier_exists>no</g:identifier_exists>' : '',
+        ...additional.map(url => `<g:additional_image_link>${escapeXml(url)}</g:additional_image_link>`),
         category ? `<g:google_product_category>${category}</g:google_product_category>` : '',
       ].filter(Boolean).join('\n      ')
       const brand = p.brand ? escapeXml(p.brand) : 'eonni'
@@ -115,7 +118,7 @@ export async function GET(request: Request) {
       }
       <g:brand>${brand}</g:brand>
       ${attributes}
-      <g:product_type>${escapeXml(p.category || 'Корейська косметика')}</g:product_type>
+      <g:product_type>${escapeXml(merchantType(p))}</g:product_type>
     </item>`
     })
     .join('')

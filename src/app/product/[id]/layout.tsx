@@ -1,3 +1,5 @@
+import { listingTitle } from '@/lib/merchantListing'
+import { merchantPhotos } from '@/lib/merchantPhotos'
 import { cache } from 'react'
 import { qualifiesForDiscount } from '@/lib/memberDiscount'
 import { productSearchMetadata } from '@/lib/productSearchMetadata'
@@ -63,6 +65,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
     return {
       ...productSearchMetadata(title, description),
+      title: listingTitle(product),
       alternates: { canonical },
       openGraph: {
         type: 'website',
@@ -113,7 +116,7 @@ export default async function ProductLayout({ params, children }: Props) {
         '@type': 'Product',
         name: product.name,
         description: boxDescription(product.id, product.short_description) || boxDescription(product.id, product.long_description) || product.name,
-        image: [image],
+        image: Array.from(new Set([image, ...merchantPhotos(product)])),
         brand: product.brand
           ? { '@type': 'Brand', name: product.brand }
           : undefined,
