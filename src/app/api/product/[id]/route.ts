@@ -1,3 +1,4 @@
+import { qualifiesForDiscount } from '@/lib/memberDiscount'
 import { NextResponse } from 'next/server'
 import { sql } from '@vercel/postgres'
 import { unstable_noStore as noStore } from 'next/cache'
@@ -28,6 +29,7 @@ export async function GET(
     }
 
     const product = { ...result.rows[0] }
+    product.discount_eligible = qualifiesForDiscount(product)
     // Собівартість і постачальник — лише для адмінки, не для публічного API.
     for (const col of PRIVATE_PRODUCT_COLUMNS) delete product[col]
 

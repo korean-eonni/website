@@ -1,42 +1,73 @@
-import assert from 'node:assert/strict'
 import test from 'node:test'
+import assert from 'node:assert/strict'
 import {
-  ROSEMARY_SET_ID, cartDiscountLines, discountableSubtotal,
-  memberDiscountForLines, memberPrice,
+  ROSEMARY_SET_ID, cartDiscountLines, discountableSubtotal, firstOrderRate,
+  memberPrice, orderDiscounts, qualifiesForDiscount, MIN_REMAINDER,
 } from '../src/lib/memberDiscount.ts'
-import { skinDiscount } from '../src/lib/skinTestPricing.ts'
+import { skinTestPricing, skinDiscount } from '../src/lib/skinTestPricing.ts'
 import { qualifiesForVita } from '../src/lib/vitaGift.ts'
 
-const set = { productId: '907da5d6-7d50-4ae7-97ea-18dc3a2706f8', price: 2999, quantity: 1 }
-const mask = { productId: 'mask', price: 189, quantity: 1 }
-const lip = { productId: 'lip', price: 259, quantity: 1 }
+const line = (price, quantity = 1, eligible = true) => ({ productId: 'item', price, quantity, eligible })
 
-test('Rosemary is fixed price for one or more boxes, with no automatic gift for one box', () => {
-  assert.equal(ROSEMARY_SET_ID, set.productId)
-  assert.equal(memberPrice(set.price, set.productId), 2999)
-  assert.equal(memberDiscountForLines([set]), 0)
-  assert.equal(memberDiscountForLines([{...set, quantity: 2}]), 0)
-  assert.equal(qualifiesForVita(2999, 3), false)
-  assert.equal(memberPrice(2999, 'other-set'), 2699)
-  assert.equal(memberPrice(1300, 'medicube-rosemary-pdrn-cooling-thickenin-95'), 1170)
+test('first order thresholds are inclusive, uncapped, and never given to guests or repeat buyers', () => {
+  for (const [price,rate,savings] of [[1499,0,0],[1500,5,75],[2499,5,125],[2500,10,250],[5000,10,500],[27000,10,2700]]) {
+    assert.equal(firstOrderRate(price),rate)
+    assert.equal(orderDiscounts([line(price)],true,0).discount,savings)
+    assert.equal(orderDiscounts([line(price)],false,0).discount,0)
+    assert.equal(memberPrice(price,rate),price-savings)
+  }
 })
 
-test('cart and server agree on eligible savings in a mixed order', () => {
-  const lines = [set, {...mask, quantity: 2}, lip]
-  const cart = cartDiscountLines(lines.map(l => ({
-    product_id: l.productId, quantity: l.quantity, product: {sale_price: l.price},
-  })))
-  assert.deepEqual(cart, lines)
-  assert.equal(memberDiscountForLines([set, mask]), 19)
-  assert.equal(memberDiscountForLines(cart), 2 * 19 + 26)
-  assert.equal(memberPrice(lip.price, lip.productId), 233)
-  assert.equal(qualifiesForVita(2999 + 189 - 19, 3), true)
+test('same exclusions for both tiers, free supplier goods allowed, missing cost rejected', () => {
+  const p = {id:'product',sale_price:1000,cost_price:900-MIN_REMAINDER}
+  assert.equal(qualifiesForDiscount(p),true)
+  assert.equal(qualifiesForDiscount({...p, cost_price:800}),true)
+  assert.equal(qualifiesForDiscount({...p, cost_price:851}),false)
+  for (const patch of [{id:ROSEMARY_SET_ID},{cost_price:p.cost_price+0.01},{cost_price:null},
+    {cost_price:NaN},{cost_price:-1},{original_price:1100},{discount_amount:20}]) {
+    assert.equal(qualifiesForDiscount({...p,...patch}),false)
+  }
+  assert.equal(qualifiesForDiscount({...p,cost_price:0}),true)
 })
 
-test('full Skin Test promo leaves extra Rosemary boxes at their full set price', () => {
-  const items = [mask, lip, {productId: 'cream', price: 500, quantity: 1}]
-  const lines = [...items, {...set, quantity: 2}]
-  assert.equal(discountableSubtotal(lines), 948)
-  assert.equal(skinDiscount('SKINTEST10', items.map(i => i.productId),
-    lines.map(i => ({id:i.productId, price:i.price})), discountableSubtotal(lines)), 95)
+test('all items count toward threshold, only marked lines get rounded per-unit discounts', () => {
+  const lines = cartDiscountLines([
+    {product_id:'sale',quantity:1,product:{sale_price:1900,discount_eligible:false}},
+    {product_id:'regular',quantity:2,product:{sale_price:305,discount_eligible:true}},
+  ])
+  assert.equal(discountableSubtotal(lines),610)
+  assert.equal(orderDiscounts(lines,true,0).discount,60)
+  assert.equal(orderDiscounts([line(3000,1,false)],true,0).discount,0)
+})
+
+test('best discount only, guest offer reflects incremental savings', () => {
+  const lines = [line(2000)]
+  for (const [skin,memberDiscount,promoDiscount] of [[50,100,0],[100,0,100],[200,0,200]]) {
+    const result = orderDiscounts(lines,true,skin)
+    assert.equal(result.memberDiscount,memberDiscount)
+    assert.equal(result.promoDiscount,promoDiscount)
+    assert.equal(result.discount,Math.max(100,skin))
+    assert.equal(orderDiscounts(lines,false,skin).firstOrderSavings,Math.max(100-skin,0))
+    assert.equal(orderDiscounts(lines,false,skin).discount,skin)
+  }
+})
+
+test('Skin Test keeps excluded prices intact and totals match checkout', () => {
+  const routine = [{id:'a',price:1000,eligible:false},{id:'b',price:300,eligible:true},{id:'c',price:700,eligible:true}]
+  for (const code of ['SKINTEST5','SKINTEST10']) {
+    const r = skinTestPricing(routine,code)
+    assert.equal(r.prices[0],1000)
+    assert.equal(r.prices.reduce((a,b)=>a+b,0),r.total)
+    assert.equal(r.discount,code==='SKINTEST5'?50:100)
+    assert.equal(r.discount,skinDiscount(code,['a','b','c'],routine,1000))
+    assert.equal(skinTestPricing(routine.map(p=>({...p,eligible:false})),code).discount,0)
+  }
+})
+
+test('Vita gift threshold uses amount actually payable after the winning discount', () => {
+  for (const [price,expected] of [[3000,false],[3332,false],[3333,true]]) {
+    const net = price-orderDiscounts([line(price)],true,100).discount
+    assert.equal(qualifiesForVita(net,2),expected)
+    assert.equal(qualifiesForVita(net,1),false)
+  }
 })

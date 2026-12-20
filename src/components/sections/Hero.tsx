@@ -62,7 +62,7 @@ function SkinProfileSlide() {
           </h1>
 
           <p className="mt-4 sm:mt-6 max-w-[520px] text-[15px] leading-[21px] sm:text-[18px] sm:leading-[24px] lg:text-[20px] lg:leading-[26px] font-gilroy">
-            Який в тебе тип шкіри? Пройди тест та отримай свій ідеальний догляд зі знижкою 10%.
+            Який в тебе тип шкіри? Пройди тест і підбери догляд зі знижкою до 10% на окремі засоби.
           </p>
 
           <div className="mt-8 sm:mt-10 flex flex-wrap items-center gap-3 sm:gap-4">

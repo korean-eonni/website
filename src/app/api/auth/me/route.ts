@@ -40,7 +40,7 @@ export async function GET() {
       return NextResponse.json({ user: null }, { status: 401, headers: NO_STORE })
     }
 
-    // Знижка 10% діє лише на перше замовлення, тож сторінки мають знати, чи
+    // Знижка після входу діє лише на перше замовлення, тож сторінки мають знати, чи
     // клієнт уже щось замовляв — інакше вони показали б ціну, якої не буде.
     const hasOrders = await userHasOrders(user.id)
 

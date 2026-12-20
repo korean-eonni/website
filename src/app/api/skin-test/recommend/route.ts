@@ -1,3 +1,4 @@
+import { qualifiesForDiscount } from '@/lib/memberDiscount'
 import { basicProof } from '@/lib/skinTestProof'
 import { skinPlans } from '@/lib/skinTestPricing'
 import { NextResponse } from 'next/server'
@@ -149,6 +150,7 @@ export async function POST(request: Request) {
         subcategory: p.subcategory,
         image: p.image_url,
         price: p.sale_price,
+        eligible: qualifiesForDiscount(p),
         originalPrice: p.original_price,
         discount: p.discount_amount,
         blurb: blurb(p),

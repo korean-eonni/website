@@ -6,7 +6,7 @@ import { blackFridayPhase } from '@/lib/promo'
 export function buildAnnouncements(): string[] {
   const bf = blackFridayPhase()
   return [
-    'ЗНИЖКА НА ПЕРШЕ ЗАМОВЛЕННЯ ПІСЛЯ РЕЄСТРАЦІЇ · КРІМ НАБОРУ MEDICUBE ROSEMARY PDRN SET',
+    'ПЕРШЕ ЗАМОВЛЕННЯ ПІСЛЯ ВХОДУ · −5% ВІД 1 500 ГРН · −10% ВІД 2 500 ГРН · Є ВИНЯТКИ',
     ...(bf === 'active' ? ['BLACK FRIDAY. ЗНИЖКИ ДО −30%'] : []),
     ...(bf === 'before' ? ['BLACK FRIDAY З 22 ЛИСТОПАДА. ЗНИЖКИ ДО −30%'] : []),
     ...(GIFT_MASKS_ENABLED ? [`ЗА КОЖНІ ${GIFT_THRESHOLD} ГРН — МАСКА MEDICUBE У ПОДАРУНОК`] : []),

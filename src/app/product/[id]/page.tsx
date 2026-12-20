@@ -4,7 +4,7 @@ import { useInitialProduct } from './InitialProduct'
 import EasyReviewForm from '@/components/reviews/EasyReviewForm'
 import { useAuth } from '@/contexts/AuthContext'
 import { FREE_SHIPPING_THRESHOLD, hasFreeShipping } from '@/lib/shipping'
-import { allowsExtraDiscount, FIXED_PRICE_NOTE, memberPrice } from '@/lib/memberDiscount'
+import { FIRST_ORDER_TERMS, FIXED_PRICE_NOTE } from '@/lib/memberDiscount'
 import { boxDescription, giftSetSavings } from '@/lib/giftSets'
 import { canRecommend } from '@/lib/miniatures'
 import { GlobeLink } from '@/components/cart/PromoGift'
@@ -32,6 +32,7 @@ type Product = {
   long_description: string | null
   sale_price: number | null
   original_price: number | null
+  discount_eligible: boolean
   discount_amount: number | null
   category: string | null
   subcategory: string | null
@@ -1588,9 +1589,8 @@ export default function ProductPage() {
                 </p>
               )}
               <div className="mb-4 text-[13px] text-[#454565]">
-                {!allowsExtraDiscount(product.id) ? <p>{FIXED_PRICE_NOTE}</p>
-                  : !user ? <p>Увійдіть або зареєструйтеся до оформлення, щоб отримати −10% на перше замовлення.</p>
-                  : discountEligible ? <p>За перше замовлення в кошику −{(Number(product.sale_price) - memberPrice(product.sale_price, product.id)) * quantity} ₴</p> : null}
+                {!product.discount_eligible ? <p>{FIXED_PRICE_NOTE}</p>
+                  : (!user || discountEligible) ? <p>Перше замовлення після входу · {FIRST_ORDER_TERMS}. <Link href="/promotions" className="underline">Умови</Link></p> : null}
                 {!soldOut && <div className="mt-2 space-y-1 text-sm leading-5">
                   <p>
                     <span className="font-semibold text-[#17624D]">В наявності</span>

@@ -1,13 +1,13 @@
 'use client'
 
-import { useSkinPromo, clearSkinPromo } from '@/lib/useSkinPromo'
+import { useCartPricing, clearSkinPromo } from '@/lib/useSkinPromo'
 import { PromoGiftRow, VitaGiftRow, GlobeGiftRow } from '@/components/cart/PromoGift'
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { useCart } from '@/contexts/CartContext'
 import { useAuth } from '@/contexts/AuthContext'
 import RegisterOffer from '@/components/checkout/RegisterOffer'
-import { allowsExtraDiscount, cartDiscountLines, FIXED_PRICE_NOTE, MEMBER_DISCOUNT_LABEL, memberDiscountForLines } from '@/lib/memberDiscount'
+import { FIXED_PRICE_NOTE } from '@/lib/memberDiscount'
 import { hasFreeShipping } from '@/lib/shipping'
 import { maxOrderable } from '@/lib/stock'
 import { RESERVATION_MINUTES, RESERVATION_TIMER_ENABLED } from '@/lib/reservationWindow'
@@ -258,12 +258,11 @@ export default function CheckoutPage() {
   // Free for carts over 2500 UAH; otherwise paid by the carrier's
   // tariff on receipt, so we don't add a fixed fee to the order total.
   const freeShipping = hasFreeShipping(subtotal)
-  const { promo, promoActive, promoDiscount, promoLabel } = useSkinPromo()
-  // Both discounts can apply to the first order.
-  const firstOrderSavings = memberDiscountForLines(cartDiscountLines(items))
-  const memberDiscount = discountEligible ? firstOrderSavings : 0
-  const memberApplied = memberDiscount > 0
-  const total = subtotal - memberDiscount - promoDiscount
+  const {
+    rate, memberApplied, memberDiscount, memberLabel, promoActive, promoLabel, promoDiscount, discount,
+    comparedOffers, firstOrderSavings, promo, hasSkinOffer,
+  } = useCartPricing(discountEligible)
+  const total = subtotal - discount
 
   // Never retain a pickup number, street or suggestions for a different destination.
   function resetDestination() {
@@ -576,10 +575,11 @@ export default function CheckoutPage() {
             ? courierAddress
             : address || null,
         paymentMethod,
-        promoCode: promoActive ? promo?.code : null,
-        promoProof: promoActive ? promo?.proof : undefined,
+        expectedTotal: total,
+        promoCode: hasSkinOffer ? promo?.code : null,
+        promoProof: hasSkinOffer ? promo?.proof : undefined,
         // Набір із тесту шкіри — сервер перевіряє, що він справді весь у кошику.
-        promoItems: promoActive ? promo?.ids : [],
+        promoItems: hasSkinOffer ? promo?.ids : [],
         giftPromoCode,
         // Маска зі сніжної кулі — сервер приймає лише id з переліку globeGift.ts.
         globeGiftId: globeGift?.productId ?? null,
@@ -607,7 +607,10 @@ export default function CheckoutPage() {
         const data = await res.json().catch(() => ({ error: 'Не вдалося оформити замовлення. Спробуйте ще раз.' }))
         // Товару стало менше — підтягуємо кошик, щоб він сам зменшив кількість.
         if (data.vitaUnavailable) refreshVita()
-        if (res.status === 409) refreshCart().catch(() => {})
+        if (res.status === 409) {
+          refreshCart().catch(() => {})
+          void refreshAuth()
+        }
         if (data.field === 'phone') {
           // Only the number is wrong — point at it, keep the rest of the form.
           if (paymentMethod === 'bank_transfer' && bankPhone.trim()) {
@@ -636,7 +639,7 @@ export default function CheckoutPage() {
         if (giftPromoCode) removePromo()
         // Одна гра = одне замовлення: наступного разу кулю можна трусити знову.
         if (globeGift) clearGlobeGift()
-        if (promoActive) clearSkinPromo()
+        if (hasSkinOffer) clearSkinPromo()
       }
       if (paymentMethod !== 'platon') {
         spendPerks()
@@ -920,7 +923,7 @@ export default function CheckoutPage() {
                     </div>
 
                     {firstOrderSavings > 0 && (
-                      <RegisterOffer email={email} savings={firstOrderSavings} />
+                      <RegisterOffer rate={rate} email={email} savings={firstOrderSavings} />
                     )}
 
                     <button
@@ -1458,7 +1461,7 @@ export default function CheckoutPage() {
                       </div>
                       <div className="flex-grow min-w-0">
                         <p className="text-[13px] text-black line-clamp-2">{item.product?.name}</p>
-                        {!allowsExtraDiscount(item.product_id) && <p className="text-xs text-[#454565]">{FIXED_PRICE_NOTE}</p>}
+                        {!item.product?.discount_eligible && <p className="text-xs text-[#454565]">{FIXED_PRICE_NOTE}</p>}
                         <p className="text-[13px] font-medium mt-1">₴{((item.product?.sale_price || 0) * item.quantity).toFixed(0)}</p>
                       </div>
                     </div>
@@ -1488,9 +1491,10 @@ export default function CheckoutPage() {
                     <span className="text-[#666]">Товари</span>
                     <span>₴{subtotal.toFixed(0)}</span>
                   </div>
+                  {comparedOffers && <p className="text-sm text-[#454565]">Застосовано вигіднішу зі знижок за перше замовлення та Skin Test.</p>}
                   {memberApplied && (
                     <div className="flex justify-between text-[14px] font-semibold text-[#E84A8A]">
-                      <span>{MEMBER_DISCOUNT_LABEL}</span>
+                      <span>{memberLabel}</span>
                       <span>−₴{memberDiscount.toFixed(0)}</span>
                     </div>
                   )}

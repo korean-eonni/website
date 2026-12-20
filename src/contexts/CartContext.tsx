@@ -19,6 +19,7 @@ type CartProduct = {
   name: string
   sale_price: number | null
   original_price: number | null
+  discount_eligible: boolean
   image_url: string | null
   // Усе, що читає правило наявності (src/lib/stock.ts): товар міг закінчитися
   // або отримати позначку «Скоро в наявності» вже після того, як його поклали.

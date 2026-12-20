@@ -1,4 +1,4 @@
-type Recommendation = { id: string; price: number | null }
+type Recommendation = { id: string; price: number | null; eligible?: boolean }
 
 export type SkinCode = 'SKINTEST5' | 'SKINTEST10'
 export type SkinPromo = { code: SkinCode; ids: string[]; proof?: string }
@@ -17,7 +17,8 @@ export function skinDiscount(code: string | null, ids: string[], lines: Recommen
   if (new Set(ids).size !== ids.length || !ids.every(id => (prices.get(id) ?? 0) > 0)) return 0
   if (code === 'SKINTEST5' && (ids.length === 2 || ids.length === 3)) {
     // One unit per recommended item. Extra quantities and unrelated products stay at their own price.
-    const cents = ids.reduce((sum, id) => sum + Math.round(prices.get(id)! * 100), 0)
+    const eligible = new Set(lines.filter(l => l.eligible !== false).map(l => l.id))
+    const cents = ids.reduce((sum, id) => sum + (eligible.has(id) ? Math.round(prices.get(id)! * 100) : 0), 0)
     return Math.round(cents / 2000)
   }
   // Keep the existing full-routine promotion and previously activated carts.
@@ -29,12 +30,14 @@ export function skinTestPricing(routine: Recommendation[], code: SkinCode | null
   const prices = routine.map(r => Math.round((Number(r.price) || 0) * 100))
   const subtotal = prices.reduce((sum, price) => sum + price, 0) / 100
   // Checkout rounds the discount once for the entire order, in whole hryvnias.
-  const discount = skinDiscount(code, routine.map(r => r.id), routine, subtotal)
+  const eligibleTotal = prices.reduce((sum, p, i) => sum + (routine[i].eligible === false ? 0 : p), 0) / 100
+  const discount = skinDiscount(code, routine.map(r => r.id), routine, eligibleTotal)
   const total = Math.round((subtotal - discount) * 100) / 100
 
   // Distribute rounding across cards so their displayed prices add up to the total.
   const unit = prices.every(p => p % 100 === 0) ? 100 : 1
-  const shares = prices.map(price => discount ? price * total / (subtotal * unit) : price / unit)
+  const shares = prices.map((price, i) => discount && routine[i].eligible !== false
+    ? price * (eligibleTotal - discount) / (eligibleTotal * unit) : price / unit)
   const amounts = shares.map(Math.floor)
   const remainder = Math.round(total * 100 / unit) - amounts.reduce((a, b) => a + b, 0)
   const order = shares.map((share, i) => ({ i, fraction: share - amounts[i] }))

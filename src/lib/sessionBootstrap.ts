@@ -14,6 +14,7 @@ export type CartProductSnapshot = {
   name: string
   sale_price: number | null
   original_price: number | null
+  discount_eligible: boolean
   image_url: string | null
   stock_quantity: number | null
   coming_soon: number | null

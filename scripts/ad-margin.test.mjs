@@ -41,8 +41,8 @@ test('exclude minis from suggestions without matching small full-size products',
 test('delivery uses price before discounts, gift eligibility uses order total', () => {
   const price = 2500
   assert.equal(hasFreeShipping(price),true)
-  assert.equal(qualifiesForVita(memberPrice(price),3),false)
-  assert.deepEqual(allowance({...example,firstPrice:memberPrice(price), freeShipping:true},50,100,200),
+  assert.equal(qualifiesForVita(memberPrice(price,10),3),false)
+  assert.deepEqual(allowance({...example,firstPrice:memberPrice(price,10), freeShipping:true},50,100,200),
     {margin:1610,limit:1260})
   assert.deepEqual(allowance(example,25.25,null,100.5),{margin:260,limit:134.25})
 })
@@ -50,7 +50,7 @@ test('delivery uses price before discounts, gift eligibility uses order total', 
 test('automatic gifts and first-order discount can exceed the full margin', () => {
   assert.equal(qualifiesForVita(3000,2),true)
   assert.equal(qualifiesForVita(3000,1),false)
-  assert.deepEqual(allowance({...example, firstPrice:memberPrice(4000),cost:3500,giftCost:300,freeShipping:true},0,100,0),
+  assert.deepEqual(allowance({...example, firstPrice:memberPrice(4000,10),cost:3500,giftCost:300,freeShipping:true},0,100,0),
     {margin:-300,limit:-400})
 })
 

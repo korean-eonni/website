@@ -1,12 +1,12 @@
 'use client'
 
-import { useSkinPromo } from '@/lib/useSkinPromo'
+import { useCartPricing } from '@/lib/useSkinPromo'
 import { useState, useRef, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import { useCart } from '@/contexts/CartContext'
 import { useAuth } from '@/contexts/AuthContext'
-import { allowsExtraDiscount, cartDiscountLines, FIXED_PRICE_NOTE, MEMBER_DISCOUNT_LABEL, memberDiscountForLines, memberPrice } from '@/lib/memberDiscount'
+import { FIXED_PRICE_NOTE, memberPrice } from '@/lib/memberDiscount'
 import Image from 'next/image'
 import Link from 'next/link'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -87,12 +87,10 @@ export default function CartDropdown() {
     }
   }, [flying, flyQueue])
 
-  const { promoActive, promoDiscount, promoLabel } = useSkinPromo()
-  // Both discounts can apply to the first order.
-  const firstOrderSavings = memberDiscountForLines(cartDiscountLines(items))
-  const memberDiscount = discountEligible ? firstOrderSavings : 0
-  const memberApplied = memberDiscount > 0
-  const total = subtotal - memberDiscount - promoDiscount
+  const {
+    rate, memberApplied, memberDiscount, memberLabel, promoActive, promoLabel, promoDiscount, discount,
+  } = useCartPricing(discountEligible)
+  const total = subtotal - discount
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -245,7 +243,7 @@ export default function CartDropdown() {
                       >
                         {item.product?.name}
                       </Link>
-                      {!allowsExtraDiscount(item.product_id) && <p className="mt-1 text-xs text-[#454565]">{FIXED_PRICE_NOTE}</p>}
+                      {!item.product?.discount_eligible && <p className="mt-1 text-xs text-[#454565]">{FIXED_PRICE_NOTE}</p>}
                       
                       <div className="flex items-center justify-between mt-2">
                         {/* Quantity Controls */}
@@ -268,10 +266,10 @@ export default function CartDropdown() {
 
                         {/* Price */}
                         <span className="font-semibold text-[14px]">
-                          {memberApplied && allowsExtraDiscount(item.product_id) ? (
+                          {memberApplied && item.product?.discount_eligible ? (
                             <>
                               <span className="text-[#E84A8A]">
-                                ₴{(memberPrice(item.product?.sale_price, item.product_id) * item.quantity).toFixed(0)}
+                                ₴{(memberPrice(item.product?.sale_price, rate) * item.quantity).toFixed(0)}
                               </span>
                               <span className="ml-1.5 text-[12px] font-normal text-[#999] line-through">
                                 ₴{((item.product?.sale_price || 0) * item.quantity).toFixed(0)}
@@ -322,7 +320,7 @@ export default function CartDropdown() {
               <div className="shrink-0 p-3 sm:p-4 bg-[#F8F7FB]">
                 {memberApplied && (
                   <div className="flex items-center justify-between mb-2 text-[13px] font-semibold text-[#E84A8A]">
-                    <span>{MEMBER_DISCOUNT_LABEL}</span>
+                    <span>{memberLabel}</span>
                     <span>−₴{memberDiscount.toFixed(0)}</span>
                   </div>
                 )}

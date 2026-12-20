@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useCart } from '@/contexts/CartContext'
-import { cartDiscountLines, discountableSubtotal } from './memberDiscount'
+import { cartDiscountLines, discountableSubtotal, orderDiscounts } from './memberDiscount'
 import { skinDiscount, type SkinPromo } from './skinTestPricing'
 
 const changed = 'eonni:skin-promo'
@@ -55,9 +55,18 @@ export function useSkinPromo() {
     }
   }, [])
   const promoDiscount = promo ? skinDiscount(promo.code, promo.ids,
-    items.map(i => ({ id: i.product_id, price: i.product?.sale_price ?? null })), discountableSubtotal(cartDiscountLines(items))) : 0
+    items.map(i => ({ id: i.product_id, price: i.product?.sale_price ?? null, eligible: i.product?.discount_eligible === true })), discountableSubtotal(cartDiscountLines(items))) : 0
   return {
     promo, promoDiscount, promoActive: promoDiscount > 0,
     promoLabel: promo?.code === 'SKINTEST5' ? 'Основний набір −5%' : 'Знижка за тест шкіри −10%',
+  }
+}
+
+export function useCartPricing(discountEligible: boolean) {
+  const { items } = useCart()
+  const skin = useSkinPromo()
+  return {
+    ...skin, hasSkinOffer: skin.promoActive,
+    ...orderDiscounts(cartDiscountLines(items), discountEligible, skin.promoDiscount),
   }
 }

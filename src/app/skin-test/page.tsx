@@ -303,6 +303,7 @@ type Rec = {
   image: string | null
   price: number | null
   originalPrice: number | null
+  eligible?: boolean
   discount: number | null
   blurb: string
 }
@@ -682,7 +683,7 @@ export default function SkinTestPage() {
         <span className="text-[26px] font-semibold text-[#A52057]">{uah(offer.total)}</span>
         <s className="text-[16px] text-[#686277]">{uah(offer.subtotal)}</s>
       </div>
-      <p className="mb-3 text-[15px] font-semibold text-[#A52057]">Економія {uah(offer.discount)} · −{percent}%</p>
+      <p className="mb-3 text-[15px] font-semibold text-[#A52057]">Економія {uah(offer.discount)} · −{percent}% на позначені засоби</p>
       {active || keepFull ? (
         <Link href="/cart" className={actionStyle}>Перейти в кошик</Link>
       ) : (
@@ -691,8 +692,8 @@ export default function SkinTestPage() {
         </button>
       )}
       <p role="status" className="mt-2 text-[13px] leading-[18px] text-[#504B65]">
-        {keepFull ? 'У кошику вже діє знижка 10% за повний набір. Знижки за два набори не сумуються.' :
-          active ? `Знижка −${percent}% активна. Залиште всі засоби з набору в кошику.` :
+        {keepFull ? 'У кошику вже є повний набір. Знижки не сумуються.' :
+          active ? `Набір додано. Залиште всі засоби в кошику. Автоматично застосуємо найвигіднішу знижку.` :
           `Щоб отримати −${percent}%, додайте набір цією кнопкою й залиште всі засоби в кошику.`}
       </p>
     </div>
@@ -731,7 +732,7 @@ export default function SkinTestPage() {
                 </div>
                 <div className="rounded-[16px] bg-white/80 ring-1 ring-[#F6C9E2] px-4 py-3">
                   <p className="font-gilroy font-semibold text-[15px] text-[#E84A8A]">−5% на основний набір, −10% на повний</p>
-                  <p className="mt-1 font-gilroy text-[13px] leading-[19px] text-[#666]">Після тесту натисніть «Додати весь набір зі знижкою» та залиште всі засоби в кошику. Зі знижкою за реєстрацію — до −20% на перше замовлення.</p>
+                  <p className="mt-1 font-gilroy text-[13px] leading-[19px] text-[#666]">Після тесту натисніть «Додати весь набір зі знижкою» та залиште всі засоби в кошику. Акційні товари та товари з фіксованою ціною не отримують додаткової знижки. Якщо це перше замовлення, застосуємо одну вигіднішу знижку.</p>
                 </div>
               </div>
             </>
@@ -944,7 +945,8 @@ export default function SkinTestPage() {
                             <p className="mt-1.5 font-gilroy text-[13px] leading-[18px] text-[#777]">{SLOT_ROLE[r.slotKey]}</p>
                             {r.blurb && <p className="mt-1 font-gilroy text-[13px] leading-[18px] text-[#555] line-clamp-2">{r.blurb}</p>}
                             <div className="mt-auto pt-3">
-                              {bundle ? (
+                              {bundle && r.eligible === false && <p className="text-xs text-[#454565]">Без додаткової знижки</p>}
+                              {bundle && r.eligible !== false ? (
                                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                                   <span className="rounded-md bg-[#AF1A56] px-2 py-1 text-[12px] font-semibold text-white">{tier === 1 ? '−5% в основному наборі' : '−10% у повному наборі'}</span>
                                   <div className="flex w-full items-baseline gap-2">

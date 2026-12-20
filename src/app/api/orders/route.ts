@@ -10,7 +10,7 @@ import { getSessionByToken, clearCart, userHasOrders, ensureUserSchema } from '@
 import { getProduct, ensureProductSchema } from '@/lib/productStore'
 import { createOrderWithStock } from '@/lib/orderTransaction'
 import { expireStaleReservations, releaseOwnPendingReservations } from '@/lib/reservation'
-import { discountableSubtotal, DISCOUNT_FOR_EVERYONE, MEMBER_DISCOUNT_LABEL, memberDiscountForLines } from '@/lib/memberDiscount'
+import { discountableSubtotal, orderDiscounts, qualifiesForDiscount } from '@/lib/memberDiscount'
 import { giftMasksForSubtotal } from '@/lib/giftMasks'
 import { globeGiftById } from '@/lib/globeGift'
 import { giftProductIdFor, normalizePromoCode, promoGiftFor, PROMO_MIN_SUBTOTAL } from '@/lib/promoCodes'
@@ -102,6 +102,7 @@ export async function POST(request: Request) {
     type ServerLine = {
       productId: string
       quantity: number
+      eligible: boolean
       productName: string
       productImage: string | null
       price: number
@@ -140,6 +141,7 @@ export async function POST(request: Request) {
       lines.push({
         productId,
         quantity,
+        eligible: qualifiesForDiscount(product),
         productName: product.name,
         productImage: product.image_url ?? product.image_path ?? null,
         price,
@@ -189,31 +191,31 @@ export async function POST(request: Request) {
         }]
       : []
 
-    // Покупця вже визначено вище (cartSession / userId) — потрібен і для знижок:
-    // бути залогіненим саме по собі дає знижку, тож від цього залежить сума.
-
     // Discounts are decided here, from the session and a fixed rule set — never
     // from anything the client sends, so a tampered request can't invent its own.
     // One skin-test offer can stack with the first-order member discount.
     const promoCode = typeof data.promoCode === 'string' ? data.promoCode.trim() : ''
     // Знижка зареєстрованим діє ЛИШЕ на перше замовлення — якщо в клієнта вже
     // є хоч одне, вона не застосовується.
-    const firstOrder = DISCOUNT_FOR_EVERYONE || (userId ? !(await userHasOrders(userId)) : false)
-    const memberDiscount = firstOrder ? memberDiscountForLines(lines) : 0
+    const firstOrder = userId ? !(await userHasOrders(userId)) : false
     const promoItemIds: string[] = Array.isArray(data.promoItems)
       ? data.promoItems.filter((id: unknown) => typeof id === 'string' && id.length > 0)
       : []
-    const promoDiscount = skinDiscount(promoCode, promoItemIds,
-      lines.map(l => ({ id: l.productId, price: l.price })), discountableSubtotal(lines))
-    if (promoCode === 'SKINTEST5' && (!validBasicProof(promoItemIds, data.promoProof) || !promoDiscount)) {
+    const skinSavings = skinDiscount(promoCode, promoItemIds,
+      lines.map(l => ({ id: l.productId, price: l.price, eligible: l.eligible })), discountableSubtotal(lines))
+    if (promoCode === 'SKINTEST5' && (!validBasicProof(promoItemIds, data.promoProof) || !skinSavings)) {
       return NextResponse.json({ error: 'Не вдалося підтвердити знижку 5%. Відкрийте результат Skin Test і повторно додайте основний набір.' }, { status: 409 })
     }
     let promoNote = ''
-    const discount = memberDiscount + promoDiscount
+    const { discount, memberDiscount, memberLabel, promoDiscount } = orderDiscounts(lines, firstOrder, skinSavings)
     if (discount > 0) {
       totalAmount = totalAmount - discount
-      if (memberDiscount > 0) promoNote += ` | ${MEMBER_DISCOUNT_LABEL} (−₴${memberDiscount})`
+      if (memberDiscount > 0) promoNote += ` | ${memberLabel} (−₴${memberDiscount})`
       if (promoDiscount > 0) promoNote += ` | Промокод ${promoCode}: −${promoCode === 'SKINTEST5' ? 5 : 10}% (−₴${promoDiscount})`
+    }
+
+    if (data.expectedTotal != null && Math.round(totalAmount * 100) !== Math.round(data.expectedTotal * 100)) {
+      return NextResponse.json({ error: 'Сума замовлення змінилася. Перевірте оновлену суму й підтвердьте замовлення ще раз.' }, { status: 409 })
     }
 
     // Резерв залишків, саме замовлення та його позиції — однією транзакцією.

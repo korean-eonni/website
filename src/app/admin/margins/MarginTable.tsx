@@ -39,7 +39,7 @@ export default function MarginTable({ rows }: { rows: MarginRow[] }) {
     <div className="max-w-[1180px] mx-auto">
       <a href="/admin" className="text-[#4348AE] hover:underline">← Товари</a>
       <h1 className="mt-4 text-3xl font-semibold">Скільки можна витратити на покупку</h1>
-      <p className="mt-2 text-sm leading-6">Кожен рядок — окреме перше замовлення з одним товаром. Знижку 10% враховано для всіх товарів, крім набору Medicube Rosemary PDRN Set. Залишок після пакування враховує собівартість товару й автоматичний подарунок Vita C, якщо він доступний. Інші промокоди не враховано.</p>
+      <p className="mt-2 text-sm leading-6">Кожен рядок — окреме перше замовлення з одним товаром. Від 1 500 грн діє 5%, від 2 500 грн — 10%. Акційні товари, Rosemary PDRN Set і товари, де після 10% знижки й закупівлі залишається менше 50 грн за одиницю, виключено. Пакування рахуємо один раз на замовлення. Залишок після пакування враховує собівартість товару й автоматичний подарунок Vita C, якщо він доступний. Інші промокоди не враховано.</p>
       <section className="my-5 bg-white rounded-2xl p-4 sm:p-6 shadow-sm">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {fields.map(([label, value, set]) =>

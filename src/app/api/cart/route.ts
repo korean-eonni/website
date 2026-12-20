@@ -1,3 +1,4 @@
+import { qualifiesForDiscount } from '@/lib/memberDiscount'
 import { NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { addToCart, updateCartItemQuantity, removeFromCart, clearCart, getSessionByToken, getCartItems } from '@/lib/userStore'
@@ -63,6 +64,7 @@ async function getFullCart(sessionId: string, userId?: string) {
         SELECT ci.id, ci.product_id, ci.quantity,
                p.name as product_name, p.sale_price as product_sale_price,
                p.original_price as product_original_price,
+               p.cost_price as product_cost, p.discount_amount as product_discount,
                p.image_url as product_image_url,
                p.stock_quantity as product_stock_quantity,
                p.coming_soon as product_coming_soon,
@@ -76,6 +78,7 @@ async function getFullCart(sessionId: string, userId?: string) {
         SELECT ci.id, ci.product_id, ci.quantity,
                p.name as product_name, p.sale_price as product_sale_price,
                p.original_price as product_original_price,
+               p.cost_price as product_cost, p.discount_amount as product_discount,
                p.image_url as product_image_url,
                p.stock_quantity as product_stock_quantity,
                p.coming_soon as product_coming_soon,
@@ -97,6 +100,10 @@ async function getFullCart(sessionId: string, userId?: string) {
         name: row.product_name,
         sale_price: row.product_sale_price,
         original_price: row.product_original_price,
+        discount_eligible: qualifiesForDiscount({
+          id: row.product_id, sale_price: row.product_sale_price, original_price: row.product_original_price,
+          cost_price: row.product_cost, discount_amount: row.product_discount,
+        }),
         image_url: row.product_image_url,
         stock_quantity: row.product_stock_quantity,
         coming_soon: row.product_coming_soon,
