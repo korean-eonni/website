@@ -54,7 +54,7 @@ const SHIPPING_LABELS: Record<string, string> = {
   ukrposhta: 'Укрпошта',
 }
 
-const money = (n: number) => `₴${Math.round(Number(n) || 0)}`
+const money = (n: number) => `₴${(Number(n) || 0).toLocaleString('uk-UA', { maximumFractionDigits: 2 })}`
 const signed = (n: number) => {
   const r = Math.round(n)
   return r > 0 ? `+₴${r}` : r < 0 ? `−₴${Math.abs(r)}` : '₴0'
@@ -327,7 +327,7 @@ export default async function AdminOrderDetailPage({ params, searchParams }: { p
                         <p className={l.isGift ? 'text-[#999]' : 'text-[#444]'}>{money(l.fullPrice)}</p>
                       </div>
                       <div>
-                        <p className="text-[#999] text-[11px]">{l.isGift ? 'Ціна' : 'Ціна зі знижкою'}</p>
+                        <p className="text-[#999] text-[11px]">{l.isGift ? 'Ціна' : qty > 1 ? 'Середня ціна за шт.' : 'До сплати'}</p>
                         <p className="text-black font-medium">{l.isGift ? 'подарунок' : money(l.paidPrice)}</p>
                       </div>
                       <div>
@@ -345,9 +345,9 @@ export default async function AdminOrderDetailPage({ params, searchParams }: { p
                         </p>
                       </div>
                     </div>
-                    {!l.isGift && Math.round(l.paidPrice) !== Math.round(l.shelfPrice) && (
+                    {!l.isGift && Math.abs(l.paidPrice - l.shelfPrice) >= 0.005 && (
                       <p className="mt-1 text-[11px] text-[#999]">
-                        Ціна на сайті {money(l.shelfPrice)}, з урахуванням знижки на замовлення — {money(l.paidPrice)}
+                        За {qty} шт. · {money(l.shelfPrice * qty)} − {money((l.shelfPrice - l.paidPrice) * qty)} = {money(l.paidPrice * qty)}
                       </p>
                     )}
                   </div>
@@ -356,6 +356,9 @@ export default async function AdminOrderDetailPage({ params, searchParams }: { p
             })}
           </div>
 
+          {m.estimatedAllocation && (
+            <p className="mt-3 text-sm text-amber-800">Знижку за позиціями не збережено. Ціни після знижки та прибуток за кожною позицією орієнтовні. Підсумок замовлення враховує фактичну суму.</p>
+          )}
           {/* Money summary */}
           <div className="border-t border-[#EEE] mt-2 pt-3 space-y-1.5 text-[14px]">
             {m.orderDiscount > 0 && (

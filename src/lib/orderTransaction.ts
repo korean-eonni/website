@@ -22,6 +22,7 @@ import { reserveVita, refreshVitaHome } from '@/lib/vitaGiftStore'
  */
 
 export type OrderLine = {
+  discountTotal: number
   productId: string
   quantity: number
   productName: string
@@ -43,6 +44,7 @@ export type CreateOrderResult =
   | { ok: false; status: number; error: string; vitaUnavailable?: boolean }
 
 export async function createOrderWithStock(args: {
+  metricVisit?: string | null
   purchaseRoutes?: PurchaseRoute[]
   draft: OrderDraft
   lines: OrderLine[]
@@ -142,21 +144,29 @@ export async function createOrderWithStock(args: {
         id, user_id, guest_email, guest_phone, status, total_amount,
         shipping_method, shipping_city, shipping_warehouse, shipping_address,
         payment_method, payment_status, first_name, last_name, phone, email,
-        notes, tracking_number, np_destination, cart_session, ad_attribution, visit_source, created_at, updated_at
+        notes, tracking_number, np_destination, cart_session, ad_attribution, visit_source, metric_visit, created_at, updated_at
       ) VALUES (
         ${orderId}, ${draft.user_id}, ${draft.guest_email}, ${draft.guest_phone}, ${draft.status}, ${draft.total_amount},
         ${draft.shipping_method}, ${draft.shipping_city}, ${draft.shipping_warehouse}, ${draft.shipping_address},
         ${draft.payment_method}, ${draft.payment_status}, ${draft.first_name}, ${draft.last_name}, ${draft.phone}, ${draft.email},
-        ${draft.notes}, ${draft.tracking_number}, ${draft.np_destination ?? null}, ${draft.cart_session ?? null}, ${draft.ad_attribution ?? null}, ${draft.visit_source ?? null}, ${now}, ${now}
+        ${draft.notes}, ${draft.tracking_number}, ${draft.np_destination ?? null}, ${draft.cart_session ?? null}, ${draft.ad_attribution ?? null}, ${draft.visit_source ?? null}, ${args.metricVisit ?? null}, ${now}, ${now}
       )
     `
 
+    const ownerSession = draft.user_id ? null : (draft.cart_session ?? null)
+    const attributed = new Set<string>()
     for (const line of lines) {
+      const first = !attributed.has(line.productId)
+      attributed.add(line.productId)
       await client.sql`
-        INSERT INTO order_items (id, order_id, product_id, product_name, product_image, quantity, price, created_at, cost_price, original_price)
+        INSERT INTO order_items (id, order_id, product_id, product_name, product_image, quantity, price, created_at, cost_price, original_price, discount_total, suggestion_visit)
         VALUES (${randomUUID()}, ${orderId}, ${line.productId}, ${line.productName}, ${line.productImage}, ${line.quantity}, ${line.price}, ${now},
                 (SELECT cost_price FROM products WHERE id = ${line.productId}),
-                (SELECT original_price FROM products WHERE id = ${line.productId}))
+                (SELECT original_price FROM products WHERE id = ${line.productId}), ${line.discountTotal},
+                (SELECT suggestion_visit FROM cart_items
+                 WHERE ${first} AND product_id = ${line.productId} AND suggestion_visit IS NOT NULL
+                   AND (user_id = ${draft.user_id} OR (user_id IS NULL AND session_id = ${ownerSession}))
+                 ORDER BY created_at DESC LIMIT 1))
       `
     }
 

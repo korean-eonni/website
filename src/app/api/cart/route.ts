@@ -1,3 +1,5 @@
+import { validVisit } from '@/lib/visitMetrics'
+import { isReviewedAddOn, shortTitle } from '@/lib/cartSuggestions'
 import { qualifiesForDiscount } from '@/lib/memberDiscount'
 import { NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
@@ -174,7 +176,19 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: tooManyMessage(stock, existing) }, { status: 409 })
     }
 
-    await addToCart(sessionId, productId, quantity, userId)
+    const visit = validVisit(body.metricVisit)
+    const suggestion = visit && body.fromSuggestion === true && quantity === 1 && !existing &&
+      isReviewedAddOn(shortTitle(p.name)) ? visit : null
+    await addToCart(sessionId, productId, quantity, userId, suggestion)
+    if (visit) {
+      // Only successful additions. Metrics errors must never trigger a retry of the cart mutation.
+      try {
+        await sql`INSERT INTO store_events (visit, kind, product_id)
+          SELECT ${visit}::uuid, 'add_to_cart', ''
+          UNION ALL SELECT ${visit}::uuid, 'suggest_add', ${productId}::text WHERE ${!!suggestion}
+          ON CONFLICT DO NOTHING`
+      } catch { console.warn('Cart metrics unavailable') }
+    }
 
     const cart = await getFullCart(sessionId, userId)
     return NextResponse.json({ success: true, ...cart })

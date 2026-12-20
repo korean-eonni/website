@@ -1,5 +1,7 @@
 'use client'
 
+import { currentVisit } from '@/lib/visitMetrics'
+
 import { useCartPricing, clearSkinPromo } from '@/lib/useSkinPromo'
 import { PromoGiftRow, VitaGiftRow, GlobeGiftRow } from '@/components/cart/PromoGift'
 import { useState, useEffect, useRef } from 'react'
@@ -575,6 +577,7 @@ export default function CheckoutPage() {
             ? courierAddress
             : address || null,
         paymentMethod,
+        metricVisit: currentVisit(),
         expectedTotal: total,
         promoCode: hasSkinOffer ? promo?.code : null,
         promoProof: hasSkinOffer ? promo?.proof : undefined,

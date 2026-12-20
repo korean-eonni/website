@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { trackStep } from '@/lib/visitMetrics'
+import { useEffect, useState, useRef } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useAuth } from '@/contexts/AuthContext'
@@ -13,6 +14,32 @@ import { skinSavingsFor } from '@/lib/useSkinPromo'
 import type { SkinPromo } from '@/lib/skinTestPricing'
 
 const money = (n: number) => n.toLocaleString('uk-UA') + ' грн'
+
+function Impression({ id }: { id: string }) {
+  const marker = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    const card = marker.current?.parentElement
+    if (!card || !window.IntersectionObserver) return
+    let visible = false
+    const report = () => {
+      if (!visible || document.visibilityState !== 'visible') return
+      trackStep('suggest_view', id)
+      observer.disconnect()
+      document.removeEventListener('visibilitychange', report)
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.intersectionRatio >= 0.5
+      report()
+    }, { threshold: 0.5 })
+    document.addEventListener('visibilitychange', report)
+    observer.observe(card)
+    return () => {
+      observer.disconnect()
+      document.removeEventListener('visibilitychange', report)
+    }
+  }, [id])
+  return <span ref={marker} hidden />
+}
 
 export default function CartSuggestion({ promo, onNavigate }: {
   promo: SkinPromo | null; onNavigate?: () => void
@@ -55,13 +82,14 @@ export default function CartSuggestion({ promo, onNavigate }: {
     if (busy) return
     setBusy(true)
     try {
-      if (!await addToCart(offer.id)) setOptions([])
+      if (!await addToCart(offer.id, 1, true)) setOptions([])
     } finally { setBusy(false) }
   }
 
   return (
     <aside aria-label="Доповнення до догляду"
       className={`relative rounded-2xl border border-[#DCD9F7] bg-[#F7F6FF] text-[#302F4B] ${compact ? 'mx-3 my-3 p-3' : 'mt-5 p-4 sm:p-5'}`}>
+      <Impression id={offer.id} />
       <button type="button" aria-label="Приховати рекомендацію" onClick={() => setDismissed(theme.label)}
         className="absolute right-0 top-0 h-10 w-10 rounded-full text-lg text-[#565674] hover:text-black">×</button>
       <p className="mb-2 pr-7 text-sm font-semibold text-[#4348AE]">{theme.label}</p>

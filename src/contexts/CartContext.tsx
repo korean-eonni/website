@@ -1,5 +1,6 @@
 'use client'
 
+import { currentVisit } from '@/lib/visitMetrics'
 import { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef, ReactNode } from 'react'
 import { giftCountForSubtotal, giftMasksForSubtotal, GiftLine } from '@/lib/giftMasks'
 import { funnel } from '@/components/analytics/PurchaseTracker'
@@ -68,7 +69,7 @@ type CartContextType = {
   /** Після оформлення замовлення — щоб наступного разу кулю можна було трусити знову. */
   clearGlobeGift: () => void
   /** Повертає true лише тоді, коли сервер підтвердив додавання. */
-  addToCart: (productId: string, quantity?: number) => Promise<boolean>
+  addToCart: (productId: string, quantity?: number, fromSuggestion?: boolean) => Promise<boolean>
   updateQuantity: (itemId: string, quantity: number) => Promise<void>
   removeItem: (itemId: string) => Promise<void>
   clearCart: () => Promise<void>
@@ -257,12 +258,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
   // лише тоді, коли товар справді в кошику. Лічильник теж більше не
   // збільшуємо наперед, інакше на повільному звʼязку він показував товар,
   // якого сервер не прийняв.
-  const addToCart = useCallback(async (productId: string, quantity: number = 1): Promise<boolean> => {
+  const addToCart = useCallback(async (productId: string, quantity: number = 1, fromSuggestion = false): Promise<boolean> => {
     try {
       const res = await fetch('/api/cart', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ productId, quantity }),
+        body: JSON.stringify({ productId, quantity, fromSuggestion, metricVisit: currentVisit() }),
       })
 
       if (!res.ok) {

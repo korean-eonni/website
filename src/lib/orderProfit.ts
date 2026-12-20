@@ -4,10 +4,7 @@ import type { BoxPrices, Order, OrderItemDetailed } from '@/lib/userStore'
  * Real money per order line, for the admin.
  *
  * `order_items.price` is the shelf price at order time (already including the
- * product's own sale). Order-level discounts (−10% for registered customers,
- * SKINTEST10, …) are not stored per line — they only lower `orders.total_amount`.
- * So each line gets its share of that discount in proportion to its price:
- *   paid per unit = price × (total_amount / Σ price×qty)
+ * product's own sale). Only legacy orders need a proportional estimate.
  * Gifts (price 0) bring no money and cost their cost price.
  */
 
@@ -31,6 +28,7 @@ export type LineMoney = {
 export type OrderMoney = {
   lines: LineMoney[]
   itemsSubtotal: number
+  estimatedAllocation: boolean
   orderDiscount: number
   paidTotal: number
   goodsCost: number
@@ -54,6 +52,13 @@ export function computeOrderMoney(
   const paidTotal = Number(order.total_amount) || 0
   const factor = itemsSubtotal > 0 ? paidTotal / itemsSubtotal : 1
 
+  const goods = items.filter(it => Number(it.price) > 0)
+  const exact = goods.every(it => {
+    const d = num(it.discount_total)
+    return d !== null && d >= 0 && d <= it.price * it.quantity
+  }) && Math.round(goods.reduce((s, it) => s + it.price * it.quantity - Number(it.discount_total), 0) * 100) === Math.round(paidTotal * 100)
+  const estimatedAllocation = !exact && goods.length > 1 && Math.round((itemsSubtotal - paidTotal) * 100) !== 0
+
   let missingCost = false
   const lines: LineMoney[] = items.map((it) => {
     const qty = Number(it.quantity) || 0
@@ -67,7 +72,7 @@ export function computeOrderMoney(
     const fromCurrentCard = snapCost === null || (snapOriginal === null && original !== null)
 
     const fullPrice = Math.max(shelfPrice, original ?? 0)
-    const paidPrice = shelfPrice * factor
+    const paidPrice = exact && !isGift && qty ? (shelfPrice * qty - Number(it.discount_total)) / qty : shelfPrice * factor
     if (cost === null) missingCost = true
     const profit = cost === null ? null : (paidPrice - cost) * qty
 
@@ -81,6 +86,7 @@ export function computeOrderMoney(
 
   return {
     lines,
+    estimatedAllocation,
     itemsSubtotal,
     orderDiscount: Math.max(0, itemsSubtotal - paidTotal),
     paidTotal,

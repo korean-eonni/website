@@ -82,6 +82,7 @@ export type Order = {
 }
 
 export type OrderItem = {
+  discount_total?: number | null
   id: string
   order_id: string
   product_id: string
@@ -260,6 +261,15 @@ export async function ensureUserSchema() {
     // Знімок цін на момент замовлення: собівартість і закреслена «повна» ціна.
     sql`ALTER TABLE order_items ADD COLUMN IF NOT EXISTS cost_price DOUBLE PRECISION;`,
     sql`ALTER TABLE order_items ADD COLUMN IF NOT EXISTS original_price DOUBLE PRECISION;`,
+    sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS metric_visit UUID`,
+    sql`ALTER TABLE cart_items ADD COLUMN IF NOT EXISTS suggestion_visit UUID`,
+    sql`ALTER TABLE order_items ADD COLUMN IF NOT EXISTS discount_total DOUBLE PRECISION,
+      ADD COLUMN IF NOT EXISTS suggestion_visit UUID`,
+    sql`CREATE TABLE IF NOT EXISTS store_events (
+      visit UUID NOT NULL, kind TEXT NOT NULL, product_id TEXT NOT NULL DEFAULT '',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
+      PRIMARY KEY (visit, kind, product_id)
+    )`,
     sql`
       CREATE TABLE IF NOT EXISTS order_parcel_photos (
         id TEXT PRIMARY KEY,
@@ -891,7 +901,7 @@ export async function getCartItems(sessionId: string, userId?: string): Promise<
   return rows
 }
 
-export async function addToCart(sessionId: string, productId: string, quantity: number = 1, userId?: string): Promise<CartItem> {
+export async function addToCart(sessionId: string, productId: string, quantity: number = 1, userId?: string, suggestionVisit: string | null = null): Promise<CartItem> {
   // Note: Schema is ensured once per cold start via schemaInitialized flag
   // Skip ensureUserSchema() here for performance - it runs on first request anyway
   const now = new Date().toISOString()
@@ -906,8 +916,8 @@ export async function addToCart(sessionId: string, productId: string, quantity: 
   // If no rows were updated, insert a new item
   if (updateResult.rowCount === 0) {
     await sql`
-      INSERT INTO cart_items (id, session_id, user_id, product_id, quantity, created_at, updated_at)
-      VALUES (${id}, ${sessionId}, ${userId || null}, ${productId}, ${quantity}, ${now}, ${now})
+      INSERT INTO cart_items (id, session_id, user_id, product_id, quantity, created_at, updated_at, suggestion_visit)
+      VALUES (${id}, ${sessionId}, ${userId || null}, ${productId}, ${quantity}, ${now}, ${now}, ${suggestionVisit})
     `
   }
   

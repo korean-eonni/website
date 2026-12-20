@@ -14,6 +14,27 @@ export function firstOrderRate(subtotal: number) {
   return subtotal >= SECOND_TIER ? 10 : subtotal >= FIRST_TIER ? 5 : 0
 }
 
+// Snapshot the winning offer, never the other eligible but unused promotion.
+// Skin Test rounds once per basket. Largest remainders preserve that total to a kopeck.
+export function allocateLineDiscounts(
+  lines: readonly Line[], result: ReturnType<typeof orderDiscounts>, code: string, ids: readonly string[],
+): number[] {
+  if (result.memberApplied) return lines.map(l => l.eligible
+    ? Math.round((Number(l.price) - memberPrice(l.price, result.rate)) * l.quantity * 100) / 100 : 0)
+  const remaining = new Set(ids)
+  const weights = lines.map(l => !l.eligible ? 0 : Math.round(Number(l.price) * 100) *
+    (code === 'SKINTEST5' ? Number(remaining.delete(l.productId)) : l.quantity))
+  const sum = weights.reduce((a, b) => a + b, 0)
+  const cents = Math.round(result.promoDiscount * 100)
+  if (!cents || !sum) return lines.map(() => 0)
+  const shares = weights.map(w => Math.floor(cents * w / sum))
+  const leftover = cents - shares.reduce((a, b) => a + b, 0)
+  const ranked = weights.map((w, i) => ({ i, remainder: cents * w % sum }))
+    .sort((a, b) => b.remainder - a.remainder)
+  for (let n = 0; n < leftover; n++) shares[ranked[n].i]++
+  return shares.map(amount => amount / 100)
+}
+
 // Preview the very same basket before and after adding one eligible item.
 // For guests, keep the price without signing in separate from the first-order offer.
 export function previewAddOn(

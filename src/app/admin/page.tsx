@@ -290,6 +290,12 @@ export default async function AdminPage({
               )}
             </a>
             <a
+                href="/admin/insights"
+                className="h-10 px-4 rounded-lg border border-[#4348AE] text-[#4348AE] uppercase text-[14px] flex items-center hover:bg-[#F5F3FF] transition-colors"
+              >
+                Шлях до покупки
+              </a>
+              <a
                 href="/admin/margins"
                 className="h-10 px-4 rounded-lg border border-[#4348AE] text-[#4348AE] uppercase text-[14px] flex items-center hover:bg-[#F5F3FF] transition-colors"
               >

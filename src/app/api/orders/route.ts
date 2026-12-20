@@ -1,3 +1,4 @@
+import { validVisit } from '@/lib/visitMetrics'
 import { skinDiscount } from '@/lib/skinTestPricing'
 import { validBasicProof } from '@/lib/skinTestProof'
 import { guestProof } from '@/lib/storefrontOrder'
@@ -10,7 +11,7 @@ import { getSessionByToken, clearCart, userHasOrders, ensureUserSchema } from '@
 import { getProduct, ensureProductSchema } from '@/lib/productStore'
 import { createOrderWithStock } from '@/lib/orderTransaction'
 import { expireStaleReservations, releaseOwnPendingReservations } from '@/lib/reservation'
-import { discountableSubtotal, orderDiscounts, qualifiesForDiscount } from '@/lib/memberDiscount'
+import { allocateLineDiscounts, discountableSubtotal, orderDiscounts, qualifiesForDiscount } from '@/lib/memberDiscount'
 import { giftMasksForSubtotal } from '@/lib/giftMasks'
 import { globeGiftById } from '@/lib/globeGift'
 import { giftProductIdFor, normalizePromoCode, promoGiftFor, PROMO_MIN_SUBTOTAL } from '@/lib/promoCodes'
@@ -207,7 +208,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Не вдалося підтвердити знижку 5%. Відкрийте результат Skin Test і повторно додайте основний набір.' }, { status: 409 })
     }
     let promoNote = ''
-    const { discount, memberDiscount, memberLabel, promoDiscount } = orderDiscounts(lines, firstOrder, skinSavings)
+    const resultPricing = orderDiscounts(lines, firstOrder, skinSavings)
+    const { discount, memberDiscount, memberLabel, promoDiscount } = resultPricing
+    const allocations = allocateLineDiscounts(lines, resultPricing, promoCode, promoItemIds)
     if (discount > 0) {
       totalAmount = totalAmount - discount
       if (memberDiscount > 0) promoNote += ` | ${memberLabel} (−₴${memberDiscount})`
@@ -259,7 +262,8 @@ export async function POST(request: Request) {
         cart_session: cartSession,
         ...source,
       },
-      lines,
+      metricVisit: validVisit(data.metricVisit),
+      lines: lines.map((line, i) => ({ ...line, discountTotal: allocations[i] })),
       gifts: [
         ...giftLines.map((g) => ({ productId: g.productId, name: g.name, image: g.image })),
         ...promoGifts,
