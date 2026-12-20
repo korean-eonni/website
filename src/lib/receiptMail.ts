@@ -15,7 +15,7 @@ export function mailbox() {
   return recipient(address) && address.endsWith('@eonni.com.ua') && process.env.EONNI_MAIL_PASSWORD?.trim() ? address : ''
 }
 
-function smtp() {
+export function smtp() {
   if (!mailbox()) throw Error('not configured')
   return nodemailer.createTransport({
     host: 'mail.adm.tools', port: 465, secure: true,

@@ -39,7 +39,7 @@ export default function MarginTable({ rows }: { rows: MarginRow[] }) {
     <div className="max-w-[1180px] mx-auto">
       <a href="/admin" className="text-[#4348AE] hover:underline">← Товари</a>
       <h1 className="mt-4 text-3xl font-semibold">Скільки можна витратити на покупку</h1>
-      <p className="mt-2 text-sm leading-6">Кожен рядок — окреме перше замовлення з одним товаром. Знижку 10% враховано для всіх товарів, крім набору Medicube Rosemary PDRN Set. Залишок після пакування враховує собівартість товару й автоматичний подарунок Vita C, якщо він доступний. Інші промокоди не враховано.</p>
+      <p className="mt-2 text-sm leading-6">Кожен рядок — окреме замовлення з одним товаром. За реєстрацію знижка не нараховується. Залишок після пакування враховує собівартість товару й автоматичний подарунок Vita C, якщо він доступний. Інші промокоди не враховано.</p>
       <section className="my-5 bg-white rounded-2xl p-4 sm:p-6 shadow-sm">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {fields.map(([label, value, set]) =>
@@ -69,7 +69,7 @@ export default function MarginTable({ rows }: { rows: MarginRow[] }) {
           </div>
           <div>
             <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {([['Перше замовлення',p.firstPrice],['Собівартість',p.cost],['Після пакування',p.margin],
+              {([['Ціна продажу',p.firstPrice],['Собівартість',p.cost],['Після пакування',p.margin],
                 ['На рекламу',p.limit === null ? null : Math.max(0,p.limit)]] as const).map(([label,value]) =>
                 <div key={label}><dt className="text-xs text-[#585D7C]">{label}</dt>
                   <dd className="text-lg font-semibold tabular-nums">{money(value)}</dd></div>)}

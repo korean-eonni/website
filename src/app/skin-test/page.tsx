@@ -731,7 +731,7 @@ export default function SkinTestPage() {
                 </div>
                 <div className="rounded-[16px] bg-white/80 ring-1 ring-[#F6C9E2] px-4 py-3">
                   <p className="font-gilroy font-semibold text-[15px] text-[#E84A8A]">−5% на основний набір, −10% на повний</p>
-                  <p className="mt-1 font-gilroy text-[13px] leading-[19px] text-[#666]">Після тесту натисніть «Додати весь набір зі знижкою» та залиште всі засоби в кошику. Зі знижкою за реєстрацію — до −20% на перше замовлення.</p>
+                  <p className="mt-1 font-gilroy text-[13px] leading-[19px] text-[#666]">Після тесту натисніть «Додати весь набір зі знижкою» та залиште всі засоби в кошику.</p>
                 </div>
               </div>
             </>

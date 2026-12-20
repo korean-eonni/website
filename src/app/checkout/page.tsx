@@ -640,7 +640,7 @@ export default function CheckoutPage() {
       }
       if (paymentMethod !== 'platon') {
         spendPerks()
-        void refreshAuth() // знижка «перше замовлення» вже використана
+        void refreshAuth()
       }
 
       // Онлайн-оплата → передаємо покупця на форму Platon. Кошик лишається
@@ -919,15 +919,7 @@ export default function CheckoutPage() {
                       <PhoneInput ref={phoneRef} id="contact-phone" name="phone" value={phone} onChange={setPhone} required showError={phoneChecked} />
                     </div>
 
-                    {firstOrderSavings > 0 && (
-                      <RegisterOffer
-                        firstName={firstName}
-                        lastName={lastName}
-                        email={email}
-                        phone={phone}
-                        savings={firstOrderSavings}
-                      />
-                    )}
+                    <RegisterOffer email={email} />
 
                     <button
                       onClick={handleNextStep}
