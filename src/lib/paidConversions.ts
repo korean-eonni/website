@@ -2,6 +2,8 @@ import { parseAdAttribution } from './adAttribution'
 import { parseVisitSource } from './visitSource'
 import { META_PIXEL_ID } from './metaPixel'
 
+export const feedDestination = 'https-feed/3832232274/7954319204'
+export const feedHeader = 'GCLID,Order ID,Conversion Time,Conversion Value,Conversion Currency,Event Source,Record Type'
 export type Channel = 'google' | 'meta'
 export type Route = { channel: Channel; destination: string; agent: string | null }
 type Source = { ad_attribution?: string | null; visit_source?: string | null }
@@ -25,8 +27,10 @@ export function destinations() {
   const live = env.VERCEL_ENV === 'production'
   const account = env.ADS_CUSTOMER_ID || ''
   const action = env.ADS_UPLOAD_ACTION_ID || ''
-  const google = live && env.ADS_PAID_IMPORT === 'on' && /^\d{10}$/.test(account)
-    && /^\d+$/.test(action) && env.ADS_OAUTH_CLIENT_ID && env.ADS_OAUTH_CLIENT_SECRET
+  // Merchant-linked account only. The existing web action cannot ingest offline clicks.
+  const feed = live && env.ADS_PAID_IMPORT === 'feed' && (env.ADS_FEED_PASSWORD || '').length >= 40
+  const google = feed ? feedDestination : live && env.ADS_PAID_IMPORT === 'on' && account === '3832232274' && action !== '7896388245'
+    && /^[1-9]\d{0,18}$/.test(action) && env.ADS_OAUTH_CLIENT_ID && env.ADS_OAUTH_CLIENT_SECRET
     && env.ADS_OAUTH_REFRESH_TOKEN ? account + '/' + action : null
   const meta = live && env.META_PAID_IMPORT === 'on' && env.META_CAPI_TOKEN ? META_PIXEL_ID : null
   return { google, meta }
@@ -37,6 +41,25 @@ function googleClick(source: Source) {
   for (const key of ['gclid', 'gbraid', 'wbraid'] as const) {
     const id = ad?.params?.[key]
     if (ad && id && validId(id)) return { at: ad.clicked_at, identifiers: { [key]: id } }
+  }
+}
+
+// Read-only audit for the admin. Never build a job from a past sale.
+export function googlePaymentSummary(orders: Array<Source & {
+  payment_status: string; status: string; total_amount: number | string
+  payment_confirmed_at?: string | null; payment_method: string
+}>) {
+  const paid = orders.filter(o => o.status !== 'cancelled' && o.payment_status === 'paid' &&
+    Number.isFinite(Number(o.total_amount)) && Number(o.total_amount) > 0)
+  const clicked = paid.filter(googleClick)
+  const sum = (list: typeof paid) => list.reduce((n,o) => n + Math.round(Number(o.total_amount) * 100), 0) / 100
+  const cod = clicked.filter(o => o.payment_method === 'cash_on_delivery')
+  const card = clicked.filter(o => o.payment_method === 'platon')
+  return {
+    count: clicked.length, amount: sum(clicked), noClick: paid.length - clicked.length,
+    cod: cod.length, codAmount: sum(cod), card: card.length, cardAmount: sum(card),
+    missingTime: clicked.filter(o => !Number.isFinite(Date.parse(o.payment_confirmed_at || ''))).length,
+    cancelled: orders.filter(o => o.status === 'cancelled' || o.payment_status === 'refunded').length,
   }
 }
 
@@ -53,7 +76,8 @@ export function purchaseRoutes(source: Source, headers: Headers, now = Date.now(
   const active = destinations()
   if (active.google) {
     const click = googleClick(source)
-    if (click && recent(click.at, now)) routes.push({ channel:'google', destination:active.google, agent:null })
+    if (click && recent(click.at, now) &&
+      (active.google !== feedDestination || usableGclid(click.identifiers.gclid))) routes.push({ channel:'google', destination:active.google, agent:null })
   }
   if (active.meta) {
     const click = metaClick(source)
@@ -73,10 +97,11 @@ export function payload(route: Route, order: Payment, now = Date.now()) {
     !/^ORD-[A-Z0-9]+-[A-Z0-9]+$/.test(order.id)) return null
   if (route.channel === 'google') {
     const click = googleClick(order)
-    if (!click || !(Date.parse(click.at) <= paid) || now - Date.parse(click.at) >= 90 * day) return null
+    if (!click || !recent(click.at, paid) || now - Date.parse(click.at) >= 90 * day) return null
     const [accountId, productDestinationId] = route.destination.split('/')
     const account = { accountType:'GOOGLE_ADS', accountId }
     return {
+      encoding: 'HEX',
       destinations: [{ operatingAccount:account, loginAccount:account, productDestinationId }],
       events: [{
         eventTimestamp:new Date(paid).toISOString(), transactionId:order.id, eventSource:'WEB',
@@ -96,8 +121,35 @@ export function payload(route: Route, order: Payment, now = Date.now()) {
   }
 }
 
+// The connected import is click-based. Leave iOS-only IDs on the existing website route.
+function usableGclid(value: string | undefined) {
+  return !!value && /^[a-zA-Z0-9_][a-zA-Z0-9_.~-]{4,298}$/.test(value)
+}
+
+// Pure projection. A repeat download must produce the same transaction ID and UTC timestamp.
+export function paidCsv(orders: Payment[], now = Date.now()) {
+  const seen = new Set<string>()
+  const rows = [feedHeader]
+  for (const order of orders) {
+    const click = googleClick(order)
+    const paid = Date.parse(order.payment_confirmed_at)
+    if (!click || !usableGclid(click.identifiers.gclid) || seen.has(order.id) ||
+        !/^ORD-[A-Z0-9]+-[A-Z0-9]+$/.test(order.id) || order.payment_status !== 'paid' ||
+        order.status === 'cancelled' || !recent(click.at, paid) || paid > now ||
+        now - paid >= 30 * day || !Number.isFinite(Number(order.total_amount)) || Number(order.total_amount) <= 0) continue
+    const time = new Date(paid).toISOString().slice(0,19).replace('T',' ') + '+00:00'
+    rows.push([click.identifiers.gclid, order.id, time, Number(order.total_amount).toFixed(2), 'UAH', 'WEB', 'PAID'].join(','))
+    seen.add(order.id)
+  }
+  // Data Manager cannot read a header alone. Its Record Type = PAID filter excludes
+  // this schema row, which has no identifiers, timestamp or monetary value.
+  if (rows.length === 1) rows.push(',,,,UAH,WEB,CONFIG')
+  return rows.join('\r\n') + '\r\n'
+}
+
 export type Outcome = 'accepted' | 'retry' | 'review'
 export async function deliver(route: Route, order: Payment, signal: AbortSignal): Promise<Outcome> {
+  if (route.destination === feedDestination) return 'review'
   const body = payload(route, order)
   if (!body || destinations()[route.channel] !== route.destination) return 'review'
   let token = process.env.META_CAPI_TOKEN

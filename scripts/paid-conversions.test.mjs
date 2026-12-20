@@ -17,7 +17,7 @@ function load(file, deps, globals) {
 }
 
 const env = {
-  VERCEL_ENV:'production', ADS_PAID_IMPORT:'on', ADS_CUSTOMER_ID:'1234567890',
+  VERCEL_ENV:'production', ADS_PAID_IMPORT:'on', ADS_CUSTOMER_ID:'3832232274',
   ADS_UPLOAD_ACTION_ID:'2345', ADS_OAUTH_CLIENT_ID:'id', ADS_OAUTH_CLIENT_SECRET:'secret',
   ADS_OAUTH_REFRESH_TOKEN:'refresh', META_PAID_IMPORT:'on', META_CAPI_TOKEN:'token',
 }
@@ -80,6 +80,79 @@ test('only explicit acknowledgments count, transient errors retry, ambiguous res
   }
   assert.equal(await fixture().deliver(meta,order),'review')
   assert.equal(await fixture({ADS_UPLOAD_ACTION_ID:'998'},stub).deliver(google,order),'review')
+})
+
+test('Google import requires the merchant account, separate action and payment within 30 days', () => {
+  assert.equal(fixture({ADS_CUSTOMER_ID:'1234567890'}).destinations().google,null)
+  assert.equal(fixture({ADS_UPLOAD_ACTION_ID:'7896388245'}).destinations().google,null)
+  const {purchaseRoutes,payload} = fixture()
+  const [route] = purchaseRoutes(order,headers)
+  const late = stamp + 30 * 86400000
+  assert.equal(payload(route,{...order,payment_confirmed_at:new Date(late).toISOString()},late),null)
+  assert.equal(payload(route,order).encoding,'HEX')
+})
+
+test('payment summary separates payment types, cancellations, missing click or timestamp', () => {
+  assert.deepEqual(fixture().googlePaymentSummary([
+    order,{...order,payment_method:'platon',payment_confirmed_at:null,total_amount:'10.73'},
+    {...order,status:'cancelled'},{...order,payment_status:'refunded'},
+    {...order,ad_attribution:null},{...order,payment_status:'pending'},
+  ]), {count:2,amount:933.28,noClick:1,cod:1,codAmount:922.55,card:1,cardAmount:10.73,
+    missingTime:1,cancelled:2})
+})
+
+test('reload cannot reset click date and invalid timestamps are never replaced with today', () => {
+  let raw = order.ad_attribution
+  const location = {href:'https://example.test/?gclid=test-click'}
+  const api = load('lib/adAttribution.ts',{},{
+    localStorage:{getItem:()=>raw,setItem:(_key,v)=>{raw=v}},window:{location},document:{referrer:''},
+  })
+  api.captureAdAttributionFromUrl()
+  assert.equal(raw,order.ad_attribution)
+  location.href = 'https://example.test/?gclid=next-click'
+  api.captureAdAttributionFromUrl()
+  assert.equal(JSON.parse(raw).params.gclid,'next-click')
+  for (const clicked_at of ['incorrect',new Date(stamp-31*86400000).toISOString(),new Date(stamp+86400000).toISOString()]) {
+    assert.equal(api.sanitizeAdAttribution({clicked_at,params:{gclid:'test-click'}}),null)
+  }
+})
+
+test('scheduled Google files only contain eligible clicks, no PII, and stable rows for card and COD',()=>{
+  const f = fixture({ADS_PAID_IMPORT:'feed',ADS_FEED_PASSWORD:'x'.repeat(48)})
+  const [route] = f.purchaseRoutes(order,headers)
+  assert.equal(route.destination, f.feedDestination)
+  assert.equal(fixture({ADS_PAID_IMPORT:'feed'}).destinations().google,null)
+  const card = {...order, id:'ORD-B22-FA1', payment_method:'platon'}
+  const csv = f.paidCsv([order,card,order], stamp)
+  assert.equal(csv, f.paidCsv([order,card],stamp+86400000))
+  assert.equal(csv.trim().split('\r\n').length,3)
+  assert.match(csv,/test-click,ORD-ABC-123,.*\+00:00,922.55,UAH,WEB,PAID/)
+  assert.doesNotMatch(csv,/phone|private|email|facebook|landing_url|referrer/i)
+  for (const change of [{payment_status:'pending'},{status:'cancelled'},{payment_status:'refunded'},
+    {payment_confirmed_at:null},{total_amount:0},{ad_attribution:null},
+    {ad_attribution:JSON.stringify({clicked_at:at,params:{gbraid:'ios-only'}})},
+    {ad_attribution:JSON.stringify({clicked_at:at,params:{gclid:'=IMPORTXML()'}})}]) {
+    assert.equal(f.paidCsv([{...order,...change}],stamp).trim(),f.feedHeader+'\r\n,,,,UAH,WEB,CONFIG')
+  }
+  assert.equal(f.paidCsv([order], stamp + 31*86400000).trim(), f.feedHeader+'\r\n,,,,UAH,WEB,CONFIG')
+})
+
+test('HTTPS feed rejects unauthenticated calls before SQL and is empty in setup mode',async()=>{
+  const password='q'.repeat(45)
+  const config={...env,ADS_FEED_PASSWORD:password,ADS_PAID_IMPORT:'setup'}
+  let queries=0
+  const payments=fixture(config)
+  const api=load('app/api/ads/paid.csv/route.ts',{
+    '@/lib/paidConversions':payments,
+    'node:crypto':await import('node:crypto'),
+    '@vercel/postgres':{sql:()=>{queries++;return {rows:[order]}}},
+  },{process:{env:config}})
+  const req=(pass)=>new Request('https://example.test/paid.csv',{headers:{authorization:'Basic '+Buffer.from('eonni-payments:'+pass).toString('base64')}})
+  assert.equal((await api.GET(req('z'.repeat(45)))).status,401)
+  const empty=await api.GET(req(password))
+  assert.equal((await empty.text()).trim(),payments.feedHeader+'\r\n,,,,UAH,WEB,CONFIG')
+  assert.match(empty.headers.get('cache-control'),/no-store/)
+  assert.equal(queries,0)
 })
 
 test('browser retains payment notifications, independently suppresses server-owned channels', async () => {

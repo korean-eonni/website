@@ -250,6 +250,8 @@ export async function ensureUserSchema() {
       updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
       PRIMARY KEY (order_id, channel)
     )`,
+    sql`ALTER TABLE paid_conversions ADD COLUMN IF NOT EXISTS consent_receipt TEXT,
+      ADD COLUMN IF NOT EXISTS withdrawal_hash TEXT`,
     sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_confirmed_at TEXT,
       ADD COLUMN IF NOT EXISTS delivered_at TEXT,
       ADD COLUMN IF NOT EXISTS cancelled_at TEXT,

@@ -52,6 +52,14 @@ export function captureAdAttributionFromUrl(): void {
       if (v) params[key] = v.slice(0, 300)
     }
     if (!isGoogleAdsClick(params)) return
+    // Reloading the same tagged link must not reset its attribution window.
+    const previous = parseAdAttribution(localStorage.getItem(AD_ATTR_STORAGE_KEY))
+    for (const key of ['gclid', 'gbraid', 'wbraid'] as const) {
+      if (params[key]) {
+        if (params[key] === previous?.params?.[key]) return
+        break
+      }
+    }
     const data: AdAttribution = {
       clicked_at: new Date().toISOString(),
       landing_url: url.toString().slice(0, 1000),
@@ -90,8 +98,10 @@ export function sanitizeAdAttribution(input: unknown): string | null {
   }
   if (!isGoogleAdsClick(params)) return null
   const clicked = typeof obj.clicked_at === 'string' ? obj.clicked_at.slice(0, 40) : ''
+  const age = Date.now() - Date.parse(clicked)
+  if (!Number.isFinite(age) || age < 0 || age > MAX_AGE_MS) return null
   const data: AdAttribution = {
-    clicked_at: Number.isNaN(new Date(clicked).getTime()) ? new Date().toISOString() : clicked,
+    clicked_at: clicked,
     landing_url: typeof obj.landing_url === 'string' ? obj.landing_url.slice(0, 1000) : '',
     referrer: typeof obj.referrer === 'string' ? obj.referrer.slice(0, 500) : null,
     params,

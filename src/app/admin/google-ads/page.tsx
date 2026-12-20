@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { isAuthed } from '@/lib/adminAuth'
 import { getGoogleAdsOrders, getOrderItems, type OrderItem } from '@/lib/userStore'
 import { parseAdAttribution } from '@/lib/adAttribution'
+import { googlePaymentSummary } from '@/lib/paidConversions'
 import { purchaseReport } from '@/lib/paidQueue'
 
 export const dynamic = 'force-dynamic'
@@ -66,6 +67,7 @@ export default async function AdminGoogleAdsPage() {
   }
 
   const orders = await getGoogleAdsOrders(500)
+  const summary = googlePaymentSummary(orders)
   const report = await purchaseReport().catch(() => null)
   const itemsByOrder = new Map<string, OrderItem[]>()
   await Promise.all(
@@ -104,18 +106,32 @@ export default async function AdminGoogleAdsPage() {
         </div>
 
         <div className="bg-white rounded-2xl p-4 sm:p-5 mb-6 text-[13px] text-[#555] leading-relaxed">
-          Тут збираються замовлення людей, які прийшли на сайт після кліку по рекламі Google (до 30 днів від кліку).
+          Тут зібрано до 500 останніх замовлень із рекламними мітками Google. Дата в списку відповідає оформленню замовлення.
+          У Google Ads покупка може відображатися за датою кліку.
           «Ключове слово» — слово з кампанії, на яке спрацювала реклама. Точні пошукові запити видно в Google Ads:
           Кампанії → Аналітика → «Пошукові запити».
         </div>
 
+        <section className="bg-white rounded-2xl p-4 sm:p-5 mb-6 text-sm">
+          <h2 className="font-semibold mb-2">Звірка оплат у магазині</h2>
+          <p>Є код кліку Google і підтверджена оплата · {summary.count} на {summary.amount.toLocaleString('uk-UA')} ₴</p>
+          <p>Післяплата · {summary.cod} на {summary.codAmount.toLocaleString('uk-UA')} ₴</p>
+          <p>Картка Platon · {summary.card} на {summary.cardAmount.toLocaleString('uk-UA')} ₴</p>
+          <p>З рекламною міткою, оплачено без коду кліку · {summary.noClick}. Скасовано або повернено · {summary.cancelled}.</p>
+          {summary.missingTime > 0 && <p className="mt-2 text-amber-900">
+            Для {summary.missingTime} оплат із кодом кліку немає точної дати підтвердження.
+            Автоматичний імпорт попередніх замовлень вимкнено.
+          </p>}
+          <p className="mt-2 text-xs text-[#555]">Код кліку в замовленні не гарантує, що Google Ads зарахував покупку.</p>
+        </section>
         <section className="bg-white rounded-2xl p-4 sm:p-5 mb-6 text-sm">
           <h2 className="font-semibold mb-2">Серверна передача оплат · весь магазин</h2>
           {report ? report.map(r => (
             <p key={r.channel} className="py-1">
               <strong>{r.channel === 'google' ? 'Google Ads' : 'Meta'}</strong>
               {r.enabled ? ' · увімкнено' : ' · вимкнено'}
-              {' · у черзі '}{r.queued}{' · прийнято API '}{r.accepted}
+              {r.feed ? <> · доступно для імпорту за 30 днів {r.available}</> :
+                <> · у черзі {r.queued} · прийнято API {r.accepted}</>}
               <span className={r.review ? 'text-red-700 font-semibold' : ''}>{' · перевірити '}{r.review}</span>
               {r.attention.map(id => (
                 <Link key={id} href={'/admin/orders/' + encodeURIComponent(id)}

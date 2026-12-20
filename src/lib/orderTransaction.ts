@@ -46,6 +46,8 @@ export type CreateOrderResult =
 export async function createOrderWithStock(args: {
   metricVisit?: string | null
   purchaseRoutes?: PurchaseRoute[]
+  adsReceipt?: string | null
+  withdrawalHash?: string | null
   draft: OrderDraft
   lines: OrderLine[]
   /** Подарунки не резервуються: їх запас ведеться вручну, і брак маски
@@ -196,8 +198,8 @@ export async function createOrderWithStock(args: {
       await client.sql`SAVEPOINT analytics`
       try {
         for (const route of args.purchaseRoutes) {
-          await client.sql`INSERT INTO paid_conversions (order_id, channel, destination, agent)
-            VALUES (${orderId}, ${route.channel}, ${route.destination}, ${route.agent})`
+          await client.sql`INSERT INTO paid_conversions (order_id, channel, destination, agent, consent_receipt, withdrawal_hash)
+            VALUES (${orderId}, ${route.channel}, ${route.destination}, ${route.agent}, ${args.adsReceipt ?? null}, ${args.withdrawalHash ?? null})`
         }
       } catch {
         await client.sql`ROLLBACK TO SAVEPOINT analytics`

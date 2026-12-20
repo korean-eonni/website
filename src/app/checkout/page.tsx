@@ -1,5 +1,6 @@
 'use client'
 
+import { withdrawalKey } from '@/lib/privacyClient'
 import { browserChoices, currentVisit } from '@/lib/visitMetrics'
 
 import { useCartPricing, clearSkinPromo } from '@/lib/useSkinPromo'
@@ -589,6 +590,7 @@ export default function CheckoutPage() {
         globeGiftId: globeGift?.productId ?? null,
         expectVita: hasVitaGift(total),
         notes,
+        adsWithdrawal: adsAtCheckout ? withdrawalKey() : null,
         adAttribution: adsAtCheckout ? readAdAttribution() : null,
         // Звідки людина прийшла на сайт (Instagram, Google, прямий захід…) — для адмінки.
         visitSource: adsAtCheckout ? readVisitSource() : null,

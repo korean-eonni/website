@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { browserChoices, lifetime, off, type Choices } from '@/lib/visitMetrics'
-import { clearOptionalData, privacyChange } from '@/lib/privacyClient'
+import { clearOptionalData, privacyChange, retryWithdrawals } from '@/lib/privacyClient'
 import { usePathname } from 'next/navigation'
 import MicrosoftClarity from './MicrosoftClarity'
 import GoogleTag from './GoogleTag'
@@ -49,12 +49,15 @@ export default function StorefrontAnalytics() {
     }
     const sync = (e: StorageEvent) => { if (e.key === privacyChange || !e.key) update() }
     update()
+    retryWithdrawals()
+    window.addEventListener('online',retryWithdrawals)
     window.addEventListener(privacyChange, update)
     window.addEventListener('pageshow', update)
     window.addEventListener('storage', sync)
     document.addEventListener('visibilitychange', update)
     return () => {
       window.clearTimeout(timer)
+      window.removeEventListener('online',retryWithdrawals)
       window.removeEventListener(privacyChange, update)
       window.removeEventListener('pageshow', update)
       window.removeEventListener('storage', sync)

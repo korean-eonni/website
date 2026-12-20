@@ -4,7 +4,9 @@ import { validBasicProof } from '@/lib/skinTestProof'
 import { guestProof } from '@/lib/storefrontOrder'
 import { sanitizeAdAttribution } from '@/lib/adAttribution'
 import { sanitizeVisitSource } from '@/lib/visitSource'
-import { purchaseRoutes } from '@/lib/paidConversions'
+import { createHash } from 'node:crypto'
+import { receipt } from '@/lib/visitMetrics'
+import { feedDestination, purchaseRoutes } from '@/lib/paidConversions'
 import { NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { getSessionByToken, clearCart, userHasOrders, ensureUserSchema } from '@/lib/userStore'
@@ -235,8 +237,14 @@ export async function POST(request: Request) {
       ad_attribution: consent.ads ? sanitizeAdAttribution(data.adAttribution) : null,
       visit_source: consent.ads ? sanitizeVisitSource(data.visitSource) : null,
     }
+    const adsProof = consent.ads && receipt(request.headers.get('cookie') || '')
+    const withdrawal = typeof data.adsWithdrawal === 'string' && /^[a-f0-9-]{36}$/.test(data.adsWithdrawal)
+      ? createHash('sha256').update(data.adsWithdrawal).digest('hex') : null
     const created = await createOrderWithStock({
-      purchaseRoutes: purchaseRoutes(source, request.headers),
+      adsReceipt: adsProof ? 'v1.' + Number(adsProof.analytics) + '1.' + adsProof.time : null,
+      withdrawalHash: adsProof ? withdrawal : null,
+      purchaseRoutes: adsProof ? purchaseRoutes(source, request.headers)
+        .filter(r => r.destination !== feedDestination || !!withdrawal) : [],
       draft: {
         user_id: userId,
         guest_email: userId ? null : (emailNorm || null),
