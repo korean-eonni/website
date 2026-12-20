@@ -1337,7 +1337,7 @@ export default function ProductPage() {
   const { user, discountEligible } = useAuth()
   const { addToCart, items: cartItems } = useCart()
   
-  const initialProduct = useInitialProduct<Product>()
+  const initialProduct = useInitialProduct<Product & { relatedCards?: SimilarProduct[] }>()
   const [product, setProduct] = useState<Product | null>(initialProduct)
 
   // The URL segment arrives percent-encoded — a Cyrillic slug reaches the client
@@ -1346,7 +1346,7 @@ export default function ProductPage() {
   // the server returned is what every later call uses; the route segment is only
   // ever a lookup key, and is merely decoded as a fallback while the fetch runs.
   const productId = product?.id ?? decodeRouteId(routeId)
-  const [similarProducts, setSimilarProducts] = useState<SimilarProduct[]>([])
+  const [similarProducts, setSimilarProducts] = useState<SimilarProduct[]>(initialProduct?.relatedCards ?? [])
   const [reviews, setReviews] = useState<Review[]>([])
   const [reviewRating, setReviewRating] = useState<{ average: number; count: number }>({ average: 0, count: 0 })
   const [loading, setLoading] = useState(!initialProduct)
@@ -1441,7 +1441,9 @@ export default function ProductPage() {
             }
             // Те, що можна купити зараз, — першим.
             list.sort((a, b) => Number(!!a.coming_soon) - Number(!!b.coming_soon))
-            setSimilarProducts(list)
+            const first = initialProduct?.id === data.id ? initialProduct?.relatedCards ?? [] : []
+            const used = new Set(first.map(p => p.id))
+            setSimilarProducts([...first, ...list.filter(p => !used.has(p.id))])
           })().catch(() => {}),
           fetchReviews(data.id).catch(() => {}),
         ])
@@ -1454,7 +1456,7 @@ export default function ProductPage() {
     if (routeId) {
       fetchProduct()
     }
-  }, [routeId])
+  }, [routeId, initialProduct])
 
   if (loading) {
     return (

@@ -24,11 +24,11 @@ const deliveryMethods = [
   {
     name: 'Нова Пошта',
     icon: '🚚',
-    description: 'Найпопулярніший спосіб доставки',
+    description: 'Орієнтовні тарифи для посилки до 2 кг. Строк перевезення рахуємо з дня відправлення.',
     options: [
       { type: 'До відділення', time: '1-3 дні', price: 'від 70 ₴' },
-      { type: 'До поштомату', time: '1-3 дні', price: 'від 45 ₴' },
-      { type: 'Кур\'єр до дверей', time: '1-2 дні', price: 'від 100 ₴' },
+      { type: 'До поштомату', time: '1-3 дні', price: 'від 80 ₴' },
+      { type: 'Кур\'єр до дверей', time: '1-2 дні', price: 'від 130 ₴' },
     ],
     tone: '#FFE8F0',
   },
@@ -198,6 +198,12 @@ export default function PaymentDeliveryPage() {
                     </div>
                   ))}
                 </div>
+                <p className="mt-5 text-sm leading-6 text-[#47475D]">
+                  До відділення за тарифом «Локал» — 70 ₴, між містами — 90 ₴,
+                  у село чи селище — 120 ₴. За поштомат додається 10 ₴, за кур’єра — 60 ₴.
+                  Остаточна вартість залежить від адреси, ваги, розмірів і оголошеної вартості посилки.
+                  {' '}<a className="underline" href="https://novaposhta.ua/shipping-cost/" target="_blank" rel="noopener noreferrer">Тарифи Нової пошти</a>
+                </p>
               </div>
             ))}
           </div>

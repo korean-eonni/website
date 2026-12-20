@@ -12,6 +12,14 @@ export const revalidate = 3600 // refresh feed hourly
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://eonni.com.ua').trim().replace(/\/$/, '')
 
 // Merchant Center only. The storefront and stock are independent of this list.
+// Matches the separate new, sealed devices policy configured in Merchant Center.
+const returnableDevices = new Set([
+  'medicube-age-r-booster-pro-косметологічн-105',
+  'medicube-age-r-booster-pro-x2-pink-мульт-104',
+  'medicube-age-r-booster-pro-x2-zo-friends-103',
+  'medicube-age-r-booster-pro-косметологічн-106'
+])
+
 const excludedMerchantOffers = new Set([
   'ce81910d-f4f4-48c2-ae0f-bd3ba03741bc',
   'cj-wellcare-melamate-gummy-жувальні-марм-139',
@@ -92,6 +100,7 @@ export async function GET(request: Request) {
       // Unknown isn't the same as never assigned. Only our own assembled
       // gift sets lack a manufacturer identifier for the complete set.
       const attributes = [
+        returnableDevices.has(p.id) && /booster pro/i.test(p.name) ? '<g:return_policy_label>eonni_14_days</g:return_policy_label>' : '',
         gtin ? `<g:gtin>${gtin}</g:gtin>` :
           shopSet(p) ? '<g:identifier_exists>no</g:identifier_exists>' : '',
         ...additional.map(url => `<g:additional_image_link>${escapeXml(url)}</g:additional_image_link>`),

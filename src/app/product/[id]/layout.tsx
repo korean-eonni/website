@@ -1,3 +1,4 @@
+import { relatedCards } from '@/lib/relatedCards'
 import { listingTitle } from '@/lib/merchantListing'
 import { merchantPhotos } from '@/lib/merchantPhotos'
 import { cache } from 'react'
@@ -107,6 +108,7 @@ export default async function ProductLayout({ params, children }: Props) {
       const pub: Record<string, unknown> = JSON.parse(JSON.stringify(product))
       for (const col of PRIVATE_PRODUCT_COLUMNS) delete pub[col]
       pub.discount_eligible = qualifiesForDiscount(product)
+      pub.relatedCards = await relatedCards(product.id).catch(() => [])
       initialProduct = pub
       const image = product.image_url || product.image_path || `${SITE_URL}/logo.svg`
       const productUrl = `${SITE_URL}/product/${encodeURIComponent(product.id)}`
