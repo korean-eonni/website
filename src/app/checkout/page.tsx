@@ -919,7 +919,9 @@ export default function CheckoutPage() {
                       <PhoneInput ref={phoneRef} id="contact-phone" name="phone" value={phone} onChange={setPhone} required showError={phoneChecked} />
                     </div>
 
-                    <RegisterOffer email={email} />
+                    {firstOrderSavings > 0 && (
+                      <RegisterOffer email={email} savings={firstOrderSavings} />
+                    )}
 
                     <button
                       onClick={handleNextStep}

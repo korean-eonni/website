@@ -6,11 +6,11 @@ import { sanitizeVisitSource } from '@/lib/visitSource'
 import { purchaseRoutes } from '@/lib/paidConversions'
 import { NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
-import { getSessionByToken, clearCart, ensureUserSchema } from '@/lib/userStore'
+import { getSessionByToken, clearCart, userHasOrders, ensureUserSchema } from '@/lib/userStore'
 import { getProduct, ensureProductSchema } from '@/lib/productStore'
 import { createOrderWithStock } from '@/lib/orderTransaction'
 import { expireStaleReservations, releaseOwnPendingReservations } from '@/lib/reservation'
-import { discountableSubtotal } from '@/lib/memberDiscount'
+import { discountableSubtotal, DISCOUNT_FOR_EVERYONE, MEMBER_DISCOUNT_LABEL, memberDiscountForLines } from '@/lib/memberDiscount'
 import { giftMasksForSubtotal } from '@/lib/giftMasks'
 import { globeGiftById } from '@/lib/globeGift'
 import { giftProductIdFor, normalizePromoCode, promoGiftFor, PROMO_MIN_SUBTOTAL } from '@/lib/promoCodes'
@@ -189,8 +189,17 @@ export async function POST(request: Request) {
         }]
       : []
 
-    // Only server-calculated Skin Test offers apply, irrespective of registration.
+    // Покупця вже визначено вище (cartSession / userId) — потрібен і для знижок:
+    // бути залогіненим саме по собі дає знижку, тож від цього залежить сума.
+
+    // Discounts are decided here, from the session and a fixed rule set — never
+    // from anything the client sends, so a tampered request can't invent its own.
+    // One skin-test offer can stack with the first-order member discount.
     const promoCode = typeof data.promoCode === 'string' ? data.promoCode.trim() : ''
+    // Знижка зареєстрованим діє ЛИШЕ на перше замовлення — якщо в клієнта вже
+    // є хоч одне, вона не застосовується.
+    const firstOrder = DISCOUNT_FOR_EVERYONE || (userId ? !(await userHasOrders(userId)) : false)
+    const memberDiscount = firstOrder ? memberDiscountForLines(lines) : 0
     const promoItemIds: string[] = Array.isArray(data.promoItems)
       ? data.promoItems.filter((id: unknown) => typeof id === 'string' && id.length > 0)
       : []
@@ -200,9 +209,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Не вдалося підтвердити знижку 5%. Відкрийте результат Skin Test і повторно додайте основний набір.' }, { status: 409 })
     }
     let promoNote = ''
-    if (promoDiscount > 0) {
-      totalAmount -= promoDiscount
-      promoNote = ` | Промокод ${promoCode}: −${promoCode === 'SKINTEST5' ? 5 : 10}% (−₴${promoDiscount})`
+    const discount = memberDiscount + promoDiscount
+    if (discount > 0) {
+      totalAmount = totalAmount - discount
+      if (memberDiscount > 0) promoNote += ` | ${MEMBER_DISCOUNT_LABEL} (−₴${memberDiscount})`
+      if (promoDiscount > 0) promoNote += ` | Промокод ${promoCode}: −${promoCode === 'SKINTEST5' ? 5 : 10}% (−₴${promoDiscount})`
     }
 
     // Резерв залишків, саме замовлення та його позиції — однією транзакцією.

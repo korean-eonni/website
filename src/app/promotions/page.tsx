@@ -3,18 +3,17 @@ import Footer from '@/components/layout/Footer'
 import FloatingIcons from '@/components/FloatingIcons'
 import Link from 'next/link'
 import type { Metadata } from 'next'
-import { VITA_NAME, VITA_THRESHOLD } from '@/lib/vitaGift'
 import { FREE_SHIPPING_THRESHOLD } from '@/lib/shipping'
 import { GIFT_MASKS_ENABLED, GIFT_THRESHOLD } from '@/lib/giftMasks'
 
 export const metadata: Metadata = {
   alternates: { canonical: '/promotions' },
   title: { absolute: 'Акції та подарунки | eonni — корейська косметика' },
-  description: `${GIFT_MASKS_ENABLED ? `Маска Medicube у подарунок за кожні ${GIFT_THRESHOLD} ₴, б` : 'Б'}езкоштовна доставка від ${FREE_SHIPPING_THRESHOLD} ₴ і знижки 5% та 10% на набори після Skin Test.`,
+  description: `${GIFT_MASKS_ENABLED ? `Маска Medicube у подарунок за кожні ${GIFT_THRESHOLD} ₴, б` : 'Б'}езкоштовна доставка від ${FREE_SHIPPING_THRESHOLD} ₴, −10% на перше замовлення для зареєстрованих і знижки 5% та 10% на набори після Skin Test.`,
   openGraph: {
     images: DEFAULT_OG_IMAGES,
     title: 'Акції та подарунки | eonni',
-    description: `Подарунки, безкоштовна доставка від ${FREE_SHIPPING_THRESHOLD} ₴ і знижки після Skin Test.`,
+    description: `Подарунки, безкоштовна доставка від ${FREE_SHIPPING_THRESHOLD} ₴ і знижки 10%.`,
     type: 'website',
     locale: 'uk_UA',
   },
@@ -37,17 +36,24 @@ const allPromos = [
     cta: { label: 'Умови доставки', href: '/payment-delivery' },
   },
   {
+    icon: '✨',
+    tone: '#F5F3FF',
+    title: '−10% на перше замовлення',
+    text: 'Зареєструйтеся на сайті, і на ваше перше замовлення діятиме знижка 10%. Під час оформлення ми автоматично застосуємо її до всіх товарів, крім набору Medicube Rosemary PDRN Set.',
+    cta: { label: 'Зареєструватися', href: '/account' },
+  },
+  {
     icon: '🧴',
     tone: '#FFF7E0',
     title: '−5% на основний набір і −10% на повний після Skin Test',
-    text: 'Пройдіть Skin Test і натисніть «Додати весь набір зі знижкою». Для основного набору діє знижка 5% на один комплект засобів. За повний набір ви отримаєте знижку 10% на всі товари в кошику, крім набору Medicube Rosemary PDRN Set. Залиште всі засоби з вибраного набору в кошику. Знижки за два набори не сумуються.',
+    text: 'Пройдіть Skin Test і натисніть «Додати весь набір зі знижкою». Для основного набору діє знижка 5% на один комплект засобів. За повний набір ви отримаєте знижку 10% на всі товари в кошику, крім набору Medicube Rosemary PDRN Set. Залиште всі засоби з вибраного набору в кошику. Знижки за два набори не сумуються, але кожну можна поєднати зі знижкою на перше замовлення після реєстрації.',
     cta: { label: 'Пройти тест', href: '/skin-test' },
   },
   {
     icon: '🎀',
     tone: '#FFE8F0',
-    title: 'Подарунки до замовлення',
-    text: `До кожного замовлення додаємо пробники або подарунки. До замовлень від ${VITA_THRESHOLD} ₴ після знижок за наявності додаємо ще й ${VITA_NAME}. Перевірте подарунок у кошику перед оплатою. Реєстрація не потрібна.`,
+    title: 'Мініатюри, пробники та подарунки в кожній коробочці',
+    text: 'У кожне замовлення ми кладемо мініатюри, пробники та приємні подарунки. Так ви можете спробувати нові засоби, перш ніж купити повний об’єм.',
     cta: { label: 'Перейти до каталогу', href: '/catalog' },
   },
 ]

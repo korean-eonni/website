@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { loadSession } from '@/lib/sessionBootstrap'
-import { MEMBER_DISCOUNT_RATE } from '@/lib/memberDiscount'
+import { DISCOUNT_FOR_EVERYONE } from '@/lib/memberDiscount'
 
 type AuthUser = {
   id: string
@@ -18,9 +18,9 @@ type AuthContextType = {
   loading: boolean
   /** Logged-in customer. */
   isMember: boolean
-  /** Уже робив замовлення. */
+  /** Уже робив замовлення — знижка на перше замовлення вичерпана. */
   hasOrders: boolean
-  /** Має право на знижку, якщо діє акція і клієнт залогінений і це його перше замовлення. */
+  /** Має право на знижку 10%: залогінений і це його перше замовлення. */
   discountEligible: boolean
   refresh: () => Promise<void>
 }
@@ -80,7 +80,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, isMember: !!user, hasOrders, discountEligible: MEMBER_DISCOUNT_RATE > 0 && (!!user && !hasOrders), refresh }}
+      value={{ user, loading, isMember: !!user, hasOrders, discountEligible: DISCOUNT_FOR_EVERYONE || (!!user && !hasOrders), refresh }}
     >
       {children}
     </AuthContext.Provider>

@@ -14,7 +14,7 @@ import PromoCodeBox, { PromoGiftRow, VitaGiftRow, GlobeGiftRow, GlobeGiftWaiting
 
 export default function CartPage() {
   const { items, itemCount, subtotal, loading, updateQuantity, removeItem, clearCart, giftMasks } = useCart()
-  const { discountEligible } = useAuth()
+  const { isMember, discountEligible } = useAuth()
 
   // Повідомлення, з яким checkout повернув покупця сюди: там перед показом
   // форми ще раз перевіряють наявність кожного товару.
@@ -306,6 +306,19 @@ export default function CartPage() {
                     </div>
                   </div>
 
+                  {!isMember && firstOrderSavings > 0 && (
+                    <div className="mt-4 p-4 bg-[#FFE8F0] rounded-lg">
+                      <p className="text-[14px] text-[#B03060]">
+                        <span className="font-semibold">Зареєструйтеся та отримайте знижку 10% на перше замовлення</span>. Ви б
+                        зекономили ₴
+                        {firstOrderSavings.toFixed(0)}
+                        .{' '}
+                        <Link href="/account" className="underline font-semibold hover:text-black">
+                          Увійти або зареєструватися
+                        </Link>
+                      </p>
+                    </div>
+                  )}
 
                   {subtotal < FREE_SHIPPING_THRESHOLD && (
                     <div className="mt-4 p-4 bg-[#FEF3C7] rounded-lg">
