@@ -164,7 +164,7 @@ export async function createOrderWithStock(args: {
                 (SELECT cost_price FROM products WHERE id = ${line.productId}),
                 (SELECT original_price FROM products WHERE id = ${line.productId}), ${line.discountTotal},
                 (SELECT suggestion_visit FROM cart_items
-                 WHERE ${first} AND product_id = ${line.productId} AND suggestion_visit IS NOT NULL
+                 WHERE ${first} AND product_id = ${line.productId} AND suggestion_visit = ${args.metricVisit ?? null}::uuid
                    AND (user_id = ${draft.user_id} OR (user_id IS NULL AND session_id = ${ownerSession}))
                  ORDER BY created_at DESC LIMIT 1))
       `

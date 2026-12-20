@@ -1,9 +1,10 @@
 import { sql } from '@vercel/postgres'
-import { validVisit } from '@/lib/visitMetrics'
+import { validVisit, requestChoices } from '@/lib/visitMetrics'
 import { ensureUserSchema } from '@/lib/userStore'
 import { isReviewedAddOn, shortTitle } from '@/lib/cartSuggestions'
 
 export async function POST(request: Request) {
+  if (!requestChoices(request.headers).analytics) return new Response(null, { status: 204 })
   const invalid = () => new Response(null, { status: 400 })
   if (request.headers.get('sec-fetch-site') === 'cross-site' ||
     !request.headers.get('content-type')?.startsWith('application/json') ||

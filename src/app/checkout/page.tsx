@@ -1,6 +1,6 @@
 'use client'
 
-import { currentVisit } from '@/lib/visitMetrics'
+import { browserChoices, currentVisit } from '@/lib/visitMetrics'
 
 import { useCartPricing, clearSkinPromo } from '@/lib/useSkinPromo'
 import { PromoGiftRow, VitaGiftRow, GlobeGiftRow } from '@/components/cart/PromoGift'
@@ -562,6 +562,7 @@ export default function CheckoutPage() {
     setLoading(true)
 
     try {
+      const adsAtCheckout = !!browserChoices()?.ads
       const orderData = {
         firstName,
         lastName,
@@ -588,9 +589,9 @@ export default function CheckoutPage() {
         globeGiftId: globeGift?.productId ?? null,
         expectVita: hasVitaGift(total),
         notes,
-        adAttribution: readAdAttribution(),
+        adAttribution: adsAtCheckout ? readAdAttribution() : null,
         // Звідки людина прийшла на сайт (Instagram, Google, прямий захід…) — для адмінки.
-        visitSource: readVisitSource(),
+        visitSource: adsAtCheckout ? readVisitSource() : null,
         // Send ONLY product id + quantity. Server re-fetches prices and
         // computes the total — never trust client-supplied amounts.
         items: items.map(item => ({
@@ -633,7 +634,7 @@ export default function CheckoutPage() {
       const { orderId, vitaGift } = await res.json()
       if (vitaGift) refreshVita()
       funnel('add_payment_info', { payment_type:paymentMethod, value:total })
-      rememberOrder(orderId, paymentMethod, total)
+      rememberOrder(orderId, paymentMethod, total, adsAtCheckout)
 
       // Промокод-подарунок, подарунок з кулі й знижка Skin Test «витрачаються» замовленням.
       // Для оплати карткою — лише після успішної оплати (на сторінці «Дякуємо»), щоб

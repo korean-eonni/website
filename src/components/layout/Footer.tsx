@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import Image from 'next/image'
+import PrivacyPanel from '@/components/analytics/PrivacyPanel'
 import Magnetic from '@/components/ui/Magnetic'
 import SnowDrift from '@/components/winter/SnowDrift'
 
@@ -236,6 +237,7 @@ export default function Footer() {
             </div>
           </div>
         </div>
+        <PrivacyPanel />
       </div>
     </footer>
   )

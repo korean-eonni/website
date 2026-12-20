@@ -1,6 +1,6 @@
 'use client'
 
-import { trackStep } from '@/lib/visitMetrics'
+import { browserChoices, trackStep } from '@/lib/visitMetrics'
 import { useEffect } from 'react'
 import { usePathname } from 'next/navigation'
 import { GOOGLE_ADS_PURCHASE_SEND_TO } from '@/components/analytics/GoogleTag'
@@ -56,6 +56,7 @@ const valid = /^ORD-[A-Z0-9]+-[A-Z0-9]+$/
 export function funnel(event: string, params: Record<string,unknown>) {
   try {
     if (event === 'view_item' || event === 'begin_checkout') trackStep(event)
+    if (!browserChoices()?.ads) return
     const w = window as Window & { dataLayer?: unknown[] }
     w.dataLayer = w.dataLayer || []
     w.dataLayer.push({ ecommerce: null })
@@ -63,10 +64,11 @@ export function funnel(event: string, params: Record<string,unknown>) {
   } catch { /* Analytics must never interrupt checkout. */ }
 }
 
-export function rememberOrder(id: string, method: string, value: number) {
+export function rememberOrder(id: string, method: string, value: number, adsAtCheckout: boolean) {
   if (!valid.test(id)) return
-  funnel('order_created', { transaction_id:id, payment_type:method, value })
+  if (adsAtCheckout) funnel('order_created', { transaction_id:id, payment_type:method, value })
   try {
+    if (adsAtCheckout && browserChoices()?.ads) localStorage.setItem('eonni:ads-order:' + id, '1')
     localStorage.setItem(prefix + id, String(Date.now()))
     window.dispatchEvent(new Event('eonni:order-created'))
   } catch {}
@@ -74,16 +76,18 @@ export function rememberOrder(id: string, method: string, value: number) {
 
 async function check(id: string) {
   const key = prefix + id
+  const marker = 'eonni:ads-order:' + id
+  const done = () => { localStorage.removeItem(key); localStorage.removeItem(marker) }
   const since = Number(localStorage.getItem(key))
-  if (!since || Date.now() - since > 60 * 86400000) return localStorage.removeItem(key)
+  if (!since || Date.now() - since > 60 * 86400000) return done()
   const res = await fetch('/api/orders/' + id, { cache:'no-store' })
   if (!res.ok) return
   const data = await res.json()
   const o: Order = data.order
   if (data.adminView || !o || o.limited || o.id !== id || !localStorage.getItem(key)) return
   if (o.status === 'cancelled' || ['failed','refunded'].includes(o.payment_status)) {
-    funnel(o.payment_status === 'refunded' ? 'refunded' : 'cancelled', { transaction_id:id })
-    return localStorage.removeItem(key)
+    if (localStorage.getItem(marker)) funnel(o.payment_status === 'refunded' ? 'refunded' : 'cancelled', { transaction_id:id })
+    return done()
   }
   const value = Number(o.total_amount)
   if (o.payment_status !== 'paid' || !(value > 0)) return
@@ -93,8 +97,9 @@ async function check(id: string) {
   const params = { value, currency:'UAH', transaction_id:id }
   if (!localStorage.getItem(google) && !localStorage.getItem(meta)) {
     window.dispatchEvent(new CustomEvent('eonni:paid', { detail:o }))
-    funnel('payment_confirmed', { ...params, payment_type:o.payment_method })
+    if (localStorage.getItem(marker)) funnel('payment_confirmed', { ...params, payment_type:o.payment_method })
   }
+  if (!browserChoices()?.ads || !localStorage.getItem(marker)) return done()
   // A channel delegated at checkout stays server-owned across visits and retries.
   if (data.serverChannels?.includes('google')) localStorage.setItem(google,'1')
   if (data.serverChannels?.includes('meta')) localStorage.setItem(meta,'1')
@@ -107,7 +112,7 @@ async function check(id: string) {
     value, currency:'UAH', content_type:'product',
     content_ids:data.items.filter((i:{price:number}) => Number(i.price)>0).map((i:{product_id:string}) => i.product_id),
   },id)) localStorage.setItem(meta,'1')
-  if (localStorage.getItem(google) && localStorage.getItem(meta)) localStorage.removeItem(key)
+  if (localStorage.getItem(google) && localStorage.getItem(meta)) done()
 }
 
 export default function PurchaseTracker() {

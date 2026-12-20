@@ -1,4 +1,4 @@
-import { validVisit } from '@/lib/visitMetrics'
+import { validVisit, requestChoices } from '@/lib/visitMetrics'
 import { isReviewedAddOn, shortTitle } from '@/lib/cartSuggestions'
 import { qualifiesForDiscount } from '@/lib/memberDiscount'
 import { NextResponse } from 'next/server'
@@ -176,7 +176,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: tooManyMessage(stock, existing) }, { status: 409 })
     }
 
-    const visit = validVisit(body.metricVisit)
+    const visit = requestChoices(request.headers).analytics ? validVisit(body.metricVisit) : null
     const suggestion = visit && body.fromSuggestion === true && quantity === 1 && !existing &&
       isReviewedAddOn(shortTitle(p.name)) ? visit : null
     await addToCart(sessionId, productId, quantity, userId, suggestion)

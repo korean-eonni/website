@@ -1,4 +1,4 @@
-import { validVisit } from '@/lib/visitMetrics'
+import { validVisit, requestChoices } from '@/lib/visitMetrics'
 import { skinDiscount } from '@/lib/skinTestPricing'
 import { validBasicProof } from '@/lib/skinTestProof'
 import { guestProof } from '@/lib/storefrontOrder'
@@ -230,9 +230,10 @@ export async function POST(request: Request) {
     await ensureUserSchema()
     await ensurePromoSchema()
 
+    const consent = requestChoices(request.headers)
     const source = {
-      ad_attribution: sanitizeAdAttribution(data.adAttribution),
-      visit_source: sanitizeVisitSource(data.visitSource),
+      ad_attribution: consent.ads ? sanitizeAdAttribution(data.adAttribution) : null,
+      visit_source: consent.ads ? sanitizeVisitSource(data.visitSource) : null,
     }
     const created = await createOrderWithStock({
       purchaseRoutes: purchaseRoutes(source, request.headers),
@@ -262,7 +263,7 @@ export async function POST(request: Request) {
         cart_session: cartSession,
         ...source,
       },
-      metricVisit: validVisit(data.metricVisit),
+      metricVisit: consent.analytics ? validVisit(data.metricVisit) : null,
       lines: lines.map((line, i) => ({ ...line, discountTotal: allocations[i] })),
       gifts: [
         ...giftLines.map((g) => ({ productId: g.productId, name: g.name, image: g.image })),

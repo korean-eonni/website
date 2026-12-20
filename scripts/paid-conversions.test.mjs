@@ -83,8 +83,9 @@ test('only explicit acknowledgments count, transient errors retry, ambiguous res
 })
 
 test('browser retains payment notifications, independently suppresses server-owned channels', async () => {
-  for (const serverChannels of [[],['google'],['meta'],['google','meta']]) {
+  for (const [ads,atCheckout] of [[false,true],[true,false],[true,true]]) for (const serverChannels of [[],['google'],['meta'],['google','meta']]) {
     const storage = new Map([['eonni:await:' + order.id, String(Date.now())]])
+    if (atCheckout) storage.set('eonni:ads-order:' + order.id,'1')
     const events = []
     const source = readFileSync(new URL('../src/components/analytics/PurchaseTracker.tsx', import.meta.url),'utf8')
     const js = ts.transpileModule(source + '\nexport { check }', {compilerOptions:{
@@ -92,13 +93,13 @@ test('browser retains payment notifications, independently suppresses server-own
     }}).outputText
     const out = {}
     const run = new Function('exports','require','fetch','localStorage','window',js)
-    run(out, () => ({metaTrack:() => events.push('meta')}), async () =>
+    run(out, () => ({browserChoices:() => ({ads}),metaTrack:() => events.push('meta')}), async () =>
       Response.json({order,items:[],serverChannels}), {
       getItem:k => storage.get(k), setItem:(k,v) => storage.set(k,v), removeItem:k => storage.delete(k),
     }, {dispatchEvent:e => events.push(e.type), gtag:() => events.push('google')})
     await out.check(order.id)
     await out.check(order.id)
-    assert.deepEqual(events,['eonni:paid', ...['google','meta'].filter(c => !serverChannels.includes(c))])
+    assert.deepEqual(events,['eonni:paid', ...['google','meta'].filter(c => ads && atCheckout && !serverChannels.includes(c))])
     assert.equal(storage.has('eonni:await:' + order.id),false)
   }
 })
