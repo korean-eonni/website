@@ -53,8 +53,8 @@ export default function ReturnsExchangePage() {
               Як повернути або обміняти товар
             </h1>
             <p className="mt-6 text-black font-gilroy text-[16px] leading-[24px] sm:text-[18px] sm:leading-[28px]">
-              Помітили помилку до відправлення? Напишіть нам одразу, щоб ми встигли перевірити замовлення.
-              Якщо вже отримали посилку, звірте назву, об’єм і комплект до першого використання.
+              Тут ви знайдете умови обміну товару належної якості, відмови від онлайн-покупки
+              та звернення у разі недоліку.
             </p>
             <p className="mt-4 text-[#4348AE] flex flex-wrap gap-x-5 gap-y-2 underline underline-offset-4">
               <a href="mailto:eonnisupport@gmail.com">eonnisupport@gmail.com</a>
@@ -75,9 +75,9 @@ export default function ReturnsExchangePage() {
               <p className="text-[14px] text-[#666666]">звичайний строк для повідомлення про відмову від онлайн-покупки</p>
             </div>
             <div className="rounded-[20px] bg-[#E2F9FF] p-6 border border-[#E5E5E5] text-center">
-              <div className="text-4xl mb-3">📦</div>
-              <p className="font-bebas uppercase text-[28px] text-black">До першого використання</p>
-              <p className="text-[14px] text-[#666666]">звірте модель, розмір і комплектацію</p>
+              <div className="text-4xl mb-3">💳</div>
+              <p className="font-bebas uppercase text-[28px] text-black">Повернення коштів</p>
+              <p className="text-[14px] text-[#666666]">строк залежить від підстави повернення</p>
             </div>
             <div className="rounded-[20px] bg-[#E2F9FF] p-6 border border-[#E5E5E5] text-center">
               <div className="text-4xl mb-3">💬</div>
@@ -158,12 +158,6 @@ export default function ReturnsExchangePage() {
                   </li>
                 ))}
               </ul>
-              <div className="mt-6 p-4 rounded-[12px] bg-[#FFF8E9] border border-[#FFE0B2]">
-                <p className="text-[13px] text-[#666666]">
-                  <strong>Косметика.</strong> Звірте склад, назву та об’єм до відкриття захисної мембрани.
-                  Якщо сумніваєтеся у виборі, напишіть нам перед нанесенням засобу.
-                </p>
-              </div>
             </div>
           </div>
         </div>
@@ -172,7 +166,6 @@ export default function ReturnsExchangePage() {
       <section id="warranty" className="scroll-mt-28 px-6 sm:px-8 pt-14">
         <div className="mx-auto max-w-[940px] space-y-4 text-[16px] leading-6 text-[#34344D]">
           <h2 className="font-bebas text-4xl text-black">Пристрої, гарантія та недоліки</h2>
-          <p><strong>Medicube Booster Pro та X2.</strong> Звірте модель, колір, комплект і серійний номер, якщо він є. Збережіть документи та аксесуари. Якщо плануєте відмовитися від покупки, утримайтеся від процедур на шкірі. Огляд і перевірка відрізняються від користування приладом для догляду.</p>
           <p>{returns.warranty}</p>
           <p>{returns.defect}</p>
           <p>Якщо прилад не працює, опишіть несправність. Можна додати коротке відео. Для перевірки якості ми можемо попросити передати прилад. Ви маєте право брати участь у перевірці особисто або через представника.</p>

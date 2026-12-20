@@ -19,7 +19,6 @@ import { metaTrack } from '@/lib/metaPixel'
 import Footer from '@/components/layout/Footer'
 import Image from 'next/image'
 import Link from 'next/link'
-import OrderTerms from '@/components/OrderTerms'
 import PhoneInput from '@/components/ui/PhoneInput'
 import { phoneError } from '@/lib/phone'
 import { readAdAttribution } from '@/lib/adAttribution'
@@ -705,7 +704,6 @@ export default function CheckoutPage() {
               <p className="mt-4 font-gilroy text-[16px] leading-[24px] text-[#444]">
                 Найближчим часом з вами звʼяжеться наш менеджер для уточнення інформації.
               </p>
-              <OrderTerms />
               <Link
                 href="/catalog"
                 className="mt-8 inline-flex h-[50px] px-8 items-center justify-center bg-[#4348AE] text-white font-semibold rounded-lg hover:bg-[#373B8A] transition-colors"
@@ -1278,25 +1276,6 @@ export default function CheckoutPage() {
                 {/* Step 3: Payment */}
                 {step === 3 && (
                   <div>
-                    <div className="mb-4 rounded-2xl border border-[#DCD4F5] bg-white/70 p-4 sm:p-5">
-                      <div className="flex items-center justify-between gap-3">
-                        <h3 className="font-bebas text-[22px] leading-none text-black">Перевірте товари</h3>
-                        <Link href="/cart" className="text-sm text-[#4348AE] underline">Змінити кошик</Link>
-                      </div>
-                      <p className="mt-2 text-sm text-[#454565]">
-                        {items.some(i => /booster pro/i.test(i.product?.name ?? ''))
-                          ? 'Звірте модель Booster Pro, колір, комплектацію й кількість.'
-                          : 'Звірте назву, об’єм і кількість. Зверніть увагу, чи обрали ви одну штуку, чи набір.'}
-                      </p>
-                      <ul className="mt-2 divide-y divide-[#DCD4F5] text-sm lg:hidden">
-                        {items.map(i => (
-                          <li key={i.id} className="flex gap-3 py-2">
-                            <span className="shrink-0 font-semibold">{i.quantity} ×</span>
-                            <span className="min-w-0 break-words">{i.product?.name}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
                     {/* 13.12.2026: коротке зведення даних перед підтвердженням — з можливістю змінити. */}
                     <div className="mb-8 rounded-[16px] border border-[#DCD4F5] bg-white/70 p-4 sm:p-5">
                       <div className="flex items-center justify-between gap-3 mb-3">
@@ -1439,14 +1418,6 @@ export default function CheckoutPage() {
                       <p className="mt-1 text-sm text-[#454565]">{freeShipping ? 'Безкоштовна доставка' : 'Доставка за тарифами Нової пошти'}</p>
                       {paymentMethod === 'cash_on_delivery' && <p className="text-sm text-[#454565]">Окремо за післяплату ≈ {(20 + total * 0.02).toFixed(2)} ₴</p>}
                     </div>
-                    <OrderTerms summary={{
-                      lines: items.map(i => i.quantity + ' × ' + (i.product?.name ?? 'Товар') + ' — ' + ((i.product?.sale_price ?? 0) * i.quantity).toFixed(2) + ' грн до знижок на замовлення'),
-                      total,
-                      payment: paymentMethod === 'cash_on_delivery'
-                        ? 'Післяплата. Додаткова комісія орієнтовно ' + (20 + total * 0.02).toFixed(2) + ' грн'
-                        : paymentMethod === 'platon' ? 'Оплата карткою онлайн' : 'Оплата за реквізитами за погодженням із менеджером',
-                      delivery: freeShipping ? 'Безкоштовна доставка' : 'Доставка за тарифами Нової пошти залежно від напрямку, способу й параметрів посилки',
-                    }} />
                     <div className="mt-4 flex items-stretch gap-2 sm:mt-8 sm:gap-4">
                       <button
                         disabled={loading}
@@ -1495,8 +1466,7 @@ export default function CheckoutPage() {
                         </span>
                       </div>
                       <div className="flex-grow min-w-0">
-                        <p className="text-[13px] text-black break-words">{item.product?.name}</p>
-                        <p className="text-[13px] text-[#454565]">Кількість — {item.quantity}</p>
+                        <p className="text-[13px] text-black line-clamp-2">{item.product?.name}</p>
                         <PriceException product={item.product} />
                         <p className="text-[13px] font-medium mt-1">₴{((item.product?.sale_price || 0) * item.quantity).toFixed(0)}</p>
                       </div>
