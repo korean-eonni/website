@@ -12,7 +12,7 @@ export default function RegisterOffer({ email, savings, rate }: { rate: number; 
         −{rate}% на перше замовлення після реєстрації · економія {savings.toFixed(0)} ₴
       </summary>
       <div className="pb-4">
-        <p className="text-sm mb-4">Щоб отримати знижку, встановіть пароль за посиланням у листі, увійдіть у кабінет і поверніться до цієї вкладки. Акційні товари й товари з фіксованою ціною не беруть участі. Зі Skin Test знижка не сумується. Замовити можна й без реєстрації.</p>
+        <p className="text-sm mb-4">Щоб отримати знижку, встановіть пароль за посиланням у листі, увійдіть у кабінет і поверніться до цієї вкладки. Акційні товари й товари з позначкою «Спеціальна ціна» не беруть участі. Зі Skin Test знижка не сумується. Замовити можна й без реєстрації.</p>
         <EmailRegistration initialEmail={email} key={email} onLogin={() => window.open('/account', '_blank', 'noopener,noreferrer')} />
       </div>
     </details>

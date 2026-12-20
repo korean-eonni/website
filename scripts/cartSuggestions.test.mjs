@@ -84,6 +84,6 @@ test('full Skin Test discount suppresses redundant tier and still counts toward 
 
 test('public labels distinguish a markdown from a fixed price without disclosing cost', () => {
   assert.equal(priceLabel({sale_price:900,original_price:1000}),'Акційна ціна')
-  assert.equal(priceLabel({sale_price:1000,original_price:1000}),'Фіксована ціна')
-  assert.equal(priceLabel({sale_price:1000,original_price:null}),'Фіксована ціна')
+  assert.equal(priceLabel({sale_price:1000,original_price:1000}),'Спеціальна ціна')
+  assert.equal(priceLabel({sale_price:1000,original_price:null}),'Спеціальна ціна')
 })

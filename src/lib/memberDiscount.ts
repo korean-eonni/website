@@ -4,7 +4,7 @@ export const FIRST_TIER = 1500
 export const SECOND_TIER = 2500
 
 export function priceLabel(product: { original_price: number | null; sale_price: number | null }) {
-  return Number(product.original_price) > Number(product.sale_price) ? 'Акційна ціна' : 'Фіксована ціна'
+  return Number(product.original_price) > Number(product.sale_price) ? 'Акційна ціна' : 'Спеціальна ціна'
 }
 export const FIRST_ORDER_TERMS = '−5% від 1 500 грн, −10% від 2 500 грн'
 // Packaging is an order expense, never deducted per item.
