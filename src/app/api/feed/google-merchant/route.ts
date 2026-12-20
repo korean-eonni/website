@@ -10,6 +10,12 @@ export const revalidate = 3600 // refresh feed hourly
 
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://eonni.com.ua').trim().replace(/\/$/, '')
 
+// Merchant Center only. The storefront and stock are independent of this list.
+const excludedMerchantOffers = new Set([
+  'ce81910d-f4f4-48c2-ae0f-bd3ba03741bc',
+  'cj-wellcare-melamate-gummy-жувальні-марм-139',
+])
+
 function escapeXml(value: string): string {
   return value
     .replace(/&/g, '&amp;')
@@ -59,7 +65,7 @@ export async function GET(request: Request) {
   let feedProducts = products.filter(
     // isPurchasable — ще й без «Скоро в наявності» (10.12.2026: такий товар
     // рекламувався як «в наявності», хоча кнопки «Купити» на сайті не було).
-    (p) => p.sale_price && p.sale_price > 0 && isPurchasable(p),
+    (p) => !excludedMerchantOffers.has(p.id) && p.sale_price && p.sale_price > 0 && isPurchasable(p),
   )
   if (limit) {
     feedProducts = [...feedProducts]
