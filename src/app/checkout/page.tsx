@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation'
 import { useCart } from '@/contexts/CartContext'
 import { useAuth } from '@/contexts/AuthContext'
 import RegisterOffer from '@/components/checkout/RegisterOffer'
-import { FIXED_PRICE_NOTE } from '@/lib/memberDiscount'
+import PriceException from '@/components/cart/PriceException'
 import { hasFreeShipping } from '@/lib/shipping'
 import { maxOrderable } from '@/lib/stock'
 import { RESERVATION_MINUTES, RESERVATION_TIMER_ENABLED } from '@/lib/reservationWindow'
@@ -1461,7 +1461,7 @@ export default function CheckoutPage() {
                       </div>
                       <div className="flex-grow min-w-0">
                         <p className="text-[13px] text-black line-clamp-2">{item.product?.name}</p>
-                        {!item.product?.discount_eligible && <p className="text-xs text-[#454565]">{FIXED_PRICE_NOTE}</p>}
+                        <PriceException product={item.product} />
                         <p className="text-[13px] font-medium mt-1">₴{((item.product?.sale_price || 0) * item.quantity).toFixed(0)}</p>
                       </div>
                     </div>

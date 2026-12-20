@@ -1,12 +1,38 @@
 // All thresholds use the current merchandise subtotal, before order discounts.
 export const ROSEMARY_SET_ID = '907da5d6-7d50-4ae7-97ea-18dc3a2706f8'
-export const FIXED_PRICE_NOTE = 'На цей товар додаткова знижка не діє.'
+export const FIRST_TIER = 1500
+export const SECOND_TIER = 2500
+
+export function priceLabel(product: { original_price: number | null; sale_price: number | null }) {
+  return Number(product.original_price) > Number(product.sale_price) ? 'Акційна ціна' : 'Фіксована ціна'
+}
 export const FIRST_ORDER_TERMS = '−5% від 1 500 грн, −10% від 2 500 грн'
 // Packaging is an order expense, never deducted per item.
 export const MIN_REMAINDER = 50
 
 export function firstOrderRate(subtotal: number) {
-  return subtotal >= 2500 ? 10 : subtotal >= 1500 ? 5 : 0
+  return subtotal >= SECOND_TIER ? 10 : subtotal >= FIRST_TIER ? 5 : 0
+}
+
+// Preview the very same basket before and after adding one eligible item.
+// For guests, keep the price without signing in separate from the first-order offer.
+export function previewAddOn(
+  lines: readonly Line[], extra: Line, canClaimFirst: boolean, guest: boolean,
+  skinBefore: number, skinAfter: number, freeFrom: number,
+) {
+  const subtotal = lines.reduce((sum, l) => sum + Number(l.price) * l.quantity, 0)
+  const next = subtotal + Number(extra.price) * extra.quantity
+  const before = orderDiscounts(lines, canClaimFirst, skinBefore)
+  const after = orderDiscounts([...lines, extra], canClaimFirst, skinAfter)
+  const shipping = subtotal < freeFrom && next >= freeFrom
+  const tier = after.memberApplied && after.rate > before.rate && after.discount > before.discount
+  if (!shipping && !tier) return null
+  const total = next - after.discount
+  return {
+    tier: tier ? after.rate : 0, shipping, total, difference: total - (subtotal - before.discount),
+    guestTotal: guest && after.memberApplied ? next - skinAfter : null,
+    excluded: lines.some(line => !line.eligible),
+  }
 }
 
 export function memberPrice(price: number | null | undefined, rate: number): number {

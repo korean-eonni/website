@@ -4,7 +4,9 @@ import { useCartPricing } from '@/lib/useSkinPromo'
 import { useState, useEffect } from 'react'
 import { useCart } from '@/contexts/CartContext'
 import { useAuth } from '@/contexts/AuthContext'
-import { FIXED_PRICE_NOTE, memberPrice } from '@/lib/memberDiscount'
+import CartSuggestion from '@/components/cart/CartSuggestion'
+import PriceException from '@/components/cart/PriceException'
+import { FIRST_TIER, SECOND_TIER, memberPrice } from '@/lib/memberDiscount'
 import { FREE_SHIPPING_THRESHOLD, hasFreeShipping } from '@/lib/shipping'
 import Footer from '@/components/layout/Footer'
 import Image from 'next/image'
@@ -42,7 +44,7 @@ export default function CartPage() {
   )
 
   const {
-    rate, memberApplied, memberDiscount, memberLabel, promoActive, promoLabel, promoDiscount, discount,
+    promo, rate, memberApplied, memberDiscount, memberLabel, promoActive, promoLabel, promoDiscount, discount,
     comparedOffers, firstOrderSavings,
   } = useCartPricing(discountEligible)
   const total = subtotal - discount
@@ -131,7 +133,7 @@ export default function CartPage() {
                           >
                             {item.product?.name}
                           </Link>
-                          {!item.product?.discount_eligible && <p className="mt-1 text-xs text-[#454565]">{FIXED_PRICE_NOTE}</p>}
+                          <PriceException product={item.product} />
                           {unavailableIds.has(item.id) && (
                             <p className="mt-1.5 inline-flex items-center gap-1.5 self-start rounded-full bg-[#FFF4F4] border border-[#F3C6C6] px-2.5 py-1 text-[12px] font-semibold text-[#9B2C2C]">
                               Немає в наявності — приберіть із кошика
@@ -244,6 +246,8 @@ export default function CartPage() {
                   <GlobeGiftInvite />
                 </div>
 
+                <CartSuggestion promo={promo} />
+
                 {/* Clear Cart */}
                 <div className="mt-6 flex items-center justify-between">
                   <Link
@@ -307,7 +311,7 @@ export default function CartPage() {
 
                   {(!isMember || discountEligible) && !promoActive && rate < 10 && items.some(i => i.product?.discount_eligible) && (
                     <p className="mt-3 text-sm text-[#454565]">
-                      До −{rate === 0 ? 5 : 10}% на перше замовлення після входу бракує {(rate === 0 ? 1500 : 2500) - subtotal} грн.
+                      До −{rate === 0 ? 5 : 10}% на перше замовлення після входу бракує {(rate === 0 ? FIRST_TIER : SECOND_TIER) - subtotal} грн.
                       {' '}<Link href="/promotions" className="underline">Умови та винятки</Link>
                     </p>
                   )}

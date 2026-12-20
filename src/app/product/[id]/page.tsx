@@ -4,7 +4,8 @@ import { useInitialProduct } from './InitialProduct'
 import EasyReviewForm from '@/components/reviews/EasyReviewForm'
 import { useAuth } from '@/contexts/AuthContext'
 import { FREE_SHIPPING_THRESHOLD, hasFreeShipping } from '@/lib/shipping'
-import { FIRST_ORDER_TERMS, FIXED_PRICE_NOTE } from '@/lib/memberDiscount'
+import PriceException from '@/components/cart/PriceException'
+import { FIRST_ORDER_TERMS } from '@/lib/memberDiscount'
 import { boxDescription, giftSetSavings } from '@/lib/giftSets'
 import { canRecommend } from '@/lib/miniatures'
 import { GlobeLink } from '@/components/cart/PromoGift'
@@ -1589,7 +1590,7 @@ export default function ProductPage() {
                 </p>
               )}
               <div className="mb-4 text-[13px] text-[#454565]">
-                {!product.discount_eligible ? <p>{FIXED_PRICE_NOTE}</p>
+                {!product.discount_eligible ? <PriceException product={product} />
                   : (!user || discountEligible) ? <p>Перше замовлення після входу · {FIRST_ORDER_TERMS}. <Link href="/promotions" className="underline">Умови</Link></p> : null}
                 {!soldOut && <div className="mt-2 space-y-1 text-sm leading-5">
                   <p>

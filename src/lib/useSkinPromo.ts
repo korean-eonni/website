@@ -41,6 +41,12 @@ export function clearSkinPromo() {
   } catch { /* storage unavailable */ }
 }
 
+export function skinSavingsFor(promo: SkinPromo | null, lines: ReturnType<typeof cartDiscountLines>) {
+  return promo ? skinDiscount(promo.code, promo.ids, lines.map(l => ({
+    id: l.productId, price: l.price ?? null, eligible: l.eligible,
+  })), discountableSubtotal(lines)) : 0
+}
+
 export function useSkinPromo() {
   const { items } = useCart()
   const [promo, setPromo] = useState<SkinPromo | null>(null)
@@ -54,8 +60,7 @@ export function useSkinPromo() {
       window.removeEventListener('storage', refresh)
     }
   }, [])
-  const promoDiscount = promo ? skinDiscount(promo.code, promo.ids,
-    items.map(i => ({ id: i.product_id, price: i.product?.sale_price ?? null, eligible: i.product?.discount_eligible === true })), discountableSubtotal(cartDiscountLines(items))) : 0
+  const promoDiscount = skinSavingsFor(promo, cartDiscountLines(items))
   return {
     promo, promoDiscount, promoActive: promoDiscount > 0,
     promoLabel: promo?.code === 'SKINTEST5' ? 'Основний набір −5%' : 'Знижка за тест шкіри −10%',

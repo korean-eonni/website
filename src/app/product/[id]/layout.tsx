@@ -1,4 +1,5 @@
 import { cache } from 'react'
+import { qualifiesForDiscount } from '@/lib/memberDiscount'
 import { productSearchMetadata } from '@/lib/productSearchMetadata'
 import { boxDescription } from '@/lib/giftSets'
 import { DEFAULT_OG_IMAGES } from '@/lib/ogDefault'
@@ -102,6 +103,7 @@ export default async function ProductLayout({ params, children }: Props) {
       // Для сторінки — без собівартості й постачальника, лише прості значення.
       const pub: Record<string, unknown> = JSON.parse(JSON.stringify(product))
       for (const col of PRIVATE_PRODUCT_COLUMNS) delete pub[col]
+      pub.discount_eligible = qualifiesForDiscount(product)
       initialProduct = pub
       const image = product.image_url || product.image_path || `${SITE_URL}/logo.svg`
       const productUrl = `${SITE_URL}/product/${encodeURIComponent(product.id)}`

@@ -6,7 +6,9 @@ import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import { useCart } from '@/contexts/CartContext'
 import { useAuth } from '@/contexts/AuthContext'
-import { FIXED_PRICE_NOTE, memberPrice } from '@/lib/memberDiscount'
+import CartSuggestion from '@/components/cart/CartSuggestion'
+import PriceException from '@/components/cart/PriceException'
+import { memberPrice } from '@/lib/memberDiscount'
 import Image from 'next/image'
 import Link from 'next/link'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -88,7 +90,7 @@ export default function CartDropdown() {
   }, [flying, flyQueue])
 
   const {
-    rate, memberApplied, memberDiscount, memberLabel, promoActive, promoLabel, promoDiscount, discount,
+    promo, rate, memberApplied, memberDiscount, memberLabel, promoActive, promoLabel, promoDiscount, discount,
   } = useCartPricing(discountEligible)
   const total = subtotal - discount
 
@@ -243,7 +245,7 @@ export default function CartDropdown() {
                       >
                         {item.product?.name}
                       </Link>
-                      {!item.product?.discount_eligible && <p className="mt-1 text-xs text-[#454565]">{FIXED_PRICE_NOTE}</p>}
+                      <PriceException product={item.product} />
                       
                       <div className="flex items-center justify-between mt-2">
                         {/* Quantity Controls */}
@@ -295,6 +297,7 @@ export default function CartDropdown() {
                   </div>
                 ))}
 
+                <CartSuggestion promo={promo} onNavigate={() => setIsOpen(false)} />
                 <div className="px-4"><VitaGiftRow total={total} /><PromoGiftRow compact /><GlobeGiftRow compact /><GlobeGiftInvite compact /></div>
 
                 {/* Gift masks — read-only, one free mask per 1000₴ */}
