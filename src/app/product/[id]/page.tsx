@@ -1710,6 +1710,18 @@ export default function ProductPage() {
               </>
               )}
 
+              {!soldOut && (
+                <div className="mt-4 max-w-[605px] text-sm leading-5 text-[#454565]">
+                  <p>{/booster pro/i.test(product.name)
+                    ? 'Перед покупкою звірте модель, колір і комплектацію. Допоможемо порівняти Booster Pro та X2.'
+                    : 'Маєте сумніви щодо вибору або комплектації? Уточніть деталі до покупки.'}</p>
+                  <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[#4348AE] underline underline-offset-4">
+                    <a href="https://t.me/Eonni_KC" target="_blank" rel="noopener noreferrer">Запитати в Telegram</a>
+                    <Link href="/returns-exchange">Обмін і повернення</Link>
+                  </div>
+                </div>
+              )}
+
               {/* Теги — після кнопок покупки й компактно (13.12.2026): на телефоні
                   великі теги відсували «Додати в кошик» за межі екрана. */}
               {purpose && <details className="mt-4 text-sm sm:hidden"><summary>Повна назва</summary><p className="py-2">{product.name}</p></details>}

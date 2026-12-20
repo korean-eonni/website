@@ -129,7 +129,7 @@ export default function CartPage() {
                         <div className="flex flex-col justify-center">
                           <Link
                             href={`/product/${item.product_id}`}
-                            className="font-gilroy text-[16px] text-black hover:text-[#4348AE] transition-colors line-clamp-2"
+                            className="font-gilroy text-[16px] text-black hover:text-[#4348AE] transition-colors break-words"
                           >
                             {item.product?.name}
                           </Link>

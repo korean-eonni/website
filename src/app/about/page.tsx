@@ -290,8 +290,8 @@ export default function AboutPage() {
                   <p className="mt-2 text-[14px] text-white/70">100% автентична продукція з сертифікатами</p>
                 </div>
                 <div className="rounded-[16px] bg-white/10 p-5">
-                  <p className="font-bebas uppercase text-[22px]">✓ 14 днів на обмін</p>
-                  <p className="mt-2 text-[14px] text-white/70">Простий процес повернення без зайвих питань</p>
+                  <p className="font-bebas uppercase text-[22px]">✓ Обмін і повернення</p>
+                  <p className="mt-2 text-[14px] text-white/70"><Link href="/returns-exchange" className="underline underline-offset-4">Умови для косметики й пристроїв</Link></p>
                 </div>
                 <div className="rounded-[16px] bg-white/10 p-5">
                   <p className="font-bebas uppercase text-[22px]">✓ Швидка доставка</p>

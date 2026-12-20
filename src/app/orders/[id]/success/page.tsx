@@ -9,6 +9,7 @@ import Footer from '@/components/layout/Footer'
 import { useCart } from '@/contexts/CartContext'
 import { useAuth } from '@/contexts/AuthContext'
 import Link from 'next/link'
+import OrderTerms from '@/components/OrderTerms'
 import Image from 'next/image'
 import { forgetPendingPayment } from '@/components/PendingPaymentWatcher'
 
@@ -261,6 +262,8 @@ export default function OrderSuccessPage() {
               </div>
 
               )}
+
+              {order.status !== 'cancelled' && <OrderTerms />}
 
               {/* Actions */}
               <div className="flex flex-col sm:flex-row gap-4 justify-center">
