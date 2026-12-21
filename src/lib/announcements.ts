@@ -6,7 +6,7 @@ import { blackFridayPhase } from '@/lib/promo'
 export function buildAnnouncements(): string[] {
   const bf = blackFridayPhase()
   return [
-    'ПЕРШЕ ЗАМОВЛЕННЯ ПІСЛЯ ВХОДУ · −5% ВІД 1 500 ГРН · −10% ВІД 2 500 ГРН · Є ВИНЯТКИ',
+    'ПЕРШЕ ЗАМОВЛЕННЯ · −5% ВІД 1 500 ГРН · −10% ВІД 2 500 ГРН',
     ...(bf === 'active' ? ['BLACK FRIDAY. ЗНИЖКИ ДО −30%'] : []),
     ...(bf === 'before' ? ['BLACK FRIDAY З 22 ЛИСТОПАДА. ЗНИЖКИ ДО −30%'] : []),
     ...(GIFT_MASKS_ENABLED ? [`ЗА КОЖНІ ${GIFT_THRESHOLD} ГРН — МАСКА MEDICUBE У ПОДАРУНОК`] : []),
