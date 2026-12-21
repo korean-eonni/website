@@ -48,8 +48,20 @@ export function separateTotal(id: string, products: readonly {
   return Math.round(cents) / 100
 }
 
+// A trio has its own percentage discount on the cream and pads. The sheet mask
+// is included free, so it must never increase the comparison price.
+export const medicubeTrios: ReadonlyMap<string, string> = new Map([
+  ['eonni-gift-red-clear-skin', 'Крем і педи Red для шкіри, схильної до висипань'],
+  ['eonni-gift-cica-calm', 'Крем і педи з центелою для заспокоєння шкіри'],
+  ['eonni-gift-pdrn-pink-glow', 'Капсульний крем і гелеві педи з PDRN'],
+  ['eonni-gift-vitamin-c-glow', 'Крем і педи з вітаміном C для сяяння'],
+  ['eonni-gift-kojic-bright', 'Крем і педи з коєвою кислотою та куркумою'],
+  ['eonni-gift-zero-pore', 'Крем і педи Zero Pore для догляду за порами'],
+])
+
 export const GIFT_SET_IDS: ReadonlySet<string> = new Set([
   ...Array.from(fixedGiftIds),
+  ...Array.from(medicubeTrios.keys()),
   'fc8dea72-1b64-42fb-8151-47dd71d0c890', // Подарунковий набір «Глибоке зволоження»
   '2fe3463d-4ee4-4c28-8945-a7e5239828af', // Подарунковий набір «Сяяння та рівний тон»
   'f23f0ef0-d677-462c-b87e-ccc504c7dfdb', // Torriden, Dive-In Set

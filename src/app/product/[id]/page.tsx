@@ -6,7 +6,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { FREE_SHIPPING_THRESHOLD, hasFreeShipping } from '@/lib/shipping'
 import PriceException from '@/components/cart/PriceException'
 import { FIRST_ORDER_TERMS } from '@/lib/memberDiscount'
-import { boxDescription, giftSetSavings, giftMoney, portionSets, fixedGiftIds } from '@/lib/giftSets'
+import { boxDescription, giftSetSavings, giftMoney, portionSets, fixedGiftIds, medicubeTrios } from '@/lib/giftSets'
 import { canRecommend } from '@/lib/miniatures'
 import { GlobeLink } from '@/components/cart/PromoGift'
 import StickyPurchase from '@/components/StickyPurchase'
@@ -535,6 +535,7 @@ function resultsTimeAnswer(clinical?: string | null, name?: string, subcategory?
 // or for passive tools (towel, sponge, brush). For those we show a tailored set
 // of questions with correct, researched answers instead of guessed skincare text.
 type FaqProduct = {
+  id: string
   usage_instructions?: string | null
   fit_skin?: string | null
   clinical_proof?: string | null
@@ -654,6 +655,11 @@ function toolFaqs(p: FaqProduct): FAQItem[] {
 }
 
 function buildFaqs(product: FaqProduct): FAQItem[] {
+  if (medicubeTrios.has(product.id)) return [
+    { question: 'Що входить до боксу?', answer: 'Один повнорозмірний крем, одна банка педів і одна тканинна маска Medicube у подарунок. Усі три засоби вже в наборі.' },
+    { question: 'Як пораховано знижку?', answer: 'Перекреслена ціна — це сума цін крему та педів окремо. Знижка діє на цю суму. Вартість маски до неї не додаємо.' },
+    { question: 'Чи потрібно додавати маску в кошик окремо?', answer: 'Ні, ми покладемо її до боксу. Якщо окремо додати ще одну маску, вона буде додатковою платною позицією.' },
+  ]
   const type = faqProductType(product)
   if (type === 'supplement') return supplementFaqs(product)
   if (type === 'tool') return toolFaqs(product)
@@ -668,7 +674,7 @@ function buildFaqs(product: FaqProduct): FAQItem[] {
 function FAQSection({
   product,
 }: {
-  product: { usage_instructions?: string | null; fit_skin?: string | null; clinical_proof?: string | null; subcategory?: string | null; category?: string | null; name: string }
+  product: FaqProduct
 }) {
   const [openIndex, setOpenIndex] = useState<number | null>(null)
 

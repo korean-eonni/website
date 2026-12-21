@@ -4,6 +4,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useRef, useState } from 'react'
 import { giftMoney } from '@/lib/giftSets'
+import DiscountBadge from '@/components/DiscountBadge'
 import styles from './GiftBanner.module.css'
 
 type Gift = {
@@ -13,6 +14,7 @@ type Gift = {
   price: number
   comparison: number | null
   savings: number
+  discount: number
   detail?: string
   portion: boolean
 }
@@ -57,6 +59,11 @@ export default function GiftSelection({ picks, minimum }: { picks: Gift[][]; min
               {item.id === 'f23f0ef0-d677-462c-b87e-ccc504c7dfdb' &&
                 <Image src={item.image} alt="" fill sizes="(max-width: 699px) 46vw, (max-width: 1400px) 23vw, 318px" />}
               <Image src={item.image} alt="" fill sizes="(max-width: 699px) 46vw, (max-width: 1400px) 23vw, 318px" />
+              {item.discount > 0 && (
+                <div className="absolute left-2 top-2">
+                  <DiscountBadge id={item.id} discount={item.discount} />
+                </div>
+              )}
             </div>
             <h3>{item.title}</h3>
             <p>{item.detail}</p>

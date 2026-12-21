@@ -1,4 +1,4 @@
-import { GIFT_SET_IDS, giftSetSavings, separateTotal, setParts, portionSets } from '@/lib/giftSets'
+import { GIFT_SET_IDS, giftSetSavings, separateTotal, setParts, portionSets, medicubeTrios } from '@/lib/giftSets'
 import { listProducts } from '@/lib/productStore'
 import { isPurchasable } from '@/lib/stock'
 import GiftSelection from './GiftSelection'
@@ -26,7 +26,7 @@ const details: Record<string, string> = {
 }
 
 export default async function GiftBanner() {
-  const products = await listProducts(where, ['id','name','sale_price','original_price','stock_quantity','is_active','coming_soon','image_url','image_path'], { cacheable: true })
+  const products = await listProducts(where, ['id','name','sale_price','original_price','discount_amount','stock_quantity','is_active','coming_soon','image_url','image_path'], { cacheable: true })
     .catch(() => [])
   const cards = products.flatMap(p => {
     const image = p.image_path || p.image_url
@@ -36,7 +36,10 @@ export default async function GiftBanner() {
     const savings = giftSetSavings({ ...p, separate_total })
     const comparison = savings > 0 ? separate_total ?? p.original_price : null
     const title = p.name.match(/«([^»]+)»/)?.[1] || p.name.split(', ').slice(0,2).join(' ')
-    return [{ id:p.id, image, price, comparison, savings, title, detail:details[p.id], portion:portionSets.has(p.id) }]
+    const trio = medicubeTrios.get(p.id)
+    const detail = trio ? trio + ' + маска в подарунок' : details[p.id]
+    const discount = trio && savings > 0 ? Number(p.discount_amount) : 0
+    return [{ id:p.id, image, price, comparison, savings, title, detail, discount, portion:portionSets.has(p.id) }]
   }).sort((a,b) => a.price - b.price)
   if (!cards.length) return null
 
