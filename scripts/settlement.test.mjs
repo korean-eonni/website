@@ -19,10 +19,10 @@ test('Settlement requires a matching successful transaction and exact amount', (
 
 test('Each box saves the difference between its crossed-out price and selling price', () => {
   const cases = [
-    ['7200c410-6a8f-4031-8700-fe1e6ec5cff2',4438,3994,444],
-    ['15dc6bd3-d891-4d63-b042-d58a9ef0c16a',4024,3823,201],
-    ['fc8dea72-1b64-42fb-8151-47dd71d0c890',4422,3980,442],
-    ['2fe3463d-4ee4-4c28-8945-a7e5239828af',4895,4406,489],
+    ['7200c410-6a8f-4031-8700-fe1e6ec5cff2',4249,3824,425],
+    ['15dc6bd3-d891-4d63-b042-d58a9ef0c16a',3835,3643,192],
+    ['fc8dea72-1b64-42fb-8151-47dd71d0c890',4233,3810,423],
+    ['2fe3463d-4ee4-4c28-8945-a7e5239828af',4706,4235,471],
     ['f23f0ef0-d677-462c-b87e-ccc504c7dfdb',2318,2086,232],
     ['907da5d6-7d50-4ae7-97ea-18dc3a2706f8',3399,3059,340],
     ['medicube-pdrn-pink-collagen-bubble-serum-148',2310,1964,346],
