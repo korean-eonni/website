@@ -331,7 +331,7 @@ const ProductCard = memo(function ProductCard({ product, onAddToCart, aboveFold 
             </div>
           )}
 
-          <GiftIdeaTag name={product.name} />
+          <GiftIdeaTag name={product.name} className="max-[479px]:!hidden" />
 
           {/* Wishlist heart */}
           <WishlistButton productId={product.id} variant="icon" className="absolute top-3 right-3 z-[5]" />
@@ -1499,8 +1499,8 @@ export default function CatalogContent({ initialProducts, brandPage }: {
                   >
                     {giftLimit > 0 && <option value="budget">Спочатку для губ · ціна ↑</option>}
                     <option value="color">{searchParam ? 'Найкращий збіг' : 'Рекомендовані'}</option>
-                    <option value="price-desc">{boxes ? 'Спочатку дорожчі' : 'За ціною (від більшої до меншої)'}</option>
-                    <option value="price-asc">{boxes ? 'Спочатку дешевші' : 'За ціною (від меншої до більшої)'}</option>
+                    <option value="price-desc">{boxes ? 'Ціна спадає' : 'За ціною (від більшої до меншої)'}</option>
+                    <option value="price-asc">{boxes ? 'Ціна зростає' : 'За ціною (від меншої до більшої)'}</option>
                     <option value="newest">Новинки</option>
                   </select>
                 </div>
