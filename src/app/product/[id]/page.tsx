@@ -6,7 +6,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { FREE_SHIPPING_THRESHOLD, hasFreeShipping } from '@/lib/shipping'
 import PriceException from '@/components/cart/PriceException'
 import { FIRST_ORDER_TERMS } from '@/lib/memberDiscount'
-import { boxDescription, giftSetSavings, portionSets, fixedGiftIds } from '@/lib/giftSets'
+import { boxDescription, giftSetSavings, giftMoney, portionSets, fixedGiftIds } from '@/lib/giftSets'
 import { canRecommend } from '@/lib/miniatures'
 import { GlobeLink } from '@/components/cart/PromoGift'
 import StickyPurchase from '@/components/StickyPurchase'
@@ -1591,11 +1591,15 @@ export default function ProductPage() {
                 )}
               </div>
 
-              {portionBenefit && <p className="mb-4 text-sm font-semibold text-[#4348AE]">{portionBenefit}</p>}
               {savings > 0 && (
-                <p className="mb-4 text-sm font-semibold text-[#4348AE]">
-                  {fixedGift ? <>Вигода {savings} ₴ · Окремо {product.separate_total} ₴</> : <>Економія {savings} ₴ за набір</>}
-                </p>
+                <div className="mb-4 text-sm text-[#494365]">
+                  <span className="inline-block rounded-lg bg-[#fff0f7] px-2 py-1 font-semibold text-[#942158]">Економія {giftMoney(savings)}</span>
+                  {fixedGift && product.separate_total && (
+                    <p className="mt-1.5">{portionBenefit
+                      ? <>Вартість складників за розрахунком — {giftMoney(product.separate_total)}. Враховано {portionBenefit} за ціною за штуку в повній пачці. Окремо такі порції не продаються.</>
+                      : <>Окремо ці товари коштують {giftMoney(product.separate_total)}.</>}</p>
+                  )}
+                </div>
               )}
               <div className="mb-4 text-[13px] text-[#454565]">
                 {!product.discount_eligible ? <PriceException product={product} />

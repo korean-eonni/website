@@ -1,4 +1,5 @@
 import GiftBudgets from '@/components/GiftBudgets'
+import GiftBanner from '@/components/sections/GiftBanner'
 import { canRecommend } from '@/lib/miniatures'
 import Hero from '@/components/sections/Hero'
 import { vitaStock } from '@/lib/vitaGiftStore'
@@ -141,6 +142,7 @@ export default async function Home() {
         style={{ transform: 'translate3d(0,0,0)', contain: 'paint' }}
       >
         <SnowDrift />
+        <GiftBanner />
         <div className="relative px-4 pt-6"><GiftBudgets /></div>
         <HomeIntro />
         <FeaturedIn />

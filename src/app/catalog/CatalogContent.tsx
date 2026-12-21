@@ -22,7 +22,7 @@ import GiftIdeaTag from '@/components/winter/GiftIdeaTag'
 import { WINTER_SELECTION_IDS } from '@/lib/winterSelection'
 import GiftBudgets from '@/components/GiftBudgets'
 import { GIFT_LIMITS, fitsGiftBudget, compareBudgetGifts } from '@/lib/giftBudget'
-import { GIFT_SET_IDS, giftSetSavings, portionSets, fixedGiftIds } from '@/lib/giftSets'
+import { GIFT_SET_IDS, giftSetSavings, giftMoney, portionSets, fixedGiftIds } from '@/lib/giftSets'
 
 // Pre-computed dominant packaging colour per product id (see
 // scripts/compute-product-colors.mjs). Used for the default "by colour" order:
@@ -465,9 +465,13 @@ const ProductCard = memo(function ProductCard({ product, onAddToCart, aboveFold 
                 ₴{product.original_price}
               </span>
             )}
-            {portionBenefit && <span className="block w-full text-xs font-semibold text-[#4348AE]">{portionBenefit}</span>}
             {savings > 0 && (
-              <span className="block w-full text-xs font-semibold text-[#4348AE]">{fixedGift ? 'Вигода' : 'Економія'} {savings} ₴</span>
+              <span className="block w-full">
+                <span className="inline-block rounded-lg bg-[#fff0f7] px-1.5 py-1 text-[12px] sm:text-sm font-semibold leading-tight text-[#942158]">
+                  Економія {giftMoney(savings)}
+                </span>
+                {portionBenefit && <span className="mt-1 block text-[11px] leading-tight text-[#494365]">У розрахунку — {portionBenefit} за цінами повних пачок у перерахунку на штуку.</span>}
+              </span>
             )}
             {comingSoon && (
               <span className="inline-flex items-center rounded-full bg-[#4348AE] text-white text-[10px] sm:text-[11px] font-semibold px-2 py-1 whitespace-nowrap">

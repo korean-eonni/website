@@ -5,23 +5,33 @@
  * головної, «схожих товарах» і skin-test їх немає. Сторінка самого товару,
  * кошик і список бажань працюють як завжди.
  */
-// Compare only complete products offered separately. A share of a larger
-// package is not a separate retail offer and cannot support a savings claim.
+// Parts priced by the piece use the same quantity as the box. Never count
+// a whole retail pack as the value of a few individually wrapped items.
 const collagen = 'medicube-collagen-lifting-mask-тканинна--26'
 const cooling = 'medicube-zero-pore-cooling-mask-зеро-пор-19'
+const peptide = 'c4c01cd1-cff1-49dc-b98d-01fea1f5d274'
+const deep = 'medicube-deep-peptide-radiance-mask-анти-41'
+const lip = 'torriden-solid-in-ceramide-lip-essence-е-123'
+const cherry = 'cj-wellcare-melamate-gummy-жувальні-марм-139'
+const liver = 'lactofit-probiotic-liver-care-пробіотик--108'
+const five = [peptide, 'medicube-pdrn-pink-vita-coating-mask-тка-91',
+  'medicube-red-centella-mask-заспокійлива--90', collagen, cooling]
 const componentIds: ReadonlyMap<string, readonly string[]> = new Map([
-  ['eonni-gift-kiss-and-glow', [collagen, cooling, 'torriden-solid-in-ceramide-lip-essence-е-123']],
-  ['eonni-gift-five-days-of-beauty', [
-    'c4c01cd1-cff1-49dc-b98d-01fea1f5d274', 'medicube-pdrn-pink-vita-coating-mask-тка-91',
-    'medicube-red-centella-mask-заспокійлива--90', collagen, cooling,
-  ]],
+  ['eonni-gift-kiss-and-glow', [collagen, cooling, lip]],
+  ['eonni-gift-five-days-of-beauty', five],
+  ['eonni-gift-dreamy-evening', [peptide, deep, lip, cherry]],
+  ['eonni-gift-five-nights', [...five, lip, cherry]],
+  ['eonni-gift-daily-balance', [deep, collagen, cherry, liver]],
 ])
 export const portionSets = new Map([
-  ['eonni-gift-dreamy-evening', '5 вишневих MelaMate без купівлі повної пачки'],
-  ['eonni-gift-five-nights', '5 різних масок і 5 вишневих MelaMate в одному наборі'],
-  ['eonni-gift-daily-balance', 'Можна спробувати MelaMate та LACTO-FIT без купівлі двох повних пачок'],
+  ['eonni-gift-dreamy-evening', '5 мармеладок із 20'],
+  ['eonni-gift-five-nights', '5 мармеладок із 20'],
+  ['eonni-gift-daily-balance', '5 мармеладок із 20 та 10 стіків із 60'],
 ])
-export const fixedGiftIds = new Set([...Array.from(componentIds.keys()), ...Array.from(portionSets.keys())])
+export const fixedGiftIds = new Set(Array.from(componentIds.keys()))
+export function giftMoney(value: number) {
+  return value.toLocaleString('uk-UA', {minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits:2}) + '\u00a0грн'
+}
 export function setParts(id: string) { return componentIds.get(id) }
 export function separateTotal(id: string, products: readonly {
   id: string; sale_price: number | null; stock_quantity: number | null; coming_soon?: number | null; is_active?: number | null
@@ -32,9 +42,10 @@ export function separateTotal(id: string, products: readonly {
   for (const key of ids) {
     const p = products.find(row => row.id === key)
     if (!p || !Number(p.is_active) || Number(p.coming_soon) || !(Number(p.stock_quantity) > 0) || !(Number(p.sale_price) > 0)) return undefined
-    cents += Math.round(Number(p.sale_price) * 100)
+    const share = key === cherry ? 5 / 20 : key === liver ? 10 / 60 : 1
+    cents += Math.round(Number(p.sale_price) * 100) * share
   }
-  return cents / 100
+  return Math.round(cents) / 100
 }
 
 export const GIFT_SET_IDS: ReadonlySet<string> = new Set([
