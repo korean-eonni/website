@@ -10,6 +10,7 @@ import { isPurchasable } from '@/lib/stock'
 import { ensureUserSchema } from '@/lib/userStore'
 import { maskPlan } from '@/lib/setMasks'
 import { enoughMasks, maskOptions } from '@/lib/setMasksStore'
+import { cartShortage } from '@/lib/sharedStock'
 
 export const dynamic = 'force-dynamic'
 
@@ -151,6 +152,8 @@ export async function PUT(request: Request) {
   if (plan.reserve.length && !enoughMasks(await maskOptions(),items.filter(i=>i!==item),plan.reserve,item.quantity)) {
     return fail('Цієї маски вже не вистачає. Виберіть іншу.',409)
   }
+  const conflict = await cartShortage(items.map(i=>i===item ? {...i,mask_choices:body.choices}:i))
+  if(conflict) return fail(conflict,409)
   const chosen = plan.changes.length ? JSON.stringify(body.choices) : null
   const result = await sql`UPDATE cart_items SET mask_choices=${chosen}::jsonb, updated_at=${new Date().toISOString()}
     WHERE id=${item.id} AND quantity=${item.quantity} AND product_id=${item.product_id}
@@ -196,12 +199,15 @@ export async function POST(request: Request) {
 
     // addToCart ADDS to what's already there, so the limit has to count both.
     const stock = Number(p.stock_quantity)
-    const existing = (await getCartItems(sessionId, userId))
-      .find((i) => i.product_id === productId)?.quantity ?? 0
+    const current = await getCartItems(sessionId,userId)
+    const existing = current.find(i=>i.product_id===productId)?.quantity ?? 0
     if (existing + quantity > stock) {
       return NextResponse.json({ error: tooManyMessage(stock, existing) }, { status: 409 })
     }
 
+    const conflict = await cartShortage(existing ? current.map(i=>i.product_id===productId ? {...i,quantity:i.quantity+quantity}:i) :
+      [...current,{product_id:productId,quantity}])
+    if(conflict) return NextResponse.json({error:conflict},{status:409})
     const visit = requestChoices(request.headers).analytics ? validVisit(body.metricVisit) : null
     const suggestion = visit && body.fromSuggestion === true && quantity === 1 && !existing &&
       isReviewedAddOn(shortTitle(p.name)) ? visit : null
@@ -243,6 +249,14 @@ export async function PATCH(request: Request) {
       )
     }
 
+    const {sessionId,userId}=await getSessionId()
+    const current=await getCartItems(sessionId,userId)
+    const line=current.find(i=>i.id===itemId)
+    if(!line) return NextResponse.json({error:'Оновіть кошик.'},{status:409})
+    if (quantity>line.quantity) {
+      const conflict=await cartShortage(current.map(i=>i.id===itemId?{...i,quantity}:i))
+      if(conflict) return NextResponse.json({error:conflict},{status:409})
+    }
     if (quantity > 0) {
       const { rows } = await sql`
         SELECT p.stock_quantity, p.is_active, p.coming_soon, ci.quantity AS current_qty

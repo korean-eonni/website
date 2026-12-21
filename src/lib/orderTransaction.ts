@@ -29,6 +29,7 @@ export type OrderLine = {
   quantity: number
   productName: string
   maskReservations?: string[]
+  kitUnits?:Record<string,number>|null
   productImage: string | null
   price: number
 }
@@ -67,7 +68,15 @@ export async function createOrderWithStock(args: {
   // прийти двома позиціями, і перевіряти їх окремо було б неправильно.
   const needed = new Map<string, number>()
   const swaps = new Set<string>()
+  const units = new Map<string,number>()
   for (const line of lines) {
+    if (line.kitUnits) {
+      for (const [id,amount] of Object.entries(line.kitUnits)) {
+        units.set(id,(units.get(id)||0)+amount*line.quantity)
+      }
+      for (const key of line.maskReservations || []) swaps.add(key)
+      continue
+    }
     needed.set(line.productId, (needed.get(line.productId) ?? 0) + line.quantity)
     for (const key of line.maskReservations || []) {
       swaps.add(key)
@@ -82,15 +91,26 @@ export async function createOrderWithStock(args: {
     const orderId =
       'ORD-' + Date.now().toString(36).toUpperCase() + '-' + randomUUID().slice(0, 4).toUpperCase()
     const eligible = vitaSubtotal(draft.total_amount, lines) >= VITA_THRESHOLD
-    const products = new Set(needed.keys())
+    const products = new Set([...Array.from(needed.keys()),...Array.from(units.keys())])
+    // Lock all physical rows in one deterministic order before projection triggers run.
+    const splits:Record<string,number>={}
     if (eligible) products.add(VITA_ID)
+    if (products.size>1 || units.size) {
+      const locked=await client.sql`SELECT id,open_units,pack_size FROM products WHERE id IN
+        (SELECT jsonb_array_elements_text(${JSON.stringify(Array.from(products))}::jsonb)) ORDER BY id FOR UPDATE`
+      for (const row of locked.rows) {
+        const gap=(units.get(row.id)||0)-Number(row.open_units)
+        if(row.pack_size>1 && gap>0) splits[row.id]=Math.ceil(gap/row.pack_size)
+      }
+    }
     let vita: OrderGift | null = null
 
     // Ідемо по товарах у сталому порядку: два одночасних замовлення беруть
     // рядки в тій самій послідовності й не блокують одне одного намертво.
     for (const productId of Array.from(products).sort()) {
       const qty = needed.get(productId) ?? 0
-      if (!qty) {
+      const pieces = units.get(productId)||0
+      if (!qty && !pieces) {
         vita = await reserveVita(client, orderId, now)
         continue
       }
@@ -102,12 +122,15 @@ export async function createOrderWithStock(args: {
       // не суперечила залишку.
       const reserved = await client.sql`
         UPDATE products
-        SET stock_quantity = stock_quantity - ${qty},
-            coming_soon = CASE WHEN stock_quantity - ${qty} < 1 THEN 1 ELSE coming_soon END,
+        SET stock_quantity = stock_quantity - ${qty} - GREATEST(0, (${pieces} - open_units + pack_size - 1) / pack_size),
+            open_units = open_units - ${pieces} + pack_size * GREATEST(0, (${pieces} - open_units + pack_size - 1) / pack_size),
+            coming_soon = CASE WHEN (stock_quantity - ${qty}) * pack_size + open_units - ${pieces} < pack_size THEN 1 ELSE 0 END,
             updated_at = ${now}
         WHERE id = ${productId}
           AND is_active = 1
-          AND COALESCE(coming_soon, 0) = 0
+          AND kit_recipe IS NULL
+          AND (COALESCE(coming_soon, 0) = 0 OR (stock_quantity=0 AND open_units>0))
+          AND (stock_quantity - ${qty}) * pack_size + open_units >= ${pieces}
           AND stock_quantity >= ${qty}
           AND (${!swaps.has(productId)} OR sale_price = ${swapPrice})
       `
@@ -174,11 +197,13 @@ export async function createOrderWithStock(args: {
       const first = !attributed.has(line.productId)
       attributed.add(line.productId)
       await client.sql`
-        INSERT INTO order_items (id, order_id, product_id, product_name, product_image, quantity, price, created_at, cost_price, original_price, discount_total, mask_reservations, suggestion_visit)
+        INSERT INTO order_items (id, order_id, product_id, product_name, product_image, quantity, price, created_at, cost_price, original_price, discount_total, mask_reservations, kit_units, kit_splits, suggestion_visit)
         VALUES (${randomUUID()}, ${orderId}, ${line.productId}, ${line.productName}, ${line.productImage}, ${line.quantity}, ${line.price}, ${now},
                 (SELECT cost_price FROM products WHERE id = ${line.productId}),
                 (SELECT original_price FROM products WHERE id = ${line.productId}), ${line.discountTotal},
-                ${line.maskReservations?.length ? JSON.stringify(line.maskReservations) : null}::jsonb,
+                ${!line.kitUnits && line.maskReservations?.length ? JSON.stringify(line.maskReservations) : null}::jsonb,
+                ${line.kitUnits ? JSON.stringify(line.kitUnits) : null}::jsonb,
+                ${line===lines[0] && Object.keys(splits).length ? JSON.stringify(splits) : null}::jsonb,
                 (SELECT suggestion_visit FROM cart_items
                  WHERE ${first} AND product_id = ${line.productId} AND suggestion_visit = ${args.metricVisit ?? null}::uuid
                    AND (user_id = ${draft.user_id} OR (user_id IS NULL AND session_id = ${ownerSession}))

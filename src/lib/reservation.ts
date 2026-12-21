@@ -30,17 +30,51 @@ export type ReleaseOutcome = 'released' | 'already-released' | 'not-found' | 'ke
 // одній додатковій упаковці, навіть якщо цей самий товар ще й купили.
 async function reservedItems(client: VercelPoolClient, orderId: string) {
   return client.sql`
-    SELECT product_id, SUM(quantity)::int AS qty FROM (
-      SELECT product_id, quantity FROM order_items
-      WHERE order_id = ${orderId} AND price > 0
+    SELECT product_id, SUM(quantity)::int AS qty, SUM(pieces)::int AS pieces,
+      (SELECT kit_splits FROM order_items WHERE order_id=${orderId} AND kit_splits IS NOT NULL LIMIT 1) AS splits FROM (
+      SELECT product_id, quantity, 0 AS pieces FROM order_items
+      WHERE order_id = ${orderId} AND price > 0 AND kit_units IS NULL
       UNION ALL
-      SELECT jsonb_array_elements_text(mask_reservations), quantity FROM order_items
+      SELECT c.key, 0, c.value::int*oi.quantity FROM order_items oi
+        CROSS JOIN LATERAL jsonb_each_text(oi.kit_units) c
+      WHERE oi.order_id = ${orderId} AND oi.kit_units IS NOT NULL
+      UNION ALL
+      SELECT jsonb_array_elements_text(mask_reservations), quantity, 0 FROM order_items
       WHERE order_id = ${orderId} AND mask_reservations IS NOT NULL
       UNION ALL
-      SELECT ${VITA_ID}::text, 1 FROM promo_redemptions
+      SELECT ${VITA_ID}::text, 1, 0 FROM promo_redemptions
       WHERE order_id = ${orderId} AND code IN (${VITA_SLOTS[0]}, ${VITA_SLOTS[1]})
     ) reserved GROUP BY product_id ORDER BY product_id
   `
+}
+
+async function restoreItems(client:VercelPoolClient,items:Record<string,unknown>[],now:string,unpaid:boolean) {
+  if(items.length>1) await client.sql`SELECT id FROM products WHERE id IN
+    (SELECT jsonb_array_elements_text(${JSON.stringify(items.map(i=>i.product_id))}::jsonb)) ORDER BY id FOR UPDATE`
+  for (const item of items) {
+    const packs = Number(item.qty)
+    const units = Number(item.pieces)
+    if (!(packs+units>0)) continue
+    // Undo a virtual pack opening only for an unpaid reservation, and only
+    // if its entire contents are still available. Never reseal initial loose stock.
+    const split=unpaid ? (item.splits as Record<string,number>|null)?.[String(item.product_id)] || 0 : 0
+    if(split) {
+      const key=String(item.product_id)
+      const {rows}=await client.sql`SELECT open_units,pack_size FROM products WHERE id=${key} FOR UPDATE`
+      const size=Number(rows[0]?.pack_size)
+      const closed=Math.min(split,Math.floor((Number(rows[0]?.open_units)+units)/size))
+      if(closed>0) {
+        await client.sql`UPDATE products SET stock_quantity=stock_quantity+${packs+closed},
+          open_units=open_units+${units-closed*size}, coming_soon=0, updated_at=${now} WHERE id=${key}`
+        continue
+      }
+    }
+    await client.sql`UPDATE products SET
+        stock_quantity=coalesce(stock_quantity,0)+${packs}+CASE WHEN pack_size=1 THEN ${units}::int ELSE 0 END,
+        open_units=open_units+CASE WHEN pack_size>1 THEN ${units}::int ELSE 0 END,
+        coming_soon=CASE WHEN pack_size=1 OR ${packs}::int>0 THEN 0 ELSE coming_soon END,
+        updated_at=${now} WHERE id=${String(item.product_id)}`
+  }
 }
 
 export type ReleaseOptions = {
@@ -100,20 +134,7 @@ export async function releaseOrderStock(
 
     const items = await reservedItems(client, orderId)
 
-    for (const item of items.rows) {
-      const qty = Number(item.qty)
-      if (!Number.isFinite(qty) || qty <= 0) continue
-      // Позначку «Скоро в наявності» знімаємо разом із поверненням товару:
-      // її вмикає саме продаж останньої одиниці, тож інакше повернений товар
-      // так і лежав би непроданим.
-      await client.sql`
-        UPDATE products
-        SET stock_quantity = COALESCE(stock_quantity, 0) + ${qty},
-            coming_soon = CASE WHEN COALESCE(stock_quantity, 0) + ${qty} >= 1 THEN 0 ELSE coming_soon END,
-            updated_at = ${now}
-        WHERE id = ${item.product_id}
-      `
-    }
+    await restoreItems(client,items.rows,now,order.payment_status==='pending')
 
     // Скасоване замовлення звільняє свій промокод — ним можна скористатися знову.
     await client.sql`DELETE FROM promo_redemptions WHERE order_id = ${orderId}`
@@ -271,7 +292,7 @@ export async function deleteOrder(id: string): Promise<'deleted' | 'not-found'> 
     await client.sql`BEGIN`
 
     const { rows } = await client.sql`
-      SELECT id, stock_released_at FROM orders WHERE id = ${id} FOR UPDATE
+      SELECT id, stock_released_at, payment_status FROM orders WHERE id = ${id} FOR UPDATE
     `
     const order = rows[0]
     if (!order) {
@@ -285,17 +306,7 @@ export async function deleteOrder(id: string): Promise<'deleted' | 'not-found'> 
     if (!order.stock_released_at) {
       const items = await reservedItems(client, id)
       refreshVita = items.rows.some(row => row.product_id === VITA_ID)
-      for (const item of items.rows) {
-        const qty = Number(item.qty)
-        if (!Number.isFinite(qty) || qty <= 0) continue
-        await client.sql`
-          UPDATE products
-          SET stock_quantity = COALESCE(stock_quantity, 0) + ${qty},
-              coming_soon = CASE WHEN COALESCE(stock_quantity, 0) + ${qty} >= 1 THEN 0 ELSE coming_soon END,
-              updated_at = ${now}
-          WHERE id = ${item.product_id}
-        `
-      }
+      await restoreItems(client,items.rows,now,order.payment_status==='pending')
     }
 
     await client.sql`DELETE FROM promo_redemptions WHERE order_id = ${id}`

@@ -16,6 +16,7 @@ import { expireStaleReservations, releaseOwnPendingReservations } from '@/lib/re
 import { allocateLineDiscounts, discountableSubtotal, orderDiscounts, qualifiesForDiscount } from '@/lib/memberDiscount'
 import { giftMasksForSubtotal } from '@/lib/giftMasks'
 import { maskPlan } from '@/lib/setMasks'
+import { boxParts, type Parts } from '@/lib/sharedStock'
 import { globeGiftById } from '@/lib/globeGift'
 import { giftProductIdFor, normalizePromoCode, promoGiftFor, PROMO_MIN_SUBTOTAL } from '@/lib/promoCodes'
 import { ensurePromoSchema } from '@/lib/promoStore'
@@ -109,6 +110,7 @@ export async function POST(request: Request) {
       eligible: boolean
       productName: string
       maskReservations?: string[]
+      kitUnits?:Parts|null
       productImage: string | null
       price: number
     }
@@ -155,6 +157,7 @@ export async function POST(request: Request) {
           ? product.name + ' • Заміна масок у кожному наборі: ' + plan.changes.join('; ')
           : product.name,
         maskReservations: plan?.reserve,
+        kitUnits: product.kit_recipe ? boxParts(productId,raw.masks) : null,
         productImage: product.image_url ?? product.image_path ?? null,
         price,
       })

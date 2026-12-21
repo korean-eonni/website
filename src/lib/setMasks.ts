@@ -58,12 +58,13 @@ export function availableOptions(options:MaskOption[], other:MaskLine[], current
   const use = (key:string, qty:number) => counts.set(key,(counts.get(key) || 0) - qty)
   for (const line of other) {
     use(line.product_id,line.quantity)
-    for (const key of maskPlan(line.product_id,line.mask_choices)?.reserve || []) use(key,line.quantity)
+    for (const key of line.mask_choices || defaultMasks(line.product_id)) use(key,line.quantity)
   }
   const original = defaultMasks(current.product_id)[slot]
   return options.filter(o => {
     if (o.id === original || o.id === draft[slot]) return false
     const plan = maskPlan(current.product_id,draft.map((v,i) => i===slot ? o.id : v))
-    return plan && (counts.get(o.id) || 0) >= plan.reserve.filter(k => k === o.id).length * current.quantity
+    const count = draft.filter((k,i)=>i!==slot && k===o.id).length+1
+    return plan && (counts.get(o.id) || 0) >= count * current.quantity
   })
 }

@@ -5,6 +5,9 @@ import { getDb } from '@/lib/db'
 import { randomUUID } from 'crypto'
 
 export type ProductRecord = {
+  kit_recipe?: Record<string,number> | null
+  pack_size?: number
+  open_units?: number
   id: string
   name: string
   image_url: string | null
@@ -349,7 +352,7 @@ export const PRODUCT_COLUMNS = [
  * Внутрішні поля магазину — собівартість і постачальник. НІКОЛИ не віддаються
  * в публічних API (/api/product/<id>, /api/products): це видно будь-кому.
  */
-export const PRIVATE_PRODUCT_COLUMNS = ['cost_price', 'supplier'] as const
+export const PRIVATE_PRODUCT_COLUMNS = ['cost_price', 'supplier', 'kit_recipe', 'open_units', 'pack_size'] as const
 
 /**
  * Поля, потрібні картці товару — у каталозі, на головній, у списках.
