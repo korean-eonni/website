@@ -83,9 +83,6 @@ function StepIndicator({ currentStep }: { currentStep: number }) {
   )
 }
 
-/** Скільки точок Нової Пошти малюємо в списку одразу (решта — через пошук). */
-const WAREHOUSE_SHOW_LIMIT = 300
-
 export default function CheckoutPage() {
   const router = useRouter()
   const { items, subtotal, clearCart, giftMasks, loading: cartLoading, refreshCart, promoCode: giftPromoCode, removePromo, globeGift, clearGlobeGift, hasVitaGift, refreshVita } = useCart()
@@ -197,6 +194,8 @@ export default function CheckoutPage() {
   const [warehouseSearch, setWarehouseSearch] = useState('')
   const [warehousesLoaded, setWarehousesLoaded] = useState(false)
   const [warehousesFailed, setWarehousesFailed] = useState(false)
+  const [warehousePage, setWarehousePage] = useState(1)
+  const [hasMoreWarehouses, setHasMoreWarehouses] = useState(false)
   const [warehousesRetry, setWarehousesRetry] = useState(0)
   // Запасний шлях, якщо список Нової Пошти так і не завантажився: покупець
   // пише номер відділення / поштомату сам, менеджер перевірить його.
@@ -272,6 +271,8 @@ export default function CheckoutPage() {
   // Never retain a pickup number, street or suggestions for a different destination.
   function resetDestination() {
     setSelectedWarehouse(null)
+    setWarehousePage(1)
+    setHasMoreWarehouses(false)
     setWarehouses([])
     setWarehousesLoaded(false)
     setWarehousesFailed(false)
@@ -331,53 +332,56 @@ export default function CheckoutPage() {
     }
   }, [citySearch, selectedCity, cityRetry])
 
-  // Load warehouses for the selected city — server-side search via Nova Poshta's
-  // FindByString, debounced, so typing the first letters/number surfaces matches
-  // across the WHOLE city (not a capped client-side list).
+  // Search a single page of the requested kind. Changing destination or
+  // query cancels the old browser request and invalidates its response.
   useEffect(() => {
     if (!selectedCity || shippingMethod !== 'nova_poshta' || npDeliveryType === 'courier' || manualWarehouseMode || selectedWarehouse) {
       setWarehouses([])
       setWarehousesLoaded(false)
+      setWarehousesFailed(false)
+      setHasMoreWarehouses(false)
+      setWarehousePage(1)
       return
     }
-
-    setWarehouses([])
+    if (warehousePage === 1) setWarehouses([])
     setWarehousesLoaded(false)
     setWarehousesFailed(false)
+    const controller = new AbortController()
     let alive = true
+    let timeout: ReturnType<typeof setTimeout> | undefined
     const timer = setTimeout(async () => {
-      // Збій Нової Пошти зазвичай миттєвий — тихо пробуємо ще двічі, і лише
-      // тоді показуємо покупцю повідомлення (13.12.2026).
-      for (let attempt = 0; attempt < 3 && alive; attempt++) {
-        if (attempt > 0) await new Promise((r) => setTimeout(r, 1500 * attempt))
+      timeout = setTimeout(() => controller.abort(), 11000)
+      try {
+        const response = await fetch('/api/nova-poshta/warehouses', {
+          method: 'POST',
+          signal: controller.signal,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ cityRef: selectedCity.Ref, search: warehouseSearch, kind: npDeliveryType, page: warehousePage }),
+        })
+        if (!response.ok) throw new Error('pickup-unavailable')
+        const data = await response.json()
+        if (!Array.isArray(data.warehouses)) throw new Error('pickup-invalid')
         if (!alive) return
-        try {
-          const res = await fetch('/api/nova-poshta/warehouses', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ cityRef: selectedCity.Ref, search: warehouseSearch, kind: npDeliveryType }),
-          })
-          if (res.ok) {
-            const data = await res.json()
-            if (!alive) return
-            setWarehouses(data.warehouses || [])
-            setWarehousesLoaded(true)
-            return
-          }
-        } catch (err) {
-          console.error('Failed to load warehouses:', err)
-        }
+        setWarehouses(previous => {
+          if (warehousePage === 1) return data.warehouses
+          const ids = new Set(previous.map(w => w.Ref))
+          return previous.concat(data.warehouses.filter((w: Warehouse) => !ids.has(w.Ref)))
+        })
+        setHasMoreWarehouses(data.hasMore === true)
+        setWarehousesLoaded(true)
+      } catch {
+        if (alive) setWarehousesFailed(true)
+      } finally {
+        clearTimeout(timeout)
       }
-      if (!alive) return
-      setWarehouses([])
-      setWarehousesFailed(true)
-    }, 300)
-
+    }, warehouseSearch && warehousePage === 1 ? 320 : 0)
     return () => {
       alive = false
       clearTimeout(timer)
+      clearTimeout(timeout)
+      controller.abort()
     }
-  }, [selectedCity, shippingMethod, npDeliveryType, warehouseSearch, warehousesRetry, selectedWarehouse, manualWarehouseMode])
+  }, [selectedCity, shippingMethod, npDeliveryType, warehouseSearch, warehousePage, warehousesRetry, selectedWarehouse, manualWarehouseMode])
 
   // Nova Poshta courier: street autocomplete for the selected settlement (debounced).
   useEffect(() => {
@@ -1074,6 +1078,8 @@ export default function CheckoutPage() {
                                   onChange={(e) => {
                                     setWarehouses([])
                                     setWarehousesLoaded(false)
+                                    setWarehousePage(1)
+                                    setHasMoreWarehouses(false)
                                     setWarehouseSearch(e.target.value)
                                     setSelectedWarehouse(null)
                                     setShowWarehouseDropdown(true)
@@ -1082,14 +1088,14 @@ export default function CheckoutPage() {
                                   className="w-full h-[50px] px-4 border border-[#BBBBBB] rounded-lg font-gilroy text-[16px] outline-none focus:border-[#4348AE] transition-colors"
                                   placeholder={npDeliveryType === 'postomat' ? 'Оберіть поштомат або введіть номер' : 'Оберіть відділення або введіть номер'}
                                 />
-                                {showWarehouseDropdown && warehousesLoaded && filteredWarehouses.length > 0 && (
+                                {showWarehouseDropdown && !manualWarehouseMode && (filteredWarehouses.length > 0 || (warehousesLoaded && hasMoreWarehouses)) && (
                                   <div className="mt-1 w-full rounded-lg border border-[#DCD4F5] bg-white max-h-[220px] overflow-y-auto">
-                                    {filteredWarehouses.length > WAREHOUSE_SHOW_LIMIT && (
+                                    {hasMoreWarehouses && !warehouseSearch && (
                                       <p className="px-4 py-2 text-[13px] text-[#666] border-b border-[#F0F0F0]">
-                                        Усього {filteredWarehouses.length} {npDeliveryType === 'postomat' ? 'поштоматів' : 'відділень'} — введіть номер або вулицю, щоб швидко знайти свій.
+                                        Щоб швидше знайти потрібний пункт, введіть номер або назву вулиці.
                                       </p>
                                     )}
-                                    {filteredWarehouses.slice(0, WAREHOUSE_SHOW_LIMIT).map((warehouse) => (
+                                    {filteredWarehouses.map((warehouse) => (
                                       <button
                                         key={warehouse.Ref}
                                         type="button"
@@ -1103,6 +1109,15 @@ export default function CheckoutPage() {
                                         <span className="text-[14px]">{warehouse.Description}</span>
                                       </button>
                                     ))}
+                                    {warehousesLoaded && hasMoreWarehouses && (
+                                      <button
+                                        type="button"
+                                        className="w-full px-4 py-3 text-left text-[14px] font-medium text-[#4348AE] hover:bg-[#F8F7FB]"
+                                        onClick={() => { setWarehousesLoaded(false); setWarehousePage(p => p + 1) }}
+                                      >
+                                        Показати ще {npDeliveryType === 'postomat' ? 'поштомати' : 'відділення'}
+                                      </button>
+                                    )}
                                   </div>
                                 )}
                                 {selectedCity && !warehousesLoaded && !warehousesFailed && !selectedWarehouse && !manualWarehouseMode && (
@@ -1152,7 +1167,7 @@ export default function CheckoutPage() {
                                     </button>
                                   </div>
                                 )}
-                                {showWarehouseDropdown && warehousesLoaded && filteredWarehouses.length === 0 && (
+                                {showWarehouseDropdown && warehousesLoaded && !hasMoreWarehouses && filteredWarehouses.length === 0 && (
                                   <p className="mt-2 text-[13px] text-[#999]">{warehouseSearch ? 'Нічого не знайдено за цим запитом.' : (npDeliveryType === 'postomat' ? 'У цьому населеному пункті поштоматів не знайдено — оберіть відділення.' : 'У цьому населеному пункті відділень не знайдено.')}</p>
                                 )}
                               </div>
