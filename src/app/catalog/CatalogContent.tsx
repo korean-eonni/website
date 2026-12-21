@@ -1178,18 +1178,35 @@ export default function CatalogContent({ initialProducts, brandPage }: {
     : filterOptions.subcategories.slice(0, 8)
   const visibleIngredients = showAllIngredients ? filterOptions.ingredients : filterOptions.ingredients.slice(0, 8)
 
+  const boxes = isBoxPage && !brandPage && !giftLimit
+  const showStockTabs = !boxes || stockCounts['coming-soon'] > 0 || stockTab !== 'all'
+  const filtersButton = (
+    <button
+      type="button"
+      onClick={() => setFiltersOpen(true)}
+      className={boxes
+        ? 'lg:hidden shrink-0 flex items-center justify-center gap-2 h-11 px-3 rounded-xl bg-white border border-[#BCC2F4] text-[#333879] text-sm font-semibold'
+        : `lg:hidden min-w-[150px] h-[40px] px-[24px] py-[10px] border border-black flex items-center gap-[10px] ${showAll ? '' : 'mb-6'}`}
+    >
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M2 4h12M4 8h8M6 12h4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+      </svg>
+      <span className="font-gilroy text-[14px]">{boxes ? 'Фільтри' : 'ФІЛЬТРИ'}{activeFilters.length > 0 ? ` · ${activeFilters.length}` : ''}</span>
+    </button>
+  )
+
   return (
     <main className="min-h-screen bg-[#E2F9FF]">
       {brandPage ? brandPage.intro : (
-      <section className="relative h-[200px] sm:h-[250px] overflow-hidden bg-[#E2F9FF]">
+      <section className={boxes ? "relative bg-[#E2F9FF] overflow-hidden pt-6 sm:pt-9" : "relative h-[200px] sm:h-[250px] overflow-hidden bg-[#E2F9FF]"}>
         <FloatingIcons count={7} offset={3} />
-        <div className="relative z-10 max-w-[1440px] mx-auto px-6 sm:px-8 lg:px-[72px] xl:px-[100px] h-full flex flex-col justify-end pb-8">
-          <nav className="flex items-center gap-2 mb-4 text-[14px]">
+        <div className={`relative z-10 max-w-[1440px] mx-auto sm:px-8 lg:px-[72px] xl:px-[100px] h-full flex flex-col justify-end ${boxes ? 'px-4' : 'px-6 pb-8'}`}>
+          <nav className={`${boxes ? 'hidden sm:flex' : 'flex'} items-center gap-2 mb-4 text-[14px]`}>
             <Link href="/" className="text-[#666] hover:text-black transition-colors">Головна</Link>
             <span className="text-[#999]">&gt;</span>
             <span className="text-black">{pageTitle}</span>
           </nav>
-          <h1 className="font-bebas text-[48px] sm:text-[64px] lg:text-[80px] leading-[1] text-black uppercase">
+          <h1 className={`font-bebas ${boxes ? 'text-[36px] text-center sm:text-left' : 'text-[48px]'} sm:text-[64px] lg:text-[80px] leading-[1] text-black uppercase`}>
             {pageTitle}
           </h1>
           <GiftBudgets limit={giftLimit} boxes={setsParam === '1'} />
@@ -1198,7 +1215,7 @@ export default function CatalogContent({ initialProducts, brandPage }: {
       )}
       
       {/* Stock-status tabs — pill-shaped, sit just below the hero, sticky-ish above grid */}
-      <section id={brandPage ? 'all-products' : undefined} className="pt-6 sm:pt-8 scroll-mt-28">
+      {showStockTabs && <section id={brandPage ? 'all-products' : undefined} className={boxes ? "pt-3 scroll-mt-28" : "pt-6 sm:pt-8 scroll-mt-28"}>
         <div className="max-w-[1440px] mx-auto px-6 sm:px-8 lg:px-[72px] xl:px-[100px]">
           {brandPage && (
             <h2 className="font-gilroy text-2xl font-semibold mb-4">
@@ -1209,7 +1226,7 @@ export default function CatalogContent({ initialProducts, brandPage }: {
           <div
             role="tablist"
             aria-label="Статус наявності"
-            className={`inline-flex items-center gap-1 p-1 bg-white border border-[#E5E5E5] shadow-[0_4px_16px_rgba(96,70,163,0.06)] ${brandPage ? 'flex-wrap rounded-[24px]' : 'rounded-full'}`}
+            className={`inline-flex items-center gap-1 p-1 bg-white border border-[#E5E5E5] shadow-[0_4px_16px_rgba(96,70,163,0.06)] ${brandPage || boxes ? 'flex-wrap rounded-[24px]' : 'rounded-full'}`}
           >
             {([
               { v: 'all',         label: 'Усі' },
@@ -1241,24 +1258,16 @@ export default function CatalogContent({ initialProducts, brandPage }: {
             })}
           </div>
         </div>
-      </section>
+      </section>}
 
       {/* Catalog Content */}
-      <section className={showAll ? 'pt-4 pb-8 lg:py-10' : 'py-8 sm:py-12'}>
+      <section className={boxes ? 'pt-3 pb-8 lg:py-8' : showAll ? 'pt-4 pb-8 lg:py-10' : 'py-8 sm:py-12'}>
         <div className="max-w-[1440px] mx-auto px-6 sm:px-8 lg:px-[72px] xl:px-[100px]">
-          <div className={`flex flex-col lg:flex-row ${showAll ? 'gap-3 lg:gap-8' : 'gap-8'}`}>
+          <div className={`flex flex-col lg:flex-row ${boxes ? 'gap-0 lg:gap-8' : showAll ? 'gap-3 lg:gap-8' : 'gap-8'}`}>
 
             {/* Filters Sidebar */}
             <aside className="w-full lg:w-[260px] flex-shrink-0">
-              <button
-                onClick={() => setFiltersOpen(true)}
-                className={`lg:hidden min-w-[150px] h-[40px] px-[24px] py-[10px] border border-black flex items-center gap-[10px] ${showAll ? '' : 'mb-6'}`}
-              >
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                  <path d="M2 4h12M4 8h8M6 12h4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-                </svg>
-                <span className="font-gilroy text-[14px]">ФІЛЬТРИ{activeFilters.length > 0 ? ` · ${activeFilters.length}` : ''}</span>
-              </button>
+              {!boxes && filtersButton}
 
               {/* 13.12.2026: на телефоні фільтри — окрема панель на весь екран із кнопкою
                   «Показати N товарів», а не довгий список, що відсуває товари вниз. */}
@@ -1464,8 +1473,8 @@ export default function CatalogContent({ initialProducts, brandPage }: {
             {/* Products Grid */}
             <div id="catalog-results" className="flex-1 scroll-mt-28">
               {/* Active filters and sort */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-                <div className={`flex flex-wrap items-center gap-2 ${showAll ? 'max-lg:empty:hidden' : ''}`}>
+              <div className={`flex flex-col lg:flex-row lg:items-center justify-between ${boxes ? 'gap-2 mb-3 lg:mb-6' : 'sm:flex-row sm:items-center gap-4 mb-6'}`}>
+                <div className={`flex flex-wrap items-center gap-2 ${showAll || boxes ? 'max-lg:empty:hidden' : ''}`}>
                   {activeFilters.map((filter, index) => (
                     <ActiveFilterTag key={index} label={filter.label} onRemove={filter.onRemove} />
                   ))}
@@ -1480,16 +1489,18 @@ export default function CatalogContent({ initialProducts, brandPage }: {
                 </div>
                 
                 <div className="flex items-center gap-2">
-                  <span className="font-gilroy text-[14px] text-[#666]">Сортувати:</span>
+                  {boxes && filtersButton}
+                  <span className={boxes ? "hidden lg:inline text-sm text-[#666]" : "font-gilroy text-[14px] text-[#666]"}>Сортувати:</span>
                   <select
+                    aria-label="Сортувати товари"
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value as SortOrder)}
-                    className="font-gilroy text-[14px] text-black bg-transparent border-none outline-none cursor-pointer"
+                    className={boxes ? "min-w-0 flex-1 h-11 px-2 rounded-xl border border-[#BCC2F4] bg-white text-sm text-[#333879] cursor-pointer lg:min-w-[168px]" : "font-gilroy text-[14px] text-black bg-transparent border-none outline-none cursor-pointer"}
                   >
                     {giftLimit > 0 && <option value="budget">Спочатку для губ · ціна ↑</option>}
                     <option value="color">{searchParam ? 'Найкращий збіг' : 'Рекомендовані'}</option>
-                    <option value="price-desc">За ціною (від більшої до меншої)</option>
-                    <option value="price-asc">За ціною (від меншої до більшої)</option>
+                    <option value="price-desc">{boxes ? 'Спочатку дорожчі' : 'За ціною (від більшої до меншої)'}</option>
+                    <option value="price-asc">{boxes ? 'Спочатку дешевші' : 'За ціною (від меншої до більшої)'}</option>
                     <option value="newest">Новинки</option>
                   </select>
                 </div>
@@ -1605,7 +1616,7 @@ export default function CatalogContent({ initialProducts, brandPage }: {
         <ExclusiveProducts products={exclusiveProducts} />
       )}
       
-      <ReviewsSection />
+      <ReviewsSection hideWhenEmpty />
       <SubscribeSection />
       <DeliverySection />
       <Footer />

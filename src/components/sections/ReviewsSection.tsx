@@ -44,7 +44,7 @@ function StarIcon({ filled }: { filled: boolean }) {
   )
 }
 
-export default function ReviewsSection() {
+export default function ReviewsSection({ hideWhenEmpty = false }: { hideWhenEmpty?: boolean }) {
   const [showForm, setShowForm] = useState(false)
   // Схвалені в адмінці відгуки про магазин.
   const [shopReviews, setShopReviews] = useState<Review[]>([])
@@ -70,6 +70,7 @@ export default function ReviewsSection() {
   }, [])
 
   const reviews = shopReviews.slice(0, 6)
+  if (hideWhenEmpty && !reviews.length) return null
 
   return (
     <section className="relative bg-[#E2F9FF] py-16 sm:py-20 lg:py-24 overflow-hidden">
