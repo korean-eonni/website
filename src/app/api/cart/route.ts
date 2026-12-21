@@ -7,6 +7,9 @@ import { addToCart, updateCartItemQuantity, removeFromCart, clearCart, getSessio
 import { randomUUID } from 'crypto'
 import { sql } from '@vercel/postgres'
 import { isPurchasable } from '@/lib/stock'
+import { ensureUserSchema } from '@/lib/userStore'
+import { maskPlan } from '@/lib/setMasks'
+import { enoughMasks, maskOptions } from '@/lib/setMasksStore'
 
 export const dynamic = 'force-dynamic'
 
@@ -63,7 +66,7 @@ async function getSessionId(): Promise<{ sessionId: string; userId?: string }> {
 async function getFullCart(sessionId: string, userId?: string) {
   const result = userId
     ? await sql`
-        SELECT ci.id, ci.product_id, ci.quantity,
+        SELECT ci.id, ci.product_id, ci.quantity, to_jsonb(ci)->'mask_choices' AS mask_choices,
                p.name as product_name, p.sale_price as product_sale_price,
                p.original_price as product_original_price,
                p.cost_price as product_cost, p.discount_amount as product_discount,
@@ -77,7 +80,7 @@ async function getFullCart(sessionId: string, userId?: string) {
         ORDER BY ci.created_at DESC
       `
     : await sql`
-        SELECT ci.id, ci.product_id, ci.quantity,
+        SELECT ci.id, ci.product_id, ci.quantity, to_jsonb(ci)->'mask_choices' AS mask_choices,
                p.name as product_name, p.sale_price as product_sale_price,
                p.original_price as product_original_price,
                p.cost_price as product_cost, p.discount_amount as product_discount,
@@ -97,6 +100,7 @@ async function getFullCart(sessionId: string, userId?: string) {
       id: row.id,
       product_id: row.product_id,
       quantity: row.quantity,
+      mask_choices: row.mask_choices,
       product: {
         id: row.product_id,
         name: row.product_name,
@@ -131,6 +135,28 @@ export async function GET() {
     const message = 'Сталася помилка. Спробуйте ще раз.'
     return NextResponse.json({ error: message }, { status: 500 })
   }
+}
+
+export async function PUT(request: Request) {
+  const fail = (error:string, status=400) => NextResponse.json({error},{status})
+  const body = await request.json().catch(() => null)
+  if (typeof body?.itemId !== 'string') return fail('Перевірте позицію кошика.')
+  const {sessionId,userId} = await getSessionId()
+  await ensureUserSchema()
+  const {items} = await getFullCart(sessionId,userId)
+  const item = items.find(i=>i.id===body.itemId)
+  if (!item || item.quantity!==body.quantity) return fail('Кошик змінився. Оновіть сторінку.',409)
+  const plan = maskPlan(item.product_id,body.choices)
+  if (!plan) return fail('Перевірте вибрані маски.')
+  if (plan.reserve.length && !enoughMasks(await maskOptions(),items.filter(i=>i!==item),plan.reserve,item.quantity)) {
+    return fail('Цієї маски вже не вистачає. Виберіть іншу.',409)
+  }
+  const chosen = plan.changes.length ? JSON.stringify(body.choices) : null
+  const result = await sql`UPDATE cart_items SET mask_choices=${chosen}::jsonb, updated_at=${new Date().toISOString()}
+    WHERE id=${item.id} AND quantity=${item.quantity} AND product_id=${item.product_id}
+    AND (user_id=${userId || null} OR (user_id IS NULL AND session_id=${sessionId} AND ${!userId}))`
+  if (!result.rowCount) return fail('Кошик змінився. Оновіть сторінку.',409)
+  return NextResponse.json(await getFullCart(sessionId,userId))
 }
 
 export async function POST(request: Request) {

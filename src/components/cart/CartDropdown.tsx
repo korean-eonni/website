@@ -1,5 +1,7 @@
 'use client'
 
+import { SetMasks } from '@/components/cart/SetMasks'
+
 import { useCartPricing } from '@/lib/useSkinPromo'
 import { useState, useRef, useEffect } from 'react'
 import { createPortal } from 'react-dom'
@@ -45,7 +47,7 @@ export default function CartDropdown() {
     if (!isOpen) return
     const close = () => setIsOpen(false)
     const escape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !(e.target instanceof Element && e.target.closest('dialog'))) {
         close()
         dropdownRef.current?.querySelector('button')?.focus()
       }
@@ -246,6 +248,7 @@ export default function CartDropdown() {
                         {item.product?.name}
                       </Link>
                       <PriceException product={item.product} />
+                      <SetMasks item={item} />
                       
                       <div className="flex items-center justify-between mt-2">
                         {/* Quantity Controls */}

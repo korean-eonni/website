@@ -120,7 +120,7 @@ export async function GET() {
 async function getCart(sessionId: string, userId?: string) {
   const result = userId
     ? await sql`
-        SELECT ci.id, ci.product_id, ci.quantity,
+        SELECT ci.id, ci.product_id, ci.quantity, to_jsonb(ci)->'mask_choices' AS mask_choices,
                p.name as product_name, p.sale_price as product_sale_price,
                p.original_price as product_original_price,
                p.cost_price as product_cost, p.discount_amount as product_discount,
@@ -134,7 +134,7 @@ async function getCart(sessionId: string, userId?: string) {
         ORDER BY ci.created_at DESC
       `
     : await sql`
-        SELECT ci.id, ci.product_id, ci.quantity,
+        SELECT ci.id, ci.product_id, ci.quantity, to_jsonb(ci)->'mask_choices' AS mask_choices,
                p.name as product_name, p.sale_price as product_sale_price,
                p.original_price as product_original_price,
                p.cost_price as product_cost, p.discount_amount as product_discount,
@@ -154,6 +154,7 @@ async function getCart(sessionId: string, userId?: string) {
       id: row.id,
       product_id: row.product_id,
       quantity: row.quantity,
+      mask_choices: row.mask_choices,
       product: {
         id: row.product_id,
         name: row.product_name,

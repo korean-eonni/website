@@ -15,6 +15,7 @@ import { createOrderWithStock } from '@/lib/orderTransaction'
 import { expireStaleReservations, releaseOwnPendingReservations } from '@/lib/reservation'
 import { allocateLineDiscounts, discountableSubtotal, orderDiscounts, qualifiesForDiscount } from '@/lib/memberDiscount'
 import { giftMasksForSubtotal } from '@/lib/giftMasks'
+import { maskPlan } from '@/lib/setMasks'
 import { globeGiftById } from '@/lib/globeGift'
 import { giftProductIdFor, normalizePromoCode, promoGiftFor, PROMO_MIN_SUBTOTAL } from '@/lib/promoCodes'
 import { ensurePromoSchema } from '@/lib/promoStore'
@@ -25,7 +26,7 @@ export const dynamic = 'force-dynamic'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-type CartLine = { productId?: string; quantity?: number }
+type CartLine = { productId?: string; quantity?: number; masks?: unknown }
 
 export async function POST(request: Request) {
   try {
@@ -107,6 +108,7 @@ export async function POST(request: Request) {
       quantity: number
       eligible: boolean
       productName: string
+      maskReservations?: string[]
       productImage: string | null
       price: number
     }
@@ -141,11 +143,18 @@ export async function POST(request: Request) {
           { status: 400 }
         )
       }
+      const plan = raw.masks == null ? null : maskPlan(productId,raw.masks)
+      if (raw.masks != null && !plan) {
+        return NextResponse.json({error:'Перевірте заміни масок у кошику.'},{status:400})
+      }
       lines.push({
         productId,
         quantity,
         eligible: qualifiesForDiscount(product),
-        productName: product.name,
+        productName: plan?.changes.length
+          ? product.name + ' • Заміна масок у кожному наборі: ' + plan.changes.join('; ')
+          : product.name,
+        maskReservations: plan?.reserve,
         productImage: product.image_url ?? product.image_path ?? null,
         price,
       })

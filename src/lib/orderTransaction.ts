@@ -3,6 +3,7 @@ import { randomUUID } from 'crypto'
 import type { Route as PurchaseRoute } from './paidConversions'
 import type { Order } from '@/lib/userStore'
 import { vitaSubtotal } from '@/lib/giftSets'
+import { swapPrice } from '@/lib/setMasks'
 import { VITA_ID, VITA_THRESHOLD } from '@/lib/vitaGift'
 import { reserveVita, refreshVitaHome } from '@/lib/vitaGiftStore'
 
@@ -27,6 +28,7 @@ export type OrderLine = {
   productId: string
   quantity: number
   productName: string
+  maskReservations?: string[]
   productImage: string | null
   price: number
 }
@@ -64,8 +66,13 @@ export async function createOrderWithStock(args: {
   // Скільки одиниць кожного товару потрібно всього — той самий товар може
   // прийти двома позиціями, і перевіряти їх окремо було б неправильно.
   const needed = new Map<string, number>()
+  const swaps = new Set<string>()
   for (const line of lines) {
     needed.set(line.productId, (needed.get(line.productId) ?? 0) + line.quantity)
+    for (const key of line.maskReservations || []) {
+      swaps.add(key)
+      needed.set(key, (needed.get(key) ?? 0) + line.quantity)
+    }
   }
 
   const client = await db.connect()
@@ -102,9 +109,14 @@ export async function createOrderWithStock(args: {
           AND is_active = 1
           AND COALESCE(coming_soon, 0) = 0
           AND stock_quantity >= ${qty}
+          AND (${!swaps.has(productId)} OR sale_price = ${swapPrice})
       `
 
       if (reserved.rowCount === 0) {
+        if (swaps.has(productId)) {
+          await client.sql`ROLLBACK`
+          return {ok:false,status:409,error:'Вибраної маски вже не вистачає або вона недоступна. Поверніться до кошика й змініть вибір.'}
+        }
         // Дивимось, чому саме не вдалося, щоб сказати це покупцеві людською
         // мовою, і скасовуємо все, що встигли зарезервувати.
         const { rows } = await client.sql`
@@ -162,10 +174,11 @@ export async function createOrderWithStock(args: {
       const first = !attributed.has(line.productId)
       attributed.add(line.productId)
       await client.sql`
-        INSERT INTO order_items (id, order_id, product_id, product_name, product_image, quantity, price, created_at, cost_price, original_price, discount_total, suggestion_visit)
+        INSERT INTO order_items (id, order_id, product_id, product_name, product_image, quantity, price, created_at, cost_price, original_price, discount_total, mask_reservations, suggestion_visit)
         VALUES (${randomUUID()}, ${orderId}, ${line.productId}, ${line.productName}, ${line.productImage}, ${line.quantity}, ${line.price}, ${now},
                 (SELECT cost_price FROM products WHERE id = ${line.productId}),
                 (SELECT original_price FROM products WHERE id = ${line.productId}), ${line.discountTotal},
+                ${line.maskReservations?.length ? JSON.stringify(line.maskReservations) : null}::jsonb,
                 (SELECT suggestion_visit FROM cart_items
                  WHERE ${first} AND product_id = ${line.productId} AND suggestion_visit = ${args.metricVisit ?? null}::uuid
                    AND (user_id = ${draft.user_id} OR (user_id IS NULL AND session_id = ${ownerSession}))

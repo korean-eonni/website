@@ -1,5 +1,7 @@
 'use client'
 
+import { MaskSummary } from '@/components/cart/SetMasks'
+
 import { withdrawalKey } from '@/lib/privacyClient'
 import { browserChoices, currentVisit } from '@/lib/visitMetrics'
 
@@ -594,10 +596,11 @@ export default function CheckoutPage() {
         adAttribution: adsAtCheckout ? readAdAttribution() : null,
         // Звідки людина прийшла на сайт (Instagram, Google, прямий захід…) — для адмінки.
         visitSource: adsAtCheckout ? readVisitSource() : null,
-        // Send ONLY product id + quantity. Server re-fetches prices and
+        // Send IDs, quantity and selected masks only. Server re-fetches prices and
         // computes the total — never trust client-supplied amounts.
         items: items.map(item => ({
           productId: item.product_id,
+          masks: item.mask_choices,
           quantity: item.quantity,
         })),
       }
@@ -1467,6 +1470,7 @@ export default function CheckoutPage() {
                       </div>
                       <div className="flex-grow min-w-0">
                         <p className="text-[13px] text-black line-clamp-2">{item.product?.name}</p>
+                        <MaskSummary item={item} />
                         <PriceException product={item.product} />
                         <p className="text-[13px] font-medium mt-1">₴{((item.product?.sale_price || 0) * item.quantity).toFixed(0)}</p>
                       </div>

@@ -264,8 +264,10 @@ export async function ensureUserSchema() {
     sql`ALTER TABLE order_items ADD COLUMN IF NOT EXISTS cost_price DOUBLE PRECISION;`,
     sql`ALTER TABLE order_items ADD COLUMN IF NOT EXISTS original_price DOUBLE PRECISION;`,
     sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS metric_visit UUID`,
-    sql`ALTER TABLE cart_items ADD COLUMN IF NOT EXISTS suggestion_visit UUID`,
+    sql`ALTER TABLE cart_items ADD COLUMN IF NOT EXISTS suggestion_visit UUID,
+      ADD COLUMN IF NOT EXISTS mask_choices JSONB`,
     sql`ALTER TABLE order_items ADD COLUMN IF NOT EXISTS discount_total DOUBLE PRECISION,
+      ADD COLUMN IF NOT EXISTS mask_reservations JSONB,
       ADD COLUMN IF NOT EXISTS suggestion_visit UUID`,
     sql`CREATE TABLE IF NOT EXISTS store_events (
       visit UUID NOT NULL, kind TEXT NOT NULL, product_id TEXT NOT NULL DEFAULT '',
@@ -966,7 +968,7 @@ export async function mergeGuestCartToUser(sessionId: string, userId: string): P
 
   // Наявність беремо тим самим запитом, щоб не робити по запиту на товар.
   const { rows: guestItems } = await sql`
-    SELECT ci.id, ci.product_id, ci.quantity,
+    SELECT ci.id, ci.product_id, ci.quantity, ci.mask_choices,
            p.stock_quantity, p.is_active, p.coming_soon
     FROM cart_items ci
     LEFT JOIN products p ON p.id = ci.product_id
@@ -996,7 +998,8 @@ export async function mergeGuestCartToUser(sessionId: string, userId: string): P
       const merged = Math.min(limit, Number(existing[0].quantity) + Number(item.quantity))
       await sql`
         UPDATE cart_items
-        SET quantity = ${merged}, updated_at = ${now}
+        SET quantity = ${merged}, updated_at = ${now},
+            mask_choices = COALESCE(${item.mask_choices ? JSON.stringify(item.mask_choices) : null}::jsonb, mask_choices)
         WHERE id = ${existing[0].id}
       `
       await sql`DELETE FROM cart_items WHERE id = ${item.id}`

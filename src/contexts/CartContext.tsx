@@ -30,7 +30,8 @@ type CartProduct = {
   is_active: number | null
 }
 
-type CartItem = {
+export type CartItem = {
+  mask_choices?: string[] | null
   id: string
   product_id: string
   quantity: number
@@ -75,6 +76,7 @@ type CartContextType = {
   removeItem: (itemId: string) => Promise<void>
   clearCart: () => Promise<void>
   refreshCart: () => Promise<void>
+  saveMasks: (item: CartItem, choices: string[]) => Promise<void>
   /** Кошик сам зменшив кількість до доступної — показати покупцю пояснення. */
   stockReduced: boolean
   dismissStockReduced: () => void
@@ -224,6 +226,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
     if (typeof data.itemCount === 'number') setItemCount(data.itemCount)
     if (typeof data.subtotal === 'number') setSubtotal(data.subtotal)
   }, [])
+
+  const saveMasks = useCallback(async (item: CartItem, choices:string[]) => {
+    const res = await fetch('/api/cart', {method:'PUT',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({itemId:item.id,quantity:item.quantity,choices})})
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.error || 'Спробуйте ще раз.')
+    applyCartData(data)
+  },[applyCartData])
 
   const refreshCart = useCallback(async () => {
     try {
@@ -458,6 +468,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         removeItem,
         clearCart: clearCartFn,
         refreshCart,
+        saveMasks,
         stockReduced,
         dismissStockReduced,
       }}

@@ -1,5 +1,7 @@
 'use client'
 
+import { SetMasks } from '@/components/cart/SetMasks'
+
 import { useCartPricing } from '@/lib/useSkinPromo'
 import { useState, useEffect } from 'react'
 import { useCart } from '@/contexts/CartContext'
@@ -134,6 +136,7 @@ export default function CartPage() {
                             {item.product?.name}
                           </Link>
                           <PriceException product={item.product} />
+                          {!unavailableIds.has(item.id) && <SetMasks item={item} />}
                           {unavailableIds.has(item.id) && (
                             <p className="mt-1.5 inline-flex items-center gap-1.5 self-start rounded-full bg-[#FFF4F4] border border-[#F3C6C6] px-2.5 py-1 text-[12px] font-semibold text-[#9B2C2C]">
                               Немає в наявності — приберіть із кошика

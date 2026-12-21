@@ -34,6 +34,9 @@ async function reservedItems(client: VercelPoolClient, orderId: string) {
       SELECT product_id, quantity FROM order_items
       WHERE order_id = ${orderId} AND price > 0
       UNION ALL
+      SELECT jsonb_array_elements_text(mask_reservations), quantity FROM order_items
+      WHERE order_id = ${orderId} AND mask_reservations IS NOT NULL
+      UNION ALL
       SELECT ${VITA_ID}::text, 1 FROM promo_redemptions
       WHERE order_id = ${orderId} AND code IN (${VITA_SLOTS[0]}, ${VITA_SLOTS[1]})
     ) reserved GROUP BY product_id ORDER BY product_id
