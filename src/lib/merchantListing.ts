@@ -1,10 +1,10 @@
-import { GIFT_SET_IDS } from './giftSets'
+import { isShopSetId, serumAndPadsId } from './giftSets'
 import { productSearchMetadata } from './productSearchMetadata'
 
 type Item = { name: string; category: string | null; subcategory: string | null; id: string }
-export const serumAndPadsId = 'medicube-pdrn-pink-collagen-bubble-serum-148'
+export { serumAndPadsId }
 export function shopSet(p: Item) {
-  return GIFT_SET_IDS.has(p.id) || p.id === serumAndPadsId
+  return isShopSetId(p.id)
 }
 
 // Most specific model first. Keep the original commercial name, pack and colour.

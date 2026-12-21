@@ -19,13 +19,30 @@ export const NOT_GIFT_SET_SQL = `id NOT IN (${Array.from(GIFT_SET_IDS)
   .map((id) => `'${id.replace(/'/g, "''")}'`)
   .join(',')})`
 
+// The serum duo is a shop set but remains visible in the regular catalog.
+export const serumAndPadsId = 'medicube-pdrn-pink-collagen-bubble-serum-148'
+export function isShopSetId(id: string) {
+  return GIFT_SET_IDS.has(id) || id === serumAndPadsId
+}
+
+// The order total is already net of discounts. Only individual products count
+// towards the extra Deep Vita C gift. This does not change the amount payable.
+export function vitaSubtotal(total: number, lines: readonly {
+  productId: string; price: number | null; quantity: number; discountTotal?: number
+}[]) {
+  const setCents = lines.reduce((sum, line) => isShopSetId(line.productId)
+    ? sum + Math.round((Number(line.price) * line.quantity - (line.discountTotal ?? 0)) * 100)
+    : sum, 0)
+  return Math.max(0, Math.round(total * 100) - setCents) / 100
+}
+
 // Compare the two prices displayed for one box, before personal discounts.
 export function giftSetSavings(product: {
   id: string
   original_price: number | null
   sale_price: number | null
 }): number {
-  if (!GIFT_SET_IDS.has(product.id)) return 0
+  if (!isShopSetId(product.id)) return 0
   const original = Number(product.original_price)
   const sale = Number(product.sale_price)
   if (!Number.isFinite(original) || !(sale > 0 && sale < original)) return 0

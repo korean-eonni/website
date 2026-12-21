@@ -22,7 +22,7 @@ function VitaGiftSlide({ active }: { active: boolean }) {
     <div className={mask.slide}>
       <div className={mask.art} />
       <div className={mask.copy}>
-        <p>До замовлення від {VITA_THRESHOLD.toLocaleString('uk-UA')} грн</p>
+        <p>Від {VITA_THRESHOLD.toLocaleString('uk-UA')} грн без урахування наборів</p>
         <p className={mask.product}>{VITA_NAME}</p>
         <h2 className="font-bebas uppercase">У подарунок</h2>
         <span className={mask.signature}>від <span className={mask.brand} role="img" aria-label="eonni" /></span>

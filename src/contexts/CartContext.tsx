@@ -11,6 +11,7 @@ import { GLOBE_GIFT_KEY, globeGiftById, GlobeGift } from '@/lib/globeGift'
 import { CART_ADDED_EVENT } from '@/lib/winterDecor'
 import { maxOrderable } from '@/lib/stock'
 import { usePathname } from 'next/navigation'
+import { vitaSubtotal } from '@/lib/giftSets'
 import { VITA_ID, VITA_THRESHOLD, qualifiesForVita } from '@/lib/vitaGift'
 
 const PROMO_KEY = 'eonni_gift_promo'
@@ -93,8 +94,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setRevision(n => n + 1)
   }, [])
   const buyingVita = items.reduce((n, item) => n + (item.product_id === VITA_ID ? item.quantity : 0), 0)
-  const hasVitaGift = (total: number) => qualifiesForVita(total, vitaStock ?? 0, buyingVita)
-  const checkVita = pathname === '/' || subtotal >= VITA_THRESHOLD
+  const vitaLines = items.map(item => ({
+    productId: item.product_id, price: item.product?.sale_price ?? null, quantity: item.quantity,
+  }))
+  const hasVitaGift = (total: number) => qualifiesForVita(vitaSubtotal(total, vitaLines), vitaStock ?? 0, buyingVita)
+  const checkVita = pathname === '/' || vitaSubtotal(subtotal, vitaLines) >= VITA_THRESHOLD
 
   // Один запит для всієї сторінки. Оновлюємо і вже відкриті кошики та банери.
   useEffect(() => {

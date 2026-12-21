@@ -2,6 +2,7 @@ import { db } from '@vercel/postgres'
 import { randomUUID } from 'crypto'
 import type { Route as PurchaseRoute } from './paidConversions'
 import type { Order } from '@/lib/userStore'
+import { vitaSubtotal } from '@/lib/giftSets'
 import { VITA_ID, VITA_THRESHOLD } from '@/lib/vitaGift'
 import { reserveVita, refreshVitaHome } from '@/lib/vitaGiftStore'
 
@@ -73,7 +74,7 @@ export async function createOrderWithStock(args: {
     const now = new Date().toISOString()
     const orderId =
       'ORD-' + Date.now().toString(36).toUpperCase() + '-' + randomUUID().slice(0, 4).toUpperCase()
-    const eligible = draft.total_amount >= VITA_THRESHOLD
+    const eligible = vitaSubtotal(draft.total_amount, lines) >= VITA_THRESHOLD
     const products = new Set(needed.keys())
     if (eligible) products.add(VITA_ID)
     let vita: OrderGift | null = null

@@ -20,11 +20,12 @@ test('Settlement requires a matching successful transaction and exact amount', (
 test('Each box saves the difference between its crossed-out price and selling price', () => {
   const cases = [
     ['7200c410-6a8f-4031-8700-fe1e6ec5cff2',4438,3994,444],
-    ['15dc6bd3-d891-4d63-b042-d58a9ef0c16a',4617,4155,462],
-    ['fc8dea72-1b64-42fb-8151-47dd71d0c890',4579,4121,458],
-    ['2fe3463d-4ee4-4c28-8945-a7e5239828af',5064,4558,506],
-    ['f23f0ef0-d677-462c-b87e-ccc504c7dfdb',2270,2043,227],
-    ['907da5d6-7d50-4ae7-97ea-18dc3a2706f8',3380,2999,381],
+    ['15dc6bd3-d891-4d63-b042-d58a9ef0c16a',4024,3823,201],
+    ['fc8dea72-1b64-42fb-8151-47dd71d0c890',4422,3980,442],
+    ['2fe3463d-4ee4-4c28-8945-a7e5239828af',4895,4406,489],
+    ['f23f0ef0-d677-462c-b87e-ccc504c7dfdb',2318,2086,232],
+    ['907da5d6-7d50-4ae7-97ea-18dc3a2706f8',3399,3059,340],
+    ['medicube-pdrn-pink-collagen-bubble-serum-148',2310,1964,346],
   ]
   for (const [id,original_price,sale_price,saving] of cases) {
     assert.equal(giftSetSavings({id,original_price,sale_price}),saving)
