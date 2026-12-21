@@ -2,6 +2,7 @@ import { relatedCards } from '@/lib/relatedCards'
 import { listingTitle } from '@/lib/merchantListing'
 import { merchantPhotos } from '@/lib/merchantPhotos'
 import { cache } from 'react'
+import { loadSeparateTotal } from '@/lib/loadSeparateTotal'
 import { qualifiesForDiscount } from '@/lib/memberDiscount'
 import { productSearchMetadata } from '@/lib/productSearchMetadata'
 import { boxDescription } from '@/lib/giftSets'
@@ -108,6 +109,7 @@ export default async function ProductLayout({ params, children }: Props) {
       const pub: Record<string, unknown> = JSON.parse(JSON.stringify(product))
       for (const col of PRIVATE_PRODUCT_COLUMNS) delete pub[col]
       pub.discount_eligible = qualifiesForDiscount(product)
+      pub.separate_total = await loadSeparateTotal(product.id)
       pub.relatedCards = await relatedCards(product.id).catch(() => [])
       initialProduct = pub
       const image = product.image_url || product.image_path || `${SITE_URL}/logo.svg`

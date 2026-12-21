@@ -5,7 +5,40 @@
  * головної, «схожих товарах» і skin-test їх немає. Сторінка самого товару,
  * кошик і список бажань працюють як завжди.
  */
+// Compare only complete products offered separately. A share of a larger
+// package is not a separate retail offer and cannot support a savings claim.
+const collagen = 'medicube-collagen-lifting-mask-тканинна--26'
+const cooling = 'medicube-zero-pore-cooling-mask-зеро-пор-19'
+const componentIds: ReadonlyMap<string, readonly string[]> = new Map([
+  ['eonni-gift-kiss-and-glow', [collagen, cooling, 'torriden-solid-in-ceramide-lip-essence-е-123']],
+  ['eonni-gift-five-days-of-beauty', [
+    'c4c01cd1-cff1-49dc-b98d-01fea1f5d274', 'medicube-pdrn-pink-vita-coating-mask-тка-91',
+    'medicube-red-centella-mask-заспокійлива--90', collagen, cooling,
+  ]],
+])
+export const portionSets = new Map([
+  ['eonni-gift-dreamy-evening', '5 вишневих MelaMate без купівлі повної пачки'],
+  ['eonni-gift-five-nights', '5 різних масок і 5 вишневих MelaMate в одному наборі'],
+  ['eonni-gift-daily-balance', 'Можна спробувати MelaMate та LACTO-FIT без купівлі двох повних пачок'],
+])
+export const fixedGiftIds = new Set([...Array.from(componentIds.keys()), ...Array.from(portionSets.keys())])
+export function setParts(id: string) { return componentIds.get(id) }
+export function separateTotal(id: string, products: readonly {
+  id: string; sale_price: number | null; stock_quantity: number | null; coming_soon?: number | null; is_active?: number | null
+}[]) {
+  const ids = setParts(id)
+  if (!ids) return undefined
+  let cents = 0
+  for (const key of ids) {
+    const p = products.find(row => row.id === key)
+    if (!p || !Number(p.is_active) || Number(p.coming_soon) || !(Number(p.stock_quantity) > 0) || !(Number(p.sale_price) > 0)) return undefined
+    cents += Math.round(Number(p.sale_price) * 100)
+  }
+  return cents / 100
+}
+
 export const GIFT_SET_IDS: ReadonlySet<string> = new Set([
+  ...Array.from(fixedGiftIds),
   'fc8dea72-1b64-42fb-8151-47dd71d0c890', // Подарунковий набір «Глибоке зволоження»
   '2fe3463d-4ee4-4c28-8945-a7e5239828af', // Подарунковий набір «Сяяння та рівний тон»
   'f23f0ef0-d677-462c-b87e-ccc504c7dfdb', // Torriden, Dive-In Set
@@ -39,11 +72,12 @@ export function vitaSubtotal(total: number, lines: readonly {
 // Compare the two prices displayed for one box, before personal discounts.
 export function giftSetSavings(product: {
   id: string
+  separate_total?: number
   original_price: number | null
   sale_price: number | null
 }): number {
   if (!isShopSetId(product.id)) return 0
-  const original = Number(product.original_price)
+  const original = Number(fixedGiftIds.has(product.id) ? product.separate_total : product.original_price)
   const sale = Number(product.sale_price)
   if (!Number.isFinite(original) || !(sale > 0 && sale < original)) return 0
   return (Math.round(original * 100) - Math.round(sale * 100)) / 100

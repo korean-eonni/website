@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { listProducts } from '@/lib/productStore'
+import { portionSets, fixedGiftIds } from '@/lib/giftSets'
 import { feedId } from '@/lib/feedId'
 import { isPurchasable } from '@/lib/stock'
 import { listingTitle, merchantType, shopSet } from '@/lib/merchantListing'
@@ -21,6 +22,7 @@ const returnableDevices = new Set([
 ])
 
 const excludedMerchantOffers = new Set([
+  ...Array.from(portionSets.keys()),
   'ce81910d-f4f4-48c2-ae0f-bd3ba03741bc',
   'cj-wellcare-melamate-gummy-жувальні-марм-139',
 ])
@@ -109,7 +111,7 @@ export async function GET(request: Request) {
       const brand = p.brand ? escapeXml(p.brand) : 'eonni'
       const link = `${SITE_URL}/product/${encodeURIComponent(p.id)}`
       const salePrice = `${p.sale_price!.toFixed(2)} UAH`
-      const regularPrice = p.original_price
+      const regularPrice = !fixedGiftIds.has(p.id) && p.original_price
         ? `${p.original_price.toFixed(2)} UAH`
         : null
 

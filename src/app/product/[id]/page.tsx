@@ -6,7 +6,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { FREE_SHIPPING_THRESHOLD, hasFreeShipping } from '@/lib/shipping'
 import PriceException from '@/components/cart/PriceException'
 import { FIRST_ORDER_TERMS } from '@/lib/memberDiscount'
-import { boxDescription, giftSetSavings } from '@/lib/giftSets'
+import { boxDescription, giftSetSavings, portionSets, fixedGiftIds } from '@/lib/giftSets'
 import { canRecommend } from '@/lib/miniatures'
 import { GlobeLink } from '@/components/cart/PromoGift'
 import StickyPurchase from '@/components/StickyPurchase'
@@ -27,6 +27,7 @@ import { funnel } from '@/components/analytics/PurchaseTracker'
 import { metaTrack } from '@/lib/metaPixel'
 
 type Product = {
+  separate_total?: number
   id: string
   name: string
   short_description: string | null
@@ -1505,6 +1506,8 @@ export default function ProductPage() {
   // Немає залишку (або товар помічено «Скоро в наявності») → купити не можна.
   // Правило те саме, що в каталозі — src/lib/stock.ts.
   const savings = giftSetSavings(product)
+  const portionBenefit = portionSets.get(product.id)
+  const fixedGift = fixedGiftIds.has(product.id)
   const soldOut = isUnavailable(product)
   // Скільком одиницям сервер скаже «так»: той самий ліміт перевіряє /api/cart.
   const orderLimit = Math.max(1, maxOrderable(product))
@@ -1555,7 +1558,9 @@ export default function ProductPage() {
                         <Image src={medicubeLogo} width={112} height={40} alt="Medicube" className="w-[98px] sm:w-[112px] h-auto" />
                       </Link>
                     )
-                    : product.brand}
+                    : fixedGift && product.brand === 'eonni'
+                      ? <Image src="/logo.svg" width={88} height={36} alt="eonni" className="mb-2 h-auto w-[80px]" />
+                      : product.brand}
                 </p>
               )}
               <h1 className="font-gilroy text-[21px] sm:text-[32px] lg:text-[36px] leading-[1.25] font-semibold text-black mb-2 sm:mb-4">
@@ -1574,7 +1579,7 @@ export default function ProductPage() {
                 <span className={`text-[32px] font-semibold ${product.original_price && product.original_price > (product.sale_price ?? 0) ? 'text-[#E84A8A]' : 'text-black'}`}>
                   ₴{product.sale_price ?? 0}
                 </span>
-                {product.original_price && product.original_price > (product.sale_price ?? 0) && (
+                {!fixedGift && product.original_price && product.original_price > (product.sale_price ?? 0) && (
                   <>
                     <span className="text-[20px] text-[#999999] line-through">
                       ₴{product.original_price}
@@ -1586,9 +1591,10 @@ export default function ProductPage() {
                 )}
               </div>
 
+              {portionBenefit && <p className="mb-4 text-sm font-semibold text-[#4348AE]">{portionBenefit}</p>}
               {savings > 0 && (
                 <p className="mb-4 text-sm font-semibold text-[#4348AE]">
-                  Економія {savings} ₴ за набір
+                  {fixedGift ? <>Вигода {savings} ₴ · Окремо {product.separate_total} ₴</> : <>Економія {savings} ₴ за набір</>}
                 </p>
               )}
               <div className="mb-4 text-[13px] text-[#454565]">
@@ -1730,7 +1736,7 @@ export default function ProductPage() {
       <FrequentlyBoughtTogether current={product} />
 
       {/* FAQ Section */}
-      <FAQSection product={product} />
+      {!fixedGift && <FAQSection product={product} />}
 
       {/* Reviews Section */}
       <ProductReviewsSection 

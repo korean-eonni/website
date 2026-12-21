@@ -69,7 +69,7 @@ export function qualifiesForDiscount(p: {
 }): boolean {
   const price = Number(p.sale_price)
   const cost = p.cost_price
-  return !!p.id && p.id !== ROSEMARY_SET_ID && price > 0 &&
+  return !!p.id && p.id !== ROSEMARY_SET_ID && !p.id.startsWith('eonni-gift-') && price > 0 &&
     !(Number(p.original_price) > price || Number(p.discount_amount) > 0) &&
     cost != null && Number.isFinite(cost) && cost >= 0 &&
     memberPrice(price, 10) - cost >= MIN_REMAINDER

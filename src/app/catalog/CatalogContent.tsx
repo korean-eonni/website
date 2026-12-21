@@ -22,7 +22,7 @@ import GiftIdeaTag from '@/components/winter/GiftIdeaTag'
 import { WINTER_SELECTION_IDS } from '@/lib/winterSelection'
 import GiftBudgets from '@/components/GiftBudgets'
 import { GIFT_LIMITS, fitsGiftBudget, compareBudgetGifts } from '@/lib/giftBudget'
-import { GIFT_SET_IDS, giftSetSavings } from '@/lib/giftSets'
+import { GIFT_SET_IDS, giftSetSavings, portionSets, fixedGiftIds } from '@/lib/giftSets'
 
 // Pre-computed dominant packaging colour per product id (see
 // scripts/compute-product-colors.mjs). Used for the default "by colour" order:
@@ -105,6 +105,7 @@ const CONCERN_KEYWORDS: Record<string, { label: string; keywords: string[] }> = 
 }
 
 type Product = {
+  separate_total?: number
   id: string
   name: string
   sale_price: number | null
@@ -238,6 +239,8 @@ const ProductCard = memo(function ProductCard({ product, onAddToCart, aboveFold 
   const [adding, setAdding] = useState(false)
   const [added, setAdded] = useState(false)
   const savings = giftSetSavings(product)
+  const portionBenefit = portionSets.get(product.id)
+  const fixedGift = fixedGiftIds.has(product.id)
   const comingSoon = isComingSoon(product)
   const [notifyOpen, setNotifyOpen] = useState(false)
   const [notifyContact, setNotifyContact] = useState('')
@@ -322,7 +325,7 @@ const ProductCard = memo(function ProductCard({ product, onAddToCart, aboveFold 
           )}
 
           {/* Top-left discount badge */}
-          {product.discount_amount != null && product.discount_amount > 0 && (
+          {!fixedGift && product.discount_amount != null && product.discount_amount > 0 && (
             <div className="absolute top-3 left-3 z-[4] flex flex-col items-start gap-1.5">
               <DiscountBadge id={product.id} discount={product.discount_amount} />
             </div>
@@ -457,13 +460,14 @@ const ProductCard = memo(function ProductCard({ product, onAddToCart, aboveFold 
             <span className={`font-gilroy font-semibold text-[15px] sm:text-[18px] leading-[22px] ${comingSoon ? 'opacity-60' : ''} ${product.original_price && product.original_price > (product.sale_price ?? 0) ? 'text-[#E84A8A]' : 'text-black'}`}>
               ₴{product.sale_price ?? 0}
             </span>
-            {product.original_price && product.original_price > (product.sale_price ?? 0) && (
+            {!fixedGift && product.original_price && product.original_price > (product.sale_price ?? 0) && (
               <span className="font-gilroy text-[12px] sm:text-[14px] text-[#999999] line-through">
                 ₴{product.original_price}
               </span>
             )}
+            {portionBenefit && <span className="block w-full text-xs font-semibold text-[#4348AE]">{portionBenefit}</span>}
             {savings > 0 && (
-              <span className="block w-full text-xs font-semibold text-[#4348AE]">Економія {savings} ₴</span>
+              <span className="block w-full text-xs font-semibold text-[#4348AE]">{fixedGift ? 'Вигода' : 'Економія'} {savings} ₴</span>
             )}
             {comingSoon && (
               <span className="inline-flex items-center rounded-full bg-[#4348AE] text-white text-[10px] sm:text-[11px] font-semibold px-2 py-1 whitespace-nowrap">
@@ -821,7 +825,7 @@ export default function CatalogContent({ initialProducts, brandPage }: {
 
     // "Знижки" button (?sale=true) — only products with an active discount
     if (saleParam === 'true') {
-      result = result.filter(p => p.discount_amount != null && p.discount_amount > 0)
+      result = result.filter(p => fixedGiftIds.has(p.id) ? giftSetSavings(p) > 0 : Number(p.discount_amount) > 0)
     }
 
     // Tag click (?tag=…) — products whose tag list contains this exact tag
@@ -862,7 +866,7 @@ export default function CatalogContent({ initialProducts, brandPage }: {
 
     // On sale filter
     if (onSaleOnly) {
-      result = result.filter(p => p.discount_amount != null && p.discount_amount > 0)
+      result = result.filter(p => fixedGiftIds.has(p.id) ? giftSetSavings(p) > 0 : Number(p.discount_amount) > 0)
     }
 
     // Rating filter

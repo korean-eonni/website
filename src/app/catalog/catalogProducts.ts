@@ -1,3 +1,4 @@
+import { separateTotal } from '@/lib/giftSets'
 import { listProducts, CARD_COLUMNS } from '@/lib/productStore'
 
 /**
@@ -11,6 +12,7 @@ type CatalogProduct = {
   id: string
   name: string
   sale_price: number | null
+  separate_total?: number
   original_price: number | null
   discount_amount: number | null
   image_url: string | null
@@ -42,6 +44,7 @@ export async function catalogProducts(brand?: 'Medicube') {
     const rawProducts = await listProducts(where, CARD_COLUMNS)
     products = rawProducts.map(p => ({
       id: p.id,
+      separate_total: separateTotal(p.id, rawProducts),
       name: p.name,
       sale_price: p.sale_price,
       original_price: p.original_price,
