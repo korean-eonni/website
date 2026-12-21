@@ -47,6 +47,9 @@
 .card p { color:#5a5972; font-size:clamp(14px,1.07vw,16px); line-height:1.28; margin:0 8px 22px }
 .price { margin:auto 8px 9px; align-items:flex-start; flex-direction:column; gap:6px }
 .price strong { font-size:clamp(20px,1.8vw,27px); font-weight:600; line-height:1.1 }
+.amounts { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px }
+.amounts small { font-size:clamp(12px,1vw,14px); color:#645f77; line-height:1.3 }
+.amounts s { white-space:nowrap; text-decoration:line-through }
 .price span {
   color:#433b9f; background:#f0eeff;
   padding:5px 9px; border-radius:8px; font-size:clamp(12px,1.04vw,15px); font-weight:600; line-height:1.15;

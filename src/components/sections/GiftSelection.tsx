@@ -11,6 +11,7 @@ type Gift = {
   title: string
   image: string
   price: number
+  comparison: number | null
   savings: number
   detail?: string
   portion: boolean
@@ -60,7 +61,12 @@ export default function GiftSelection({ picks, minimum }: { picks: Gift[][]; min
             <h3>{item.title}</h3>
             <p>{item.detail}</p>
             <div className={styles.price}>
-              <strong>{giftMoney(item.price)}</strong>
+              <div className={styles.amounts}>
+                <strong>{giftMoney(item.price)}</strong>
+                {item.comparison != null && (
+                  <small>{item.portion ? 'Складники*' : 'Окремо'} <s>{giftMoney(item.comparison)}</s></small>
+                )}
+              </div>
               {item.savings > 0 && <span>Економія {giftMoney(item.savings)}{item.portion && '*'}</span>}
             </div>
           </Link>

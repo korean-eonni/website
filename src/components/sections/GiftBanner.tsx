@@ -32,9 +32,11 @@ export default async function GiftBanner() {
     const image = p.image_path || p.image_url
     const price = Number(p.sale_price)
     if (!GIFT_SET_IDS.has(p.id) || !isPurchasable(p) || !(price > 0) || !image) return []
-    const savings = giftSetSavings({ ...p, separate_total:separateTotal(p.id,products) })
+    const separate_total = separateTotal(p.id,products)
+    const savings = giftSetSavings({ ...p, separate_total })
+    const comparison = savings > 0 ? separate_total ?? p.original_price : null
     const title = p.name.match(/«([^»]+)»/)?.[1] || p.name.split(', ').slice(0,2).join(' ')
-    return [{ id:p.id, image, price, savings, title, detail:details[p.id], portion:portionSets.has(p.id) }]
+    return [{ id:p.id, image, price, comparison, savings, title, detail:details[p.id], portion:portionSets.has(p.id) }]
   }).sort((a,b) => a.price - b.price)
   if (!cards.length) return null
 

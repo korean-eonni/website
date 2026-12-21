@@ -1575,10 +1575,15 @@ export default function ProductPage() {
 
               {/* Regular price only — the registered-customer discount is applied
                   and shown in the cart, not while browsing. */}
-              <div className="flex items-baseline gap-3 mb-4 sm:mb-6">
-                <span className={`text-[32px] font-semibold ${product.original_price && product.original_price > (product.sale_price ?? 0) ? 'text-[#E84A8A]' : 'text-black'}`}>
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 mb-4 sm:mb-6">
+                  <span className={`text-[32px] font-semibold ${savings > 0 || (product.original_price && product.original_price > (product.sale_price ?? 0)) ? 'text-[#E84A8A]' : 'text-black'}`}>
                   ₴{product.sale_price ?? 0}
                 </span>
+                  {fixedGift && savings > 0 && product.separate_total != null && (
+                    <span className="text-sm text-[#645f77]">
+                      {portionBenefit ? 'Складники' : 'Окремо'} <s className="text-[18px] sm:text-[20px] whitespace-nowrap line-through">{giftMoney(product.separate_total)}</s>
+                    </span>
+                  )}
                 {!fixedGift && product.original_price && product.original_price > (product.sale_price ?? 0) && (
                   <>
                     <span className="text-[20px] text-[#999999] line-through">
@@ -1594,10 +1599,8 @@ export default function ProductPage() {
               {savings > 0 && (
                 <div className="mb-4 text-sm text-[#494365]">
                   <span className="inline-block rounded-lg bg-[#fff0f7] px-2 py-1 font-semibold text-[#942158]">Економія {giftMoney(savings)}</span>
-                  {fixedGift && product.separate_total && (
-                    <p className="mt-1.5">{portionBenefit
-                      ? <>Вартість складників за розрахунком — {giftMoney(product.separate_total)}. Враховано {portionBenefit} за ціною за штуку в повній пачці. Окремо такі порції не продаються.</>
-                      : <>Окремо ці товари коштують {giftMoney(product.separate_total)}.</>}</p>
+                  {portionBenefit && (
+                    <p className="mt-1.5">У вартості складників враховано {portionBenefit}. Ціну однієї штуки розраховано з повної пачки. Окремо такі порції не продаються.</p>
                   )}
                 </div>
               )}

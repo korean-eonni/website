@@ -457,9 +457,14 @@ const ProductCard = memo(function ProductCard({ product, onAddToCart, aboveFold 
           {/* Regular price only. The registered-customer discount is deliberately
               NOT shown while browsing — it appears once items are in the cart. */}
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 mt-auto">
-            <span className={`font-gilroy font-semibold text-[15px] sm:text-[18px] leading-[22px] ${comingSoon ? 'opacity-60' : ''} ${product.original_price && product.original_price > (product.sale_price ?? 0) ? 'text-[#E84A8A]' : 'text-black'}`}>
+            <span className={`font-gilroy font-semibold text-[15px] sm:text-[18px] leading-[22px] ${comingSoon ? 'opacity-60' : ''} ${savings > 0 || (product.original_price && product.original_price > (product.sale_price ?? 0)) ? 'text-[#E84A8A]' : 'text-black'}`}>
               ₴{product.sale_price ?? 0}
             </span>
+            {fixedGift && savings > 0 && product.separate_total != null && (
+              <span className="text-[12px] sm:text-[14px] leading-tight text-[#645f77]">
+                {portionBenefit ? 'Складники' : 'Окремо'} <s className="whitespace-nowrap line-through">{giftMoney(product.separate_total)}</s>
+              </span>
+            )}
             {!fixedGift && product.original_price && product.original_price > (product.sale_price ?? 0) && (
               <span className="font-gilroy text-[12px] sm:text-[14px] text-[#999999] line-through">
                 ₴{product.original_price}
@@ -470,7 +475,7 @@ const ProductCard = memo(function ProductCard({ product, onAddToCart, aboveFold 
                 <span className="inline-block rounded-lg bg-[#fff0f7] px-1.5 py-1 text-[12px] sm:text-sm font-semibold leading-tight text-[#942158]">
                   Економія {giftMoney(savings)}
                 </span>
-                {portionBenefit && <span className="mt-1 block text-[11px] leading-tight text-[#494365]">У розрахунку — {portionBenefit} за цінами повних пачок у перерахунку на штуку.</span>}
+                {portionBenefit && <span className="mt-1 block text-[11px] leading-tight text-[#494365]">У розрахунку — {portionBenefit}. Вартість порцій визначено за ціною повної пачки.</span>}
               </span>
             )}
             {comingSoon && (
