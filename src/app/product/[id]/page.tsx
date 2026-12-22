@@ -2,10 +2,7 @@
 
 import { useInitialProduct } from './InitialProduct'
 import EasyReviewForm from '@/components/reviews/EasyReviewForm'
-import { useAuth } from '@/contexts/AuthContext'
-import { FREE_SHIPPING_THRESHOLD, hasFreeShipping } from '@/lib/shipping'
 import PriceException from '@/components/cart/PriceException'
-import { FIRST_ORDER_TERMS } from '@/lib/memberDiscount'
 import { boxDescription, giftSetSavings, giftMoney, portionSets, fixedGiftIds, medicubeTrios } from '@/lib/giftSets'
 import { canRecommend } from '@/lib/miniatures'
 import { GlobeLink } from '@/components/cart/PromoGift'
@@ -1341,7 +1338,6 @@ export default function ProductPage() {
   const params = useParams()
   const router = useRouter()
   const routeId = params.id as string
-  const { user, discountEligible } = useAuth()
   const { addToCart, items: cartItems } = useCart()
   
   const initialProduct = useInitialProduct<Product & { relatedCards?: SimilarProduct[] }>()
@@ -1610,22 +1606,11 @@ export default function ProductPage() {
                   )}
                 </div>
               )}
-              <div className="mb-4 text-[13px] text-[#454565]">
-                {!product.discount_eligible ? <PriceException product={product} />
-                  : (!user || discountEligible) ? <p>Перше замовлення після входу · {FIRST_ORDER_TERMS}. <Link href="/promotions" className="underline">Умови</Link></p> : null}
-                {!soldOut && <div className="mt-2 space-y-1 text-sm leading-5">
-                  <p>
-                    <span className="font-semibold text-[#17624D]">В наявності</span>
-                    {' · Нова пошта · '}
-                    {hasFreeShipping(Number(product.sale_price) * quantity)
-                      ? 'доставка безкоштовна'
-                      : `безкоштовна доставка від ${FREE_SHIPPING_THRESHOLD} ₴ до знижок на замовлення`}
-                  </p>
-                  <p>Карткою онлайн або при отриманні.{' '}
-                    <Link href="/payment-delivery" className="text-[#4348AE] underline underline-offset-2">Умови доставки й оплати</Link>
-                  </p>
-                </div>}
-              </div>
+              {!product.discount_eligible && (
+                <div className="mb-4">
+                  <PriceException product={product} />
+                </div>
+              )}
               {volumeOptions.length > 0 && (
                 <div className="mb-6">
                   <VolumeSelector
