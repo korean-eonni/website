@@ -11,6 +11,7 @@ import SnowGlobeGift from '@/components/snowGlobe/SnowGlobeGift'
 import WinterCartBurst from '@/components/winter/WinterCartBurst'
 import LenisProvider from '@/components/providers/LenisProvider'
 import StorefrontAnalytics from '@/components/analytics/StorefrontAnalytics'
+import CookieNotice from '@/components/analytics/CookieNotice'
 import PurchaseTracker from '@/components/analytics/PurchaseTracker'
 import PendingPaymentWatcher from '@/components/PendingPaymentWatcher'
 
@@ -211,6 +212,7 @@ export default function RootLayout({
               <WinterCartBurst />
               <PendingPaymentWatcher />
               <PurchaseTracker />
+              <CookieNotice />
             </WishlistProvider>
           </CartProvider>
         </AuthProvider>
