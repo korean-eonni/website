@@ -3,7 +3,7 @@
 import { useState, FormEvent } from 'react'
 import Footer from '@/components/layout/Footer'
 import FloatingIcons from '@/components/FloatingIcons'
-import { ViberContact } from '@/components/ui/ViberContact'
+import { VIBER_URL, ViberIcon } from '@/components/ui/ViberContact'
 import Link from 'next/link'
 import { FREE_SHIPPING_THRESHOLD } from '@/lib/shipping'
 
@@ -63,6 +63,15 @@ const contactMethods = [
     action: 'Написати',
     tone: '#FFF8E9',
   },
+  {
+    icon: <ViberIcon size={28} />,
+    title: 'Viber',
+    value: 'Eonni',
+    subtext: 'Чат із магазином',
+    href: VIBER_URL,
+    action: 'Написати',
+    tone: '#F0E9FF',
+  },
 ]
 
 const workingHours = [
@@ -112,7 +121,6 @@ export default function ContactsPage() {
               Маєте питання щодо замовлення, доставки чи підбору косметики? Ми завжди раді допомогти! 
               Оберіть зручний спосіб зв&apos;язку. Відповімо протягом робочого дня.
             </p>
-            <ViberContact className="mt-6 min-h-12 rounded-full bg-[#4348AE] px-6 py-3 font-semibold text-white hover:bg-[#373B8A]" />
           </div>
         </div>
       </section>
@@ -120,22 +128,22 @@ export default function ContactsPage() {
       {/* Contact Methods */}
       <section className="py-16 sm:py-20">
         <div className="max-w-[1440px] mx-auto px-6 sm:px-8 lg:px-[72px] xl:px-[100px]">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6 xl:gap-4">
             {contactMethods.map((method) => (
               <a
                 key={method.title}
                 href={method.href}
                 target={method.href.startsWith('http') ? '_blank' : undefined}
                 rel={method.href.startsWith('http') ? 'noopener noreferrer' : undefined}
-                className="group rounded-[24px] border border-[#E5E5E5] p-6 transition-all hover:shadow-[0_15px_40px_rgba(0,0,0,0.1)] hover:-translate-y-1"
+                className="group flex flex-col items-start rounded-[24px] border border-[#E5E5E5] p-6 xl:px-4 transition-all hover:shadow-[0_15px_40px_rgba(0,0,0,0.1)] hover:-translate-y-1"
                 style={{ backgroundColor: method.tone }}
               >
                 <div className="w-14 h-14 rounded-full bg-[#E2F9FF] flex items-center justify-center text-black mb-4 shadow-sm">
                   {method.icon}
                 </div>
                 <p className="text-[12px] uppercase tracking-[0.2em] text-[#666666]">{method.title}</p>
-                <p className="mt-2 font-bebas uppercase text-[22px] text-black leading-tight">{method.value}</p>
-                <p className="mt-1 text-[14px] text-[#666666]">{method.subtext}</p>
+                <p className="mt-2 max-w-full [overflow-wrap:anywhere] font-bebas uppercase text-[22px] xl:text-[18px] min-[1360px]:text-[20px] min-[1440px]:text-[22px] text-black leading-tight">{method.value}</p>
+                <p className="mt-1 grow text-[14px] text-[#666666]">{method.subtext}</p>
                 <div className="mt-4 inline-flex items-center gap-2 text-[14px] font-semibold text-black group-hover:gap-3 transition-all">
                   {method.action}
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

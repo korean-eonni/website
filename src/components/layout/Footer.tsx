@@ -2,7 +2,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import PrivacyPanel from '@/components/analytics/PrivacyPanel'
 import Magnetic from '@/components/ui/Magnetic'
-import { ViberContact } from '@/components/ui/ViberContact'
+import { VIBER_URL, ViberIcon } from '@/components/ui/ViberContact'
 import SnowDrift from '@/components/winter/SnowDrift'
 
 const catalogLinks = [
@@ -58,7 +58,7 @@ export default function Footer() {
             </Link>
             
             {/* Social Icons */}
-            <div className="flex items-center gap-3 mt-6">
+            <div className="mt-6 flex flex-wrap items-center gap-3 lg:w-max lg:gap-1 lg:[&_a]:size-8 xl:[&_a]:size-9 min-[1440px]:[&_a]:size-10">
               <Magnetic strength={10}>
                 <a
                   href="mailto:eonnisupport@gmail.com"
@@ -108,6 +108,17 @@ export default function Footer() {
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
                     <path d="M21 3L9 13M21 3L14 21L9 13M21 3L3 10L9 13" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                   </svg>
+                </a>
+              </Magnetic>
+              <Magnetic strength={10}>
+                <a
+                  href={VIBER_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Viber"
+                  className="w-11 h-11 rounded-full flex items-center justify-center bg-[#E2F9FF] text-black hover:bg-[#4348AE] hover:text-white transition-colors duration-300"
+                >
+                  <ViberIcon />
                 </a>
               </Magnetic>
             </div>
@@ -192,7 +203,6 @@ export default function Footer() {
                   eonnisupport@gmail.com
                 </a>
               </p>
-              <ViberContact className="min-h-11 font-semibold text-[#373B8A] hover:underline" />
               <p className="text-black/80 mt-4">
                 м. Київ, Оболонський район<br />
                 вул. Левка Лук&apos;яненка, 21
