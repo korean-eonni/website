@@ -1,6 +1,6 @@
 'use client'
 
-import { browserChoices, trackStep } from '@/lib/visitMetrics'
+import { browserChoices } from '@/lib/visitMetrics'
 import { useEffect } from 'react'
 import { usePathname } from 'next/navigation'
 import { GOOGLE_ADS_PURCHASE_SEND_TO } from '@/components/analytics/GoogleTag'
@@ -55,7 +55,6 @@ const valid = /^ORD-[A-Z0-9]+-[A-Z0-9]+$/
 
 export function funnel(event: string, params: Record<string,unknown>) {
   try {
-    if (event === 'view_item' || event === 'begin_checkout') trackStep(event)
     if (!browserChoices()?.ads) return
     const w = window as Window & { dataLayer?: unknown[] }
     w.dataLayer = w.dataLayer || []

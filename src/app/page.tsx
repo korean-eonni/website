@@ -1,4 +1,5 @@
 import GiftBudgets from '@/components/GiftBudgets'
+import Link from 'next/link'
 import GiftBanner from '@/components/sections/GiftBanner'
 import { canRecommend } from '@/lib/miniatures'
 import Hero from '@/components/sections/Hero'
@@ -45,6 +46,7 @@ type ProductCard = {
 }
 
 export default async function Home() {
+  const month = Number(new Intl.DateTimeFormat('en', { month:'numeric', timeZone:'Europe/Kyiv' }).format(new Date()))
   type RawRow = {
     id: string
     name: string
@@ -144,6 +146,16 @@ export default async function Home() {
         <SnowDrift />
         <GiftBanner />
         <div className="relative px-4 pt-6"><GiftBudgets /></div>
+        {[12,1,2].includes(month) && (
+          <div className="relative mx-auto max-w-2xl px-6 pb-3">
+            <Link href="/winter-care" prefetch={false} className="group flex items-center justify-between gap-4 rounded-[22px] border border-white bg-gradient-to-r from-white to-[#F3EFFF] px-5 py-4 text-[#242449]">
+              <span><strong className="block text-lg">Зимовий догляд</strong>
+                <span className="text-sm">Зволоження, маски та догляд за волоссям</span>
+              </span>
+              <span aria-hidden="true" className="text-2xl text-[#4348AE] transition-transform group-hover:translate-x-1">→</span>
+            </Link>
+          </div>
+        )}
         <HomeIntro />
         <FeaturedIn />
         {bfOn && <BlackFridayProducts products={bfProducts} />}

@@ -3,7 +3,7 @@ import { ensureUserSchema } from '@/lib/userStore'
 
 export async function shopInsights() {
   await ensureUserSchema()
-  const [journey, suggestions, summary] = await Promise.all([
+  const [journey, suggestions, summary, products, periods] = await Promise.all([
     sql`WITH steps AS (
       SELECT visit, min(created_at) FILTER (WHERE kind='view_item') AS viewed,
         min(created_at) FILTER (WHERE kind='add_to_cart') AS added,
@@ -48,6 +48,51 @@ export async function shopInsights() {
       count(*) FILTER (WHERE status='cancelled') AS cancelled,
       coalesce(sum(total_amount) FILTER (WHERE payment_status='paid' AND status <> 'cancelled'),0) AS revenue
     FROM orders WHERE created_at::timestamptz >= now() - interval '30 days'`,
+    sql`WITH visits AS (
+      SELECT visit, product_id, min(created_at) FILTER (WHERE kind='view_item') viewed,
+        min(created_at) FILTER (WHERE kind='add_to_cart') added
+      FROM store_events WHERE created_at >= now() - interval '30 days'
+        AND product_id <> '' AND kind IN ('view_item','add_to_cart') GROUP BY visit, product_id
+    ), activity AS (
+      SELECT v.*, EXISTS (
+        SELECT 1 FROM orders o JOIN order_items i ON i.order_id=o.id
+          WHERE o.metric_visit=v.visit AND i.product_id=v.product_id AND i.price>0
+          AND o.created_at::timestamptz >= v.added AND o.payment_status='paid' AND o.status<>'cancelled'
+      ) bought FROM visits v
+    )
+    SELECT p.name, p.id, count(a.viewed) AS views, count(a.added) AS adds,
+      count(*) FILTER (WHERE a.added >= a.viewed) AS after_view,
+      count(*) FILTER (WHERE a.bought) AS buyers
+    FROM activity a JOIN products p ON p.id=a.product_id
+    GROUP BY p.id, p.name ORDER BY views DESC, adds DESC, p.name LIMIT 50`,
+    sql`WITH calendar AS (SELECT (now() AT TIME ZONE 'Europe/Kyiv')::date AS today),
+    periods AS (
+      SELECT 'week' AS period, today-6 AS first, today AS last FROM calendar
+      UNION ALL SELECT 'month', date_trunc('month',today)::date, today FROM calendar
+      UNION ALL SELECT 'previous', (date_trunc('month',today)-interval '1 month')::date,
+        date_trunc('month',today)::date-1 FROM calendar
+    ), paid AS (
+      SELECT o.id, (o.created_at::timestamptz AT TIME ZONE 'Europe/Kyiv')::date AS day,
+        o.total_amount, o.ad_attribution IS NOT NULL AS google,
+        CASE WHEN count(i.id)>0 AND count(i.id)=count(i.cost_price) AND min(i.cost_price)>=0
+          THEN sum(i.quantity*i.cost_price) END AS cost
+      FROM orders o LEFT JOIN order_items i ON i.order_id=o.id
+      WHERE o.payment_status='paid' AND o.status<>'cancelled'
+        AND o.created_at::timestamptz >= ((SELECT min(first) FROM periods)::timestamp AT TIME ZONE 'Europe/Kyiv')
+      GROUP BY o.id
+    )
+    SELECT period, to_char(first,'DD.MM.YYYY') AS starts, to_char(last,'DD.MM.YYYY') AS ends,
+      count(id)::int AS paid, coalesce(sum(total_amount),0) AS revenue,
+      count(id) FILTER (WHERE cost IS NULL)::int AS missing,
+      coalesce(sum(cost),0) AS costs, count(*) FILTER (WHERE google)::int AS tagged
+    FROM periods LEFT JOIN paid ON day BETWEEN first AND last GROUP BY period, first, last ORDER BY first DESC`,
   ])
-  return { steps: journey.rows[0], suggestions: suggestions.rows, orders: summary.rows[0] }
+  return {
+    steps: journey.rows[0], suggestions: suggestions.rows, orders: summary.rows[0],
+    products: products.rows,
+    periods: periods.rows.map(p => ({
+      key:String(p.period), dates:p.starts + ' – ' + p.ends, paid:Number(p.paid),
+      revenue:Number(p.revenue), costs:Number(p.costs), missing:Number(p.missing), tagged:Number(p.tagged),
+    })),
+  }
 }

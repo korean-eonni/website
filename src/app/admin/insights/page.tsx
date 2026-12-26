@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { isAuthed } from '@/lib/adminAuth'
 import { shopInsights } from '@/lib/shopInsights'
 import { shortTitle } from '@/lib/cartSuggestions'
+import ShopBalance from '@/components/admin/ShopBalance'
 
 export const dynamic = 'force-dynamic'
 
@@ -11,7 +12,7 @@ const percent = (n: number, base: number) => Number(base) > 0
 
 export default async function Insights() {
   if (!isAuthed()) redirect('/admin')
-  const { steps, suggestions, orders } = await shopInsights()
+  const { steps, suggestions, orders, periods, products } = await shopInsights()
   const counts = [steps.views, steps.carts, steps.checkouts, steps.orders, steps.paid].map(Number)
   const labels = ['Переглянули товар', 'Додали в кошик', 'Почали оформлення', 'Оформили замовлення', 'Оплатили']
   const all = suggestions[0]
@@ -20,6 +21,7 @@ export default async function Insights() {
     <main className="mx-auto max-w-6xl px-4 py-8 text-slate-900 sm:px-8">
       <a href="/admin" className="text-sm text-indigo-700">← До адмінки</a>
       <h1 className="mt-6 text-3xl font-semibold">Шлях до покупки</h1>
+      <ShopBalance periods={periods} />
       <p className="mt-2 text-sm text-slate-600">Останні 30 днів · Статуси оплати оновлюються разом із замовленнями.</p>
       <section className="my-6 rounded-2xl bg-indigo-50 p-5">
         <h2 className="mb-4 font-medium">Усі замовлення за датою оформлення</h2>
@@ -45,6 +47,18 @@ export default async function Insights() {
           ))}
         </div>
       ) : <p className="rounded-xl bg-slate-50 p-4">Ще немає відстежених переглядів. Дані за минулі візити не збиралися.</p>}
+      <h2 className="mt-9 text-xl font-semibold">Від картки до покупки за товарами</h2>
+      <p className="my-3 text-sm text-slate-600">До 50 товарів за 30 днів. Лише візити зі згодою на аналітику після запуску деталізації. Кожен товар рахуємо один раз за візит. До кошика можна додати й з каталогу. Оплата враховується, якщо цей товар додали й замовили в тому самому візиті, навіть коли оплатили згодом.</p>
+      {products.length ? <div className="overflow-x-auto rounded-xl border">
+        <table className="w-full min-w-[680px] text-right text-sm tabular-nums">
+          <thead className="bg-slate-100"><tr>{['Товар','Перегляди','Додавання','Додали після перегляду','З оплатою'].map(h =>
+            <th key={h} className="p-3 first:text-left">{h}</th>)}</tr></thead>
+          <tbody>{products.map(p => <tr key={p.id} className="border-t">
+            <td className="p-3 text-left">{p.name}</td><td className="p-3">{p.views}</td><td className="p-3">{p.adds}</td>
+            <td className="p-3">{p.after_view} · {percent(p.after_view, p.views)}</td><td className="p-3">{p.buyers}</td>
+          </tr>)}</tbody>
+        </table>
+      </div> : <p className="rounded-xl bg-slate-50 p-4">Очікуємо на перші візити з деталізацією за товарами.</p>}
       <h2 className="mt-9 text-xl font-semibold">Рекомендації в кошику</h2>
       <p className="my-3 text-sm text-slate-600">Показ зараховується, якщо видно щонайменше половину картки. Додавання рахуємо після успішного натискання кнопки рекомендації. Покази й додавання враховано один раз за візит для кожного товару. У підсумку кожен візит рахується один раз.</p>
       {suggestions.length > 1 ? (

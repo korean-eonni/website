@@ -201,8 +201,8 @@ export default function KyivPage() {
                 Зручна оплата та повернення
               </h3>
               <p className="mt-2 font-gilroy text-[15px] leading-[22px] text-[#4A5061]">
-                Visa/Mastercard, Apple Pay, Google Pay, готівка при отриманні, накладений платіж.
-                Повернення товару протягом 14&nbsp;днів без зайвих питань.
+                Оплата карткою онлайн або при отриманні.{' '}
+                <Link href="/returns-exchange" className="underline underline-offset-4">Умови обміну та повернення</Link> залежать від товару й причини звернення.
               </p>
             </div>
           </div>

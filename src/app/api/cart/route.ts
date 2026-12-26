@@ -216,7 +216,7 @@ export async function POST(request: Request) {
       // Only successful additions. Metrics errors must never trigger a retry of the cart mutation.
       try {
         await sql`INSERT INTO store_events (visit, kind, product_id)
-          SELECT ${visit}::uuid, 'add_to_cart', ''
+          SELECT ${visit}::uuid, 'add_to_cart', ${productId}::text
           UNION ALL SELECT ${visit}::uuid, 'suggest_add', ${productId}::text WHERE ${!!suggestion}
           ON CONFLICT DO NOTHING`
       } catch { console.warn('Cart metrics unavailable') }

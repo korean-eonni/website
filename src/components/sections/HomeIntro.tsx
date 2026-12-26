@@ -19,7 +19,7 @@ export default function HomeIntro() {
           від офіційних брендів — Medicube, Mediheal, Torriden, UNOVE, VT&nbsp;Cosmetics,
           LACTOFIT, VITAHALO, BIOHEAL&nbsp;BOH, CJ&nbsp;WELLCARE, INNERLAB, ARDIEM, BB&nbsp;LAB та Skinfood.
           Нова Пошта по
-          Україні. Повернення протягом 14&nbsp;днів.
+          Україні.
         </p>
       </div>
     </section>

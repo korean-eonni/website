@@ -17,7 +17,7 @@ import { hasFreeShipping } from '@/lib/shipping'
 import { maxOrderable } from '@/lib/stock'
 import { RESERVATION_MINUTES, RESERVATION_TIMER_ENABLED } from '@/lib/reservationWindow'
 import { funnel, rememberOrder } from '@/components/analytics/PurchaseTracker'
-import { metaTrack } from '@/lib/metaPixel'
+import { useStoreStep } from '@/components/analytics/useStoreStep'
 import Footer from '@/components/layout/Footer'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -86,19 +86,6 @@ function StepIndicator({ currentStep }: { currentStep: number }) {
 export default function CheckoutPage() {
   const router = useRouter()
   const { items, subtotal, clearCart, giftMasks, loading: cartLoading, refreshCart, promoCode: giftPromoCode, removePromo, globeGift, clearGlobeGift, hasVitaGift, refreshVita } = useCart()
-  // Піксель Meta: «Почав оформлення» — один раз, коли кошик уже завантажився.
-  const [checkoutTracked, setCheckoutTracked] = useState(false)
-  useEffect(() => {
-    if (checkoutTracked || cartLoading || items.length === 0) return
-    funnel('begin_checkout', { value:subtotal, items:items.map(i => ({item_id:i.product_id, quantity:i.quantity})) })
-    metaTrack('InitiateCheckout', {
-      content_ids: items.map((i) => i.product_id),
-      num_items: items.reduce((n, i) => n + i.quantity, 0),
-      value: subtotal,
-      currency: 'UAH',
-    })
-    setCheckoutTracked(true)
-  }, [checkoutTracked, cartLoading, items, subtotal])
   const { user: customer, discountEligible, refresh: refreshAuth } = useAuth()
   const [redirecting, setRedirecting] = useState(false)
 
@@ -165,6 +152,10 @@ export default function CheckoutPage() {
   // coming_soon, фактичний залишок і кількість, що його перевищує.
   // Зайву кількість кошик зменшує сам (CartContext), тож тут — лише недоступні товари.
   const cartHasProblems = items.some((i) => maxOrderable(i.product ?? {}) === 0)
+  useStoreStep(cartLoading || !cartChecked || cartHasProblems || !items.length ? null : {
+    kind: 'begin_checkout', value: subtotal,
+    items: items.map(i => ({ item_id: i.product_id, quantity: i.quantity })),
+  })
 
   // Заповнювати форму немає сенсу — повертаємо до кошика, де видно, який саме
   // товар заважає, і показуємо причину.

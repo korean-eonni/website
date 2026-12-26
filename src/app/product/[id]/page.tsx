@@ -7,6 +7,7 @@ import { boxDescription, giftSetSavings, giftMoney, portionSets, fixedGiftIds, m
 import { canRecommend } from '@/lib/miniatures'
 import { GlobeLink } from '@/components/cart/PromoGift'
 import StickyPurchase from '@/components/StickyPurchase'
+import { MessageDialog } from '@/components/SiteMessageForm'
 import { useEffect, useRef, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Image from 'next/image'
@@ -20,8 +21,7 @@ import WishlistButton from '@/components/WishlistButton'
 import { decodeRouteId } from '@/lib/routeParams'
 import { isPurchasable, isUnavailable, maxOrderable } from '@/lib/stock'
 import { promoLabel } from '@/lib/promo'
-import { funnel } from '@/components/analytics/PurchaseTracker'
-import { metaTrack } from '@/lib/metaPixel'
+import { useStoreStep } from '@/components/analytics/useStoreStep'
 
 type Product = {
   separate_total?: number
@@ -184,7 +184,7 @@ function ImageGallery({ images, productName }: { images: string[]; productName: 
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-2 sm:gap-4">
       <div className="relative w-full aspect-square bg-white rounded-[20px] overflow-hidden border border-[#E5E5E5]">
         <Image
           src={validImages[selectedIndex]}
@@ -220,15 +220,13 @@ function ImageGallery({ images, productName }: { images: string[]; productName: 
       </div>
 
       {validImages.length > 1 && (
-        // Thumbnails stretch to fill the full row width (equal share each) so there's
-        // never empty space to the right — regardless of how many extra photos a
-        // product has. Square via aspect-square; capped at 6 like before.
-        <div className="flex gap-3">
+        <div className="flex justify-center gap-1.5 sm:gap-3">
           {validImages.slice(0, 6).map((img, index) => (
             <button
               key={index}
               onClick={() => setSelectedIndex(index)}
-              className={`relative flex-1 min-w-0 aspect-square rounded-[8px] overflow-hidden border-2 transition-colors ${
+              aria-pressed={selectedIndex === index}
+              className={`relative flex-1 min-w-0 max-w-[58px] sm:max-w-none aspect-square rounded-[8px] overflow-hidden border-2 transition-colors ${
                 selectedIndex === index ? 'border-[#7C83C9]' : 'border-transparent'
               }`}
             >
@@ -259,7 +257,7 @@ function Breadcrumbs({
   subcategory: string | null 
 }) {
   return (
-    <nav className="flex items-center gap-2 text-[21px] leading-[27px] mb-8 flex-wrap">
+    <nav className="flex items-center gap-2 text-[15px] sm:text-[21px] leading-[22px] sm:leading-[27px] mb-4 sm:mb-8 flex-wrap">
       <Link 
         href="/" 
         className="font-semibold text-black hover:text-[#7C83C9] transition-colors"
@@ -1349,6 +1347,10 @@ export default function ProductPage() {
   // the server returned is what every later call uses; the route segment is only
   // ever a lookup key, and is merely decoded as a fallback while the fetch runs.
   const productId = product?.id ?? decodeRouteId(routeId)
+  useStoreStep(product && product.id === decodeRouteId(routeId) ? {
+    kind: 'view_item', value: Number(product.sale_price), name: product.name,
+    items: [{ item_id: product.id, price: Number(product.sale_price) }],
+  } : null)
   const [similarProducts, setSimilarProducts] = useState<SimilarProduct[]>(initialProduct?.relatedCards ?? [])
   const [reviews, setReviews] = useState<Review[]>([])
   const [reviewRating, setReviewRating] = useState<{ average: number; count: number }>({ average: 0, count: 0 })
@@ -1356,18 +1358,19 @@ export default function ProductPage() {
   const [error, setError] = useState<string | null>(null)
   const [quantity, setQuantity] = useState(1)
 
-  // Товар міг розпродатися, поки сторінка була відкрита — тоді вибрана
-  // кількість опускається до того, що ще є на складі.
+  const [question, setQuestion] = useState(false)
+  const inCart = cartItems.find(item => item.product_id === productId)?.quantity ?? 0
+  const remaining = Math.max(0, maxOrderable(product ?? {}) - inCart)
   useEffect(() => {
-    setQuantity((q) => Math.min(q, Math.max(1, maxOrderable(product ?? {}))))
-  }, [product])
+    setQuantity(q => Math.min(q, Math.max(1, remaining)))
+  }, [remaining])
   const [selectedVolume, setSelectedVolume] = useState<string>(
     () => (initialProduct?.volume_options ? String(initialProduct.volume_options).split(',')[0].trim() : ''),
   )
   const [addingToCart, setAddingToCart] = useState(false)
   // «Додано в кошик» — тільки після 200 від сервера.
   const [addedToCart, setAddedToCart] = useState(false)
-  // Окремий стан для «Купити в один клік»: перехід на checkout має
+  // Окремий стан для «Купити зараз»: перехід на checkout має
   // відбутися лише після підтвердженого додавання, а до того кнопка
   // показує, що запит у дорозі.
   const [buyingNow, setBuyingNow] = useState(false)
@@ -1400,14 +1403,6 @@ export default function ProductPage() {
         }
         const data = await response.json()
         setProduct(data)
-        funnel('view_item', { value:Number(data.sale_price), items:[{item_id:data.id, price:Number(data.sale_price)}] })
-        metaTrack('ViewContent', {
-          content_ids: [data.id],
-          content_name: data.name,
-          content_type: 'product',
-          value: Number(data.sale_price) || 0,
-          currency: 'UAH',
-        })
 
         if (data.volume_options) {
           const volumes = data.volume_options.split(',').map((v: string) => v.trim())
@@ -1511,8 +1506,7 @@ export default function ProductPage() {
   const portionBenefit = portionSets.get(product.id)
   const fixedGift = fixedGiftIds.has(product.id)
   const soldOut = isUnavailable(product)
-  // Скільком одиницям сервер скаже «так»: той самий ліміт перевіряє /api/cart.
-  const orderLimit = Math.max(1, maxOrderable(product))
+  const orderLimit = Math.max(1, remaining)
 
   const handleNotify = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -1540,11 +1534,11 @@ export default function ProductPage() {
   return (
     <main className="min-h-screen bg-[#E2F9FF]">
       {/* Product Hero Section */}
-      <section className="py-8 sm:py-12">
+      <section className="py-4 sm:py-12">
         <div className="max-w-[1440px] mx-auto px-6 sm:px-8 lg:px-[72px] xl:px-[100px]">
           <Breadcrumbs category={product.category} subcategory={product.subcategory} />
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-16">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-8 lg:gap-16">
             {/* Left: Image Gallery */}
             <div>
               <ImageGallery images={images} productName={product.name} />
@@ -1571,15 +1565,15 @@ export default function ProductPage() {
               </h1>
               {purpose && <p className="sm:hidden text-sm mb-3 line-clamp-2" title={product.name}>{purpose}</p>}
 
-              <div className="mb-3 sm:mb-6">
+              {reviewCount > 0 && <div className="mb-3 sm:mb-6">
                 <StarRating rating={rating} reviewCount={reviewCount} />
-              </div>
+              </div>}
 
               {/* Regular price only — the registered-customer discount is applied
                   and shown in the cart, not while browsing. */}
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 mb-4 sm:mb-6">
                   <span className={`text-[32px] font-semibold ${savings > 0 || (product.original_price && product.original_price > (product.sale_price ?? 0)) ? 'text-[#E84A8A]' : 'text-black'}`}>
-                  ₴{product.sale_price ?? 0}
+                  {(product.sale_price ?? 0).toLocaleString('uk-UA')} ₴
                 </span>
                   {fixedGift && savings > 0 && product.separate_total != null && (
                     <span className="text-sm text-[#645f77]">
@@ -1589,7 +1583,7 @@ export default function ProductPage() {
                 {!fixedGift && product.original_price && product.original_price > (product.sale_price ?? 0) && (
                   <>
                     <span className="text-[20px] text-[#999999] line-through">
-                      ₴{product.original_price}
+                      {product.original_price.toLocaleString('uk-UA')} ₴
                     </span>
                     <span className="text-[14px] font-bold text-white bg-[#E84A8A] rounded-[6px] px-2 py-0.5">
                       −{product.discount_amount}%{promoLabel(product.id, product.discount_amount) ? <span className="ml-1.5 whitespace-nowrap">{promoLabel(product.id, product.discount_amount)}</span> : null}
@@ -1671,15 +1665,20 @@ export default function ProductPage() {
                 </div>
               ) : (
               <>
-              <div className="mb-4 sm:mb-6">
-                <label className="block text-[14px] text-[#666666] mb-2">Кількість</label>
+              {inCart > 0 && <Link href="/cart" className="mb-3 text-sm font-semibold text-[#4348AE] underline underline-offset-4">
+                Уже в кошику · {inCart} шт. Переглянути →
+              </Link>}
+              {remaining > 1 && <div className="mb-4 sm:mb-6">
+                <label className="block text-[14px] text-[#666666] mb-2">{inCart ? 'Додати ще' : 'Кількість'}</label>
                 <QuantitySelector quantity={quantity} onQuantityChange={setQuantity} max={orderLimit} />
-              </div>
+              </div>}
 
               <div className="flex flex-col gap-3 mt-auto">
-                <StickyPurchase total={Number(product.sale_price) * quantity} count={quantity}
+                <StickyPurchase total={Number(product.sale_price) * (remaining ? quantity : inCart)} count={remaining ? quantity : inCart}
+                  inBasket={!remaining}
                   disabled={addingToCart || buyingNow} added={addedToCart} busy={addingToCart}
                   onAdd={async () => {
+                    if (!remaining) { router.push('/cart'); return }
                     setAddingToCart(true)
                     try {
                       if (await addToCart(productId, quantity)) {
@@ -1706,8 +1705,17 @@ export default function ProductPage() {
                   disabled={addingToCart || buyingNow}
                   className="w-full max-w-[605px] h-[50px] bg-[#E2F9FF] border border-black text-black font-semibold text-[16px] uppercase tracking-wide hover:bg-gray-50 transition-colors flex items-center justify-center disabled:cursor-not-allowed disabled:opacity-70"
                 >
-                  {buyingNow ? 'Додаю…' : 'Купити в один клік'}
+                  {buyingNow ? 'Додаю…' : inCart ? 'Оформити замовлення' : 'Купити зараз'}
                 </button>
+                <button type="button" aria-haspopup="dialog" onClick={() => setQuestion(true)}
+                  className="min-h-11 flex items-center justify-center gap-2 text-[15px] font-semibold text-[#4348AE] hover:underline underline-offset-4">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" className="w-5 h-5">
+                    <path strokeLinejoin="round" d="M21 12a9 9 0 0 1-9 9 10 10 0 0 1-4-.9L3 21l1-5a9 9 0 1 1 17-4Z" />
+                    <path strokeLinecap="round" d="M8 10h8m-8 4h5" />
+                  </svg>
+                  Запитати про товар
+                </button>
+                {question && <MessageDialog product={product.name} close={() => setQuestion(false)} />}
                 <GlobeLink />
                 <WishlistButton productId={productId} variant="full" className="w-full max-w-[605px]" />
               </div>
