@@ -3,18 +3,18 @@ import Footer from '@/components/layout/Footer'
 import FloatingIcons from '@/components/FloatingIcons'
 import Link from 'next/link'
 import type { Metadata } from 'next'
-import { FREE_SHIPPING_THRESHOLD } from '@/lib/shipping'
+import { DISPATCH_CUTOFF, FREE_SHIPPING_THRESHOLD, SAME_DAY_DISPATCH } from '@/lib/shipping'
 
 export const metadata: Metadata = {
   alternates: { canonical: '/payment-delivery' },
   title: { absolute: 'Доставка та оплата | eonni — Умови доставки корейської косметики' },
   description:
-    `Доставка Новою Поштою по всій Україні. Безкоштовна доставка від ${FREE_SHIPPING_THRESHOLD} ₴. Оплата онлайн або при отриманні. Замовлення до 16:00 у робочі дні відправляємо того ж дня.`,
+    `Доставка Новою Поштою по всій Україні. Безкоштовна доставка від ${FREE_SHIPPING_THRESHOLD} ₴. Оплата онлайн або при отриманні. ${SAME_DAY_DISPATCH}`,
   keywords: 'доставка косметики, Нова Пошта, оплата онлайн, накладений платіж, eonni',
   openGraph: {
     images: DEFAULT_OG_IMAGES,
     title: 'Доставка та оплата | eonni',
-    description: `Швидка доставка по всій Україні. Безкоштовно від ${FREE_SHIPPING_THRESHOLD} ₴. Замовлення до 16:00 у робочі дні відправляємо того ж дня.`,
+    description: `Швидка доставка по всій Україні. Безкоштовно від ${FREE_SHIPPING_THRESHOLD} ₴. ${SAME_DAY_DISPATCH}`,
     type: 'website',
     locale: 'uk_UA',
   },
@@ -84,7 +84,7 @@ const processSteps = [
 const faqItems = [
   {
     question: 'Коли відправляєте замовлення?',
-    answer: 'Замовлення, оформлені та оплачені до 16:00 у робочі дні, відправляємо того ж дня. Замовлення після 16:00 та у вихідні — наступного робочого дня.',
+    answer: SAME_DAY_DISPATCH,
   },
   {
     question: 'Чи є безкоштовна доставка?',
@@ -122,8 +122,7 @@ export default function PaymentDeliveryPage() {
                 Швидко. Зручно. Безпечно.
               </h1>
               <p className="mt-6 text-black font-gilroy text-[16px] leading-[24px] sm:text-[18px] sm:leading-[28px]">
-                Доставляємо по всій Україні Новою Поштою. 
-                Замовлення, оформлені та оплачені до 16:00 у робочі дні, відправляємо того ж дня. 
+                Доставляємо по всій Україні Новою Поштою. {SAME_DAY_DISPATCH}{' '}
                 Безкоштовна доставка від {FREE_SHIPPING_THRESHOLD}&nbsp;₴.
               </p>
               <div className="mt-8 flex flex-wrap gap-4">
@@ -138,8 +137,8 @@ export default function PaymentDeliveryPage() {
             <div className="grid grid-cols-2 gap-4">
               <div className="rounded-[20px] bg-[#FFE8F0] p-6 text-center">
                 <div className="text-4xl mb-3">🚀</div>
-                <p className="font-bebas uppercase text-[24px] text-black">До 16:00</p>
-                <p className="text-[13px] text-[#666666]">відправляємо того ж дня</p>
+                <p className="font-bebas uppercase text-[24px] text-black">До {DISPATCH_CUTOFF}</p>
+                <p className="text-[13px] text-[#666666]">відправляємо в день замовлення</p>
               </div>
               <div className="rounded-[20px] bg-[#F6F1FF] p-6 text-center">
                 <div className="text-4xl mb-3">🎁</div>

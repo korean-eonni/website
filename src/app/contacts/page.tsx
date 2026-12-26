@@ -5,7 +5,7 @@ import Footer from '@/components/layout/Footer'
 import FloatingIcons from '@/components/FloatingIcons'
 import { VIBER_URL, ViberIcon } from '@/components/ui/ViberContact'
 import Link from 'next/link'
-import { FREE_SHIPPING_THRESHOLD } from '@/lib/shipping'
+import { FREE_SHIPPING_THRESHOLD, SAME_DAY_DISPATCH } from '@/lib/shipping'
 
 const contactMethods = [
   {
@@ -179,7 +179,7 @@ export default function ContactsPage() {
               </div>
               <div className="mt-6 p-4 rounded-[12px] bg-[#FFE8F0] border border-[#FFD0E0]">
                 <p className="text-[14px] text-[#444444]">
-                  <strong>Зверніть увагу:</strong> Замовлення, оформлені та оплачені до 16:00 у робочі дні, відправляємо того ж дня.
+                  <strong>Зверніть увагу:</strong> {SAME_DAY_DISPATCH}
                 </p>
               </div>
             </div>

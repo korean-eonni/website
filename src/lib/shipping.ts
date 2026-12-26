@@ -7,6 +7,10 @@
  */
 export const FREE_SHIPPING_THRESHOLD = 2500
 
+export const DISPATCH_CUTOFF = '17:00'
+export const SAME_DAY_DISPATCH =
+  `Відправляємо в день замовлення, якщо його оформлено й оплачено до ${DISPATCH_CUTOFF}.`
+
 /** Whether a given cart subtotal qualifies for free delivery. */
 export function hasFreeShipping(subtotal: number): boolean {
   return subtotal >= FREE_SHIPPING_THRESHOLD

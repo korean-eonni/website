@@ -1,3 +1,4 @@
+import { SAME_DAY_DISPATCH } from '@/lib/shipping'
 import { DEFAULT_OG_IMAGES } from '@/lib/ogDefault'
 import Footer from '@/components/layout/Footer'
 import FloatingIcons from '@/components/FloatingIcons'
@@ -295,7 +296,7 @@ export default function AboutPage() {
                 </div>
                 <div className="rounded-[16px] bg-white/10 p-5">
                   <p className="font-bebas uppercase text-[22px]">✓ Швидка доставка</p>
-                  <p className="mt-2 text-[14px] text-white/70">Замовлення, оформлені та оплачені до 16:00 у робочі дні, відправляємо того ж дня.</p>
+                  <p className="mt-2 text-[14px] text-white/70">{SAME_DAY_DISPATCH}</p>
                 </div>
                 <div className="rounded-[16px] bg-white/10 p-5">
                   <p className="font-bebas uppercase text-[22px]">✓ Підтримка 12-23</p>

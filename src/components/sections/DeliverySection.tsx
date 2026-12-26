@@ -1,3 +1,4 @@
+import { SAME_DAY_DISPATCH } from '@/lib/shipping'
 import FloatingIcons from '@/components/FloatingIcons'
 import Link from 'next/link'
 
@@ -17,7 +18,7 @@ const items: Item[] = [
   {
     id: 'delivery',
     title: 'Швидка доставка',
-    text: 'Замовлення, оформлені та оплачені до 16:00 у робочі дні, відправляємо того ж дня.',
+    text: SAME_DAY_DISPATCH,
     href: '/payment-delivery',
     badgeGradient: 'from-[#FFE8F0] to-[#FFC9DC]',
     badgeShadow: 'shadow-[0_10px_28px_rgba(255,150,180,0.32)]',

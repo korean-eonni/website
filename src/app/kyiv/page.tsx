@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import Footer from '@/components/layout/Footer'
 import FloatingIcons from '@/components/FloatingIcons'
-import { FREE_SHIPPING_THRESHOLD } from '@/lib/shipping'
+import { FREE_SHIPPING_THRESHOLD, SAME_DAY_DISPATCH } from '@/lib/shipping'
 
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://eonni.com.ua').trim().replace(/\/$/, '')
 
@@ -100,7 +100,7 @@ export default function KyivPage() {
           <p className="mt-6 max-w-[720px] text-black font-gilroy text-[16px] leading-[24px] sm:text-[18px] sm:leading-[28px]">
             Магазин eonni — оригінальна K-beauty з доставкою по Києву та всій Україні.
             Догляд за обличчям, тілом і волоссям, корейські БАДи та косметичні девайси від офіційних
-            представників. Замовлення, оформлені та оплачені до 16:00 у робочі дні, відправляємо того ж дня.
+            представників. {SAME_DAY_DISPATCH}
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
