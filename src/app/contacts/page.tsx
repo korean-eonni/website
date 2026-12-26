@@ -3,6 +3,7 @@
 import { useState, FormEvent } from 'react'
 import Footer from '@/components/layout/Footer'
 import FloatingIcons from '@/components/FloatingIcons'
+import { ViberContact } from '@/components/ui/ViberContact'
 import Link from 'next/link'
 import { FREE_SHIPPING_THRESHOLD } from '@/lib/shipping'
 
@@ -111,6 +112,7 @@ export default function ContactsPage() {
               Маєте питання щодо замовлення, доставки чи підбору косметики? Ми завжди раді допомогти! 
               Оберіть зручний спосіб зв&apos;язку. Відповімо протягом робочого дня.
             </p>
+            <ViberContact className="mt-6 min-h-12 rounded-full bg-[#4348AE] px-6 py-3 font-semibold text-white hover:bg-[#373B8A]" />
           </div>
         </div>
       </section>

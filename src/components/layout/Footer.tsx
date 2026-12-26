@@ -2,6 +2,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import PrivacyPanel from '@/components/analytics/PrivacyPanel'
 import Magnetic from '@/components/ui/Magnetic'
+import { ViberContact } from '@/components/ui/ViberContact'
 import SnowDrift from '@/components/winter/SnowDrift'
 
 const catalogLinks = [
@@ -191,6 +192,7 @@ export default function Footer() {
                   eonnisupport@gmail.com
                 </a>
               </p>
+              <ViberContact className="min-h-11 font-semibold text-[#373B8A] hover:underline" />
               <p className="text-black/80 mt-4">
                 м. Київ, Оболонський район<br />
                 вул. Левка Лук&apos;яненка, 21
