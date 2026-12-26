@@ -23,6 +23,7 @@ import {
   MAX_PRODUCT_IMAGES,
 } from '@/lib/productImages'
 import AdminFlash from '@/components/admin/AdminFlash'
+import { MessageLink } from '@/components/admin/MessageInbox'
 import ProductSearchBox from '@/components/admin/ProductSearchBox'
 import TaxonomyFields from '@/components/admin/TaxonomyFields'
 import ProductPhotos from '@/components/admin/ProductPhotos'
@@ -263,6 +264,7 @@ export default async function AdminPage({
             >
               Замовлення
             </a>
+            <MessageLink />
             <a href="/admin/mail" className="h-10 px-4 rounded-lg border border-[#4348AE] text-[#4348AE] uppercase text-[14px] flex items-center hover:bg-[#F5F3FF]">
               Пошта
             </a>

@@ -3,6 +3,7 @@ import { usePathname } from 'next/navigation'
 
 import { useState, useEffect, useRef } from 'react'
 import Magnetic from '@/components/ui/Magnetic'
+import { MessageDialog } from '@/components/SiteMessageForm'
 import { VIBER_URL, ViberIcon } from '@/components/ui/ViberContact'
 
 // Distance to lift the FAB when the floating capsule is docked at the bottom of
@@ -31,6 +32,8 @@ const contactOptions = [
 export default function SupportFAB() {
   const path = usePathname()
   const [open, setOpen] = useState(false)
+  const [writing, setWriting] = useState(false)
+  const toggle = useRef<HTMLButtonElement>(null)
   const [capsuleAtBottom, setCapsuleAtBottom] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
@@ -55,8 +58,9 @@ export default function SupportFAB() {
     return () => document.removeEventListener('capsule-dock', onDock)
   }, [])
 
-  if (path === '/checkout') return null
+  if (path === '/checkout' || path.startsWith('/admin')) return null
   return (
+    <>
     <div
       ref={ref}
       data-shop-support className="fixed right-6 z-[70] flex flex-col-reverse items-end gap-3 transition-[bottom] duration-500 ease-out"
@@ -65,6 +69,8 @@ export default function SupportFAB() {
       {/* Main toggle button */}
       <Magnetic strength={12}>
         <button
+          ref={toggle}
+          aria-expanded={open}
           onClick={() => setOpen(!open)}
           className={`w-14 h-14 rounded-full shadow-lg flex items-center justify-center transition-all duration-300 ${
             open
@@ -109,8 +115,22 @@ export default function SupportFAB() {
               </span>
             </a>
           ))}
+          <button type="button" aria-haspopup="dialog" onClick={() => { setOpen(false); setWriting(true) }}
+            className="flex items-center gap-3 pl-4 pr-5 py-2.5 rounded-full bg-[#E2F9FF] shadow-md border border-[#E5E5E5] hover:shadow-lg transition-all duration-200 group">
+            <span className="w-9 h-9 rounded-full flex items-center justify-center bg-[#4348AE] text-white shrink-0">
+              <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+                <rect x="2" y="5" width="20" height="14" rx="3" /><path d="m3 7 9 6 9-6" />
+              </svg>
+            </span>
+            <span className="text-[14px] font-medium text-black whitespace-nowrap group-hover:text-[#4348AE]">Написати на сайт</span>
+          </button>
         </div>
       )}
     </div>
+    {writing && <MessageDialog close={() => {
+      setWriting(false)
+      requestAnimationFrame(() => toggle.current?.focus({ preventScroll: true }))
+    }} />}
+    </>
   )
 }

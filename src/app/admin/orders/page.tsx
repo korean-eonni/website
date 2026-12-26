@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { MessageLink } from '@/components/admin/MessageInbox'
 import { isAuthed } from '@/lib/adminAuth'
 import { getAllOrders, getAllUsers, type Order, type User } from '@/lib/userStore'
 import { updateCustomerAction, deleteCustomerAction } from './actions'
@@ -143,6 +144,7 @@ export default async function AdminOrdersPage({
               Замовлень: {orders.length} · Нових: {newCount} · Покупців у базі: {users.length}
             </p>
           </div>
+          <MessageLink />
           <Link
             href="/admin"
             className="h-10 px-4 inline-flex items-center rounded-lg border border-black text-black uppercase text-[14px] hover:bg-black hover:text-white transition-colors"

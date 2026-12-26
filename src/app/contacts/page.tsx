@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, FormEvent } from 'react'
+import SiteMessageForm from '@/components/SiteMessageForm'
 import Footer from '@/components/layout/Footer'
 import FloatingIcons from '@/components/FloatingIcons'
 import { VIBER_URL, ViberIcon } from '@/components/ui/ViberContact'
@@ -98,14 +98,6 @@ const faqItems = [
 ]
 
 export default function ContactsPage() {
-  const [submitted, setSubmitted] = useState(false)
-  const [formData, setFormData] = useState({ name: '', email: '', message: '' })
-
-  function handleSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    setSubmitted(true)
-  }
-
   return (
     <main className="min-h-screen bg-[#E2F9FF]">
       {/* Hero */}
@@ -267,57 +259,7 @@ export default function ContactsPage() {
                 Відповімо протягом робочого дня
               </p>
             </div>
-            {submitted ? (
-              <div className="text-center py-8">
-                <div className="text-5xl mb-4">✅</div>
-                <p className="font-gilroy text-[18px] text-black font-semibold">
-                  Дякуємо! Ми зв&apos;яжемося з вами найближчим часом.
-                </p>
-              </div>
-            ) : (
-              <form onSubmit={handleSubmit} className="grid gap-5">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="block text-[14px] font-semibold text-black mb-2">Ваше ім&apos;я</label>
-                    <input
-                      type="text"
-                      placeholder="Введіть ім'я"
-                      value={formData.name}
-                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                      className="w-full h-[50px] rounded-[12px] border border-[#E5E5E5] px-4 font-gilroy text-[16px] focus:border-[#4348AE] focus:outline-none transition-colors"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[14px] font-semibold text-black mb-2">Email</label>
-                    <input
-                      type="email"
-                      placeholder="your@email.com"
-                      value={formData.email}
-                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                      className="w-full h-[50px] rounded-[12px] border border-[#E5E5E5] px-4 font-gilroy text-[16px] focus:border-[#4348AE] focus:outline-none transition-colors"
-                      required
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label className="block text-[14px] font-semibold text-black mb-2">Ваше повідомлення</label>
-                  <textarea
-                    placeholder="Опишіть ваше питання..."
-                    value={formData.message}
-                    onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                    className="w-full min-h-[140px] rounded-[12px] border border-[#E5E5E5] px-4 py-3 font-gilroy text-[16px] focus:border-[#4348AE] focus:outline-none transition-colors resize-none"
-                    required
-                  />
-                </div>
-                <button
-                  type="submit"
-                  className="h-[52px] w-full sm:w-auto sm:px-12 rounded-[12px] bg-black text-white uppercase font-gilroy text-[16px] font-semibold hover:opacity-80 transition-opacity"
-                >
-                  Надіслати повідомлення
-                </button>
-              </form>
-            )}
+            <SiteMessageForm />
           </div>
         </div>
       </section>
