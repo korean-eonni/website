@@ -237,7 +237,7 @@ function Carousel({ bf, vita, boosters }: { bf: boolean; vita: boolean; boosters
     ...(vita ? (['vita'] as const) : []),
     ...(showBf ? (['bf'] as const) : []),
     ...(boosters.length ? (['boosters'] as const) : []),
-    ...(WINTER_DECOR ? (['gifts', 'winter'] as const) : []),
+    ...(WINTER_DECOR ? (['winter'] as const) : []),
     ...(SHOW_SKIN_PROFILE_SLIDE || !WINTER_DECOR ? (['skin'] as const) : []),
   ]
   const count = slides.length
