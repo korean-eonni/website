@@ -9,7 +9,7 @@ import { catalogProducts } from '../catalog/catalogProducts'
 import Buy from './Buy'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Подарунок Medicube Deep Vita C | eonni', robots: { index: false } }
+export const metadata = { title: 'Подарунок Medicube Deep Vita C', robots: { index: false } }
 const picks = [
   'medicube-triple-collagen-toner-зволожуюч-3', 'medicube-hyaluronic-multi-peptide-serum--18',
   'medicube-hyaluronic-moisturizing-capsule-30', 'medicube-pdrn-pink-hyaluronic-moisturizi-52',
