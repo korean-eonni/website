@@ -3,7 +3,7 @@ import Footer from '@/components/layout/Footer'
 import FloatingIcons from '@/components/FloatingIcons'
 import Link from 'next/link'
 import type { Metadata } from 'next'
-import { DISPATCH_CUTOFF, FREE_SHIPPING_THRESHOLD, SAME_DAY_DISPATCH } from '@/lib/shipping'
+import { FREE_SHIPPING_THRESHOLD, SAME_DAY_DISPATCH } from '@/lib/shipping'
 
 export const metadata: Metadata = {
   alternates: { canonical: '/payment-delivery' },
@@ -135,10 +135,10 @@ export default function PaymentDeliveryPage() {
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
-              <div className="rounded-[20px] bg-[#FFE8F0] p-6 text-center">
+              <div className="rounded-[20px] bg-[#FFE8F0] px-2 py-6 text-center">
                 <div className="text-4xl mb-3">🚀</div>
-                <p className="font-bebas uppercase text-[24px] text-black">До {DISPATCH_CUTOFF}</p>
-                <p className="text-[13px] text-[#666666]">відправляємо в день замовлення</p>
+                <p className="font-bebas uppercase text-[18px] sm:text-[24px] text-black">Відправляємо</p>
+                <p className="text-[13px] text-[#666666]">в день замовлення</p>
               </div>
               <div className="rounded-[20px] bg-[#F6F1FF] p-6 text-center">
                 <div className="text-4xl mb-3">🎁</div>
