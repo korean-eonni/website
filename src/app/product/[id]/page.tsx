@@ -3,7 +3,7 @@
 import { useInitialProduct } from './InitialProduct'
 import EasyReviewForm from '@/components/reviews/EasyReviewForm'
 import PriceException from '@/components/cart/PriceException'
-import { boxDescription, giftSetSavings, giftMoney, portionSets, fixedGiftIds, medicubeTrios } from '@/lib/giftSets'
+import { GIFT_SET_IDS, boxDescription, giftSetSavings, giftMoney, portionSets, fixedGiftIds, medicubeTrios } from '@/lib/giftSets'
 import { canRecommend } from '@/lib/miniatures'
 import { GlobeLink } from '@/components/cart/PromoGift'
 import StickyPurchase from '@/components/StickyPurchase'
@@ -12,7 +12,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Image from 'next/image'
 import Link from 'next/link'
-import { medicubeLogo } from '@/data/brands'
+import { lineHref, productLine } from '@/data/brandLines'
+import { brandHref, brands, medicubeLogo } from '@/data/brands'
 import SubscribeSection from '@/components/sections/SubscribeSection'
 import DeliverySection from '@/components/sections/DeliverySection'
 import Footer from '@/components/layout/Footer'
@@ -1524,6 +1525,8 @@ export default function ProductPage() {
     }
   }
 
+  const brandSlug = brands.find(b => b.name === product.brand)?.slug
+  const line = brandSlug && !GIFT_SET_IDS.has(product.id) ? productLine(brandSlug, product.name) : undefined
   const parts = product.name.split(', ')
   if (parts[0].toLowerCase() === product.brand?.toLowerCase()) parts.shift()
   const [shortName,...rest] = parts
@@ -1547,7 +1550,7 @@ export default function ProductPage() {
             {/* Right: Product Info */}
             <div className="flex flex-col">
               {product.brand && (
-                <p className="mb-1 text-sm tracking-widest uppercase">
+                <p className="mb-1 flex flex-wrap items-center gap-x-3 text-sm tracking-widest uppercase">
                   {product.brand === 'Medicube'
                     ? (
                       <Link className="inline-flex py-1 mb-1" href="/brands/medicube">
@@ -1556,7 +1559,8 @@ export default function ProductPage() {
                     )
                     : fixedGift && product.brand === 'eonni'
                       ? <Image src="/logo.svg" width={88} height={36} alt="eonni" className="mb-2 h-auto w-[80px]" />
-                      : product.brand}
+                      : <Link className="hover:underline" href={brandHref(product.brand)}>{product.brand}</Link>}
+                  {brandSlug && line && <Link href={lineHref(brandSlug,line.id)} prefetch={false} className="py-1 normal-case tracking-normal text-[#393D95] hover:underline">{line.name} →</Link>}
                 </p>
               )}
               <h1 className="font-gilroy text-[21px] sm:text-[32px] lg:text-[36px] leading-[1.25] font-semibold text-black mb-2 sm:mb-4">

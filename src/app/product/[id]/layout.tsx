@@ -1,3 +1,4 @@
+import { brands } from '@/data/brands'
 import { relatedCards } from '@/lib/relatedCards'
 import { listingTitle } from '@/lib/merchantListing'
 import { merchantPhotos } from '@/lib/merchantPhotos'
@@ -115,30 +116,41 @@ export default async function ProductLayout({ params, children }: Props) {
       const image = product.image_url || product.image_path || `${SITE_URL}/logo.svg`
       const productUrl = `${SITE_URL}/product/${encodeURIComponent(product.id)}`
 
+      const brand = brands.find(b => b.name === product.brand)
+      const price = Number(product.sale_price)
+      const original = Number(product.original_price)
+      const photos = [image, ...merchantPhotos(product)].flatMap(src => {
+        try {
+          const url = new URL(src, SITE_URL)
+          return ['http:', 'https:'].includes(url.protocol) ? [url.href] : []
+        } catch { return [] }
+      })
       productJsonLd = {
         '@context': 'https://schema.org',
         '@type': 'Product',
+        '@id': productUrl + '#product', url: productUrl, mainEntityOfPage: productUrl,
         name: product.name,
         description: boxDescription(product.id, product.short_description) || boxDescription(product.id, product.long_description) || product.name,
-        image: Array.from(new Set([image, ...merchantPhotos(product)])),
+        image: Array.from(new Set(photos)),
         brand: product.brand
-          ? { '@type': 'Brand', name: product.brand }
+          ? { '@type': 'Brand', name: product.brand, '@id': brand ? SITE_URL + '/brands/' + brand.slug + '#brand' : undefined }
           : undefined,
         category: product.category || undefined,
         sku: product.sku || product.id,
         gtin: productGtin(product.barcode),
-        offers: product.sale_price
+        offers: Number.isFinite(price) && price > 0
           ? {
-              '@type': 'Offer',
+              '@type': 'Offer', '@id': productUrl + '#offer',
+              seller: { '@type': 'OnlineStore', '@id': SITE_URL + '/#organization', name:'eonni', url:SITE_URL },
               url: productUrl,
               priceCurrency: 'UAH',
-              price: product.sale_price,
+              price,
               priceSpecification:
-                product.original_price && product.original_price > product.sale_price
+                Number.isFinite(original) && original > price
                   ? {
                       '@type': 'UnitPriceSpecification',
                       priceType: 'https://schema.org/StrikethroughPrice',
-                      price: product.original_price,
+                      price: original,
                       priceCurrency: 'UAH',
                     }
                   : undefined,

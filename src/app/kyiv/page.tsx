@@ -99,8 +99,7 @@ export default function KyivPage() {
           </h1>
           <p className="mt-6 max-w-[720px] text-black font-gilroy text-[16px] leading-[24px] sm:text-[18px] sm:leading-[28px]">
             Магазин eonni — оригінальна K-beauty з доставкою по Києву та всій Україні.
-            Догляд за обличчям, тілом і волоссям, корейські БАДи та косметичні девайси від офіційних
-            представників. {SAME_DAY_DISPATCH}
+            Догляд за обличчям, тілом і волоссям, корейські БАДи та косметичні девайси. {SAME_DAY_DISPATCH}
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
@@ -172,10 +171,7 @@ export default function KyivPage() {
                 Оригінальні бренди з Кореї
               </h3>
               <p className="mt-2 font-gilroy text-[15px] leading-[22px] text-[#4A5061]">
-                Працюємо безпосередньо з офіційними представниками Medicube, Mediheal,
-                Torriden, UNOVE, VT&nbsp;Cosmetics, LACTOFIT, VITAHALO, BIOHEAL&nbsp;BOH,
-                CJ&nbsp;WELLCARE, INNERLAB, ARDIEM, BB&nbsp;LAB та Skinfood. Кожен товар має сертифікати
-                автентичності.
+                На сторінках брендів можна переглянути добірки за лінійками та звірити інформацію з офіційними каталогами. <Link href="/authenticity" className="underline">Як перевірити товар →</Link>
               </p>
             </div>
             <div>

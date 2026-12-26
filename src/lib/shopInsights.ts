@@ -1,9 +1,10 @@
+import { chatGptSummary } from '@/lib/visitSource'
 import { sql } from '@vercel/postgres'
 import { ensureUserSchema } from '@/lib/userStore'
 
 export async function shopInsights() {
   await ensureUserSchema()
-  const [journey, suggestions, summary, products, periods] = await Promise.all([
+  const [journey, suggestions, summary, products, periods, sources] = await Promise.all([
     sql`WITH steps AS (
       SELECT visit, min(created_at) FILTER (WHERE kind='view_item') AS viewed,
         min(created_at) FILTER (WHERE kind='add_to_cart') AS added,
@@ -86,8 +87,12 @@ export async function shopInsights() {
       count(id) FILTER (WHERE cost IS NULL)::int AS missing,
       coalesce(sum(cost),0) AS costs, count(*) FILTER (WHERE google)::int AS tagged
     FROM periods LEFT JOIN paid ON day BETWEEN first AND last GROUP BY period, first, last ORDER BY first DESC`,
+    sql<{visit_source:string; status:string; payment_status:string; total_amount:number}>`SELECT visit_source, status, payment_status, total_amount
+      FROM orders WHERE created_at::timestamptz >= now() - interval '30 days' AND visit_source IS NOT NULL
+      AND status <> 'cancelled' AND payment_status IN ('pending','paid')`,
   ])
   return {
+    chatgpt: chatGptSummary(sources.rows),
     steps: journey.rows[0], suggestions: suggestions.rows, orders: summary.rows[0],
     products: products.rows,
     periods: periods.rows.map(p => ({

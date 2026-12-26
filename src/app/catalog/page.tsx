@@ -1,4 +1,5 @@
 import { DEFAULT_OG_IMAGES } from '@/lib/ogDefault'
+import { brands, brandHref } from '@/data/brands'
 import type { Metadata } from 'next'
 import CatalogContent from './CatalogContent'
 import { catalogProducts } from './catalogProducts'
@@ -25,8 +26,9 @@ const metadata: Metadata = {
 export function generateMetadata({ searchParams }: {
   searchParams: Record<string, string | string[] | undefined>
 }): Metadata {
-  if (searchParams.brand === 'Medicube' && Object.keys(searchParams).length === 1) {
-    return { ...metadata, alternates: { canonical: '/brands/medicube' } }
+  const brand = brands.find(b => b.name === searchParams.brand)
+  if (brand && Object.keys(searchParams).length === 1) {
+    return { ...metadata, alternates: { canonical: brandHref(brand.name) } }
   }
   return metadata
 }

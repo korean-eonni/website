@@ -33,7 +33,7 @@ const values = [
   {
     icon: '✨',
     title: '100% оригінальність',
-    text: 'Працюємо лише з офіційними дистриб\'юторами та напряму з Кореєю. Кожен продукт має сертифікат автентичності.',
+    text: 'На сторінках брендів ми зібрали посилання на офіційні каталоги та інструкції виробників. Звір назву засобу, версію й об’єм перед покупкою.',
     tone: '#FFF8E9',
   },
   {
@@ -288,7 +288,7 @@ export default function AboutPage() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="rounded-[16px] bg-white/10 p-5">
                   <p className="font-bebas uppercase text-[22px]">✓ Оригінальність</p>
-                  <p className="mt-2 text-[14px] text-white/70">100% автентична продукція з сертифікатами</p>
+                  <p className="mt-2 text-[14px] text-white/70"><Link href="/authenticity" className="underline">Як звірити товар із даними виробника →</Link></p>
                 </div>
                 <div className="rounded-[16px] bg-white/10 p-5">
                   <p className="font-bebas uppercase text-[22px]">✓ Обмін і повернення</p>

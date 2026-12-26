@@ -8,7 +8,8 @@ export type Brand = {
 }
 
 export function brandHref(name: string) {
-  return name === 'Medicube' ? '/brands/medicube' : `/catalog?brand=${encodeURIComponent(name)}`
+  const item = brands.find(b => b.name === name)
+  return item ? '/brands/' + item.slug : `/catalog?brand=${encodeURIComponent(name)}`
 }
 
 // Official header artwork from https://medicube.us/cdn/shop/files/25ME_global.svg

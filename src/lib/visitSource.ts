@@ -153,10 +153,10 @@ const PAID_MEDIUMS = ['cpc', 'ppc', 'paid', 'paid_social', 'paidsocial', 'ads']
 /** Зрозумілий підпис джерела для адмінки. */
 export function describeVisitSource(v: VisitSource | null): { label: string; detail: string | null } {
   if (!v) return { label: 'Невідомо', detail: 'джерело не записане (замовлення до 15.12.2026 або браузер не дав зберегти)' }
-  const p = v.params
-  const src = (p.utm_source || '').toLowerCase()
-  const med = (p.utm_medium || '').toLowerCase()
-  const host = hostOf(v.referrer)
+  const p = v.params || {}
+  const src = String(p.utm_source || '').trim().toLowerCase()
+  const med = String(p.utm_medium || '').toLowerCase()
+  const host = hostOf(typeof v.referrer === 'string' ? v.referrer : null)
   const campaign = p.utm_campaign ? `кампанія «${p.utm_campaign}»` : null
 
   if (p.gclid || p.gbraid || p.wbraid || (src === 'google' && PAID_MEDIUMS.includes(med))) {
@@ -165,6 +165,10 @@ export function describeVisitSource(v: VisitSource | null): { label: string; det
   const metaSrc = ['instagram', 'ig', 'facebook', 'fb', 'meta'].includes(src)
   if (metaSrc && PAID_MEDIUMS.includes(med)) {
     return { label: src.startsWith('f') ? 'Реклама Facebook' : 'Реклама Instagram', detail: campaign }
+  }
+  if (['chatgpt.com', 'chatgpt', 'chat.openai.com'].includes(src) ||
+      (!src && !p.fbclid && ['chatgpt.com', 'chat.openai.com'].includes(host))) {
+    return { label: 'ChatGPT', detail: src ? 'мітка utm_source' : 'перехід із ' + host }
   }
   if (src === 'instagram' || src === 'ig' || host.includes('instagram') || v.in_app === 'instagram') {
     return { label: 'Instagram (без реклами)', detail: campaign || 'посилання в профілі, сторіс або повідомленні' }
@@ -209,4 +213,31 @@ export function orderSource(order: {
   const v = parseVisitSource(order.visit_source)
   if (!v && order.ad_attribution) return { label: 'Реклама Google', detail: null, landing: null }
   return { ...describeVisitSource(v), landing: landingPath(v) }
+}
+
+type AttributedOrder = {
+  visit_source?: string | null
+  status: string
+  payment_status: string
+  total_amount: string | number
+}
+
+// Count completed payments once per order. Never expose query strings or private landing paths.
+export function chatGptSummary(rows: AttributedOrder[]) {
+  let paid = 0, pending = 0, cents = 0
+  const pages = new Map<string, number>()
+  for (const row of rows) {
+    if (row.status === 'cancelled' || !['paid','pending'].includes(row.payment_status)) continue
+    const source = orderSource(row)
+    if (source.label !== 'ChatGPT') continue
+    if (row.payment_status === 'paid') {
+      paid++
+      cents += Math.round(Number(row.total_amount) * 100)
+    } else pending++
+    const path = source.landing
+    if (path && /^\/(?:(?:brands|product)\/[a-z0-9а-яіїєґ_-]+|brands|catalog|care-guide|authenticity|skin-test)?$/i.test(path)) {
+      pages.set(path, (pages.get(path) || 0) + 1)
+    }
+  }
+  return { paid, pending, revenue:cents / 100, topPages:Array.from(pages).sort((a,b) => b[1]-a[1]).slice(0,5) }
 }

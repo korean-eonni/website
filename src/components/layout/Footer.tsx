@@ -29,6 +29,8 @@ const serviceLinks = [
 
 const companyLinks = [
   { label: 'Про нас', href: '/about' },
+  { label: 'Походження й оригінальність', href: '/authenticity' },
+  { label: 'Як вибрати догляд', href: '/care-guide' },
   { label: 'Контакти', href: '/contacts' },
   { label: 'Умови використання', href: '/business-terms' },
   { label: 'Політика конфіденційності', href: '/privacy-policy' },

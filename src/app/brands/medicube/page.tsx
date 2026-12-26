@@ -7,22 +7,35 @@ import { DEFAULT_OG_IMAGES } from '@/lib/ogDefault'
 import { productSearchMetadata } from '@/lib/productSearchMetadata'
 import { isUnavailable } from '@/lib/stock'
 import CatalogContent from '../../catalog/CatalogContent'
-import { catalogProducts } from '../../catalog/catalogProducts'
+import { brandCatalog } from '../collections'
+import { BrandSchema, GuideDetails } from '../BrandGuide'
 import SeriesNav from './SeriesNav'
 
 export const dynamic = 'force-dynamic'
 
-const path = '/brands/medicube'
-const title = 'Medicube в Україні — Booster Pro, сироватки та педи'
-const description = 'Обирай девайси Medicube AGE-R Booster Pro та X2, сироватки PDRN Pink і педи Zero Pore в eonni. Ціни, наявність і доставка по Україні.'
-export const metadata: Metadata = {
-  title, description,
-  alternates: { canonical: path },
-  openGraph: { title: title + ' | eonni', description, url: path, images: DEFAULT_OG_IMAGES, type: 'website', locale: 'uk_UA' },
+type Props = { searchParams: { series?: string | string[] } }
+export async function generateMetadata({searchParams}:Props):Promise<Metadata> {
+  const {selected, path} = await brandCatalog('medicube', searchParams.series)
+  const title = selected ? 'Medicube ' + selected.name + ' — ціни та наявність' : 'Medicube в Україні — Booster Pro, сироватки та педи'
+  const description = selected ? 'Добірка Medicube ' + selected.name + ' в eonni. Перевір ціни та наявність товарів серії з доставкою по Україні.' : 'Креми та педи Kojic Acid Turmeric, сироватки PDRN Pink, Zero Pore і девайси AGE-R Booster Pro в eonni. Ціни, наявність і доставка по Україні.'
+  return {
+    title, description,
+    alternates: { canonical: path },
+    openGraph: { title: title + ' | eonni', description, url: path, images: DEFAULT_OG_IMAGES, type: 'website', locale: 'uk_UA' },
+  }
 }
 
 // Curate by ID only. Names, availability, images and prices come from the same read as the grid.
 const collections = [
+  {
+    id: 'kojic-acid', name: 'Kojic Acid Turmeric', label: 'Крем, педи, міст і нічна маска',
+    ids: [
+      'medicube-kojic-acid-turmeric-vita-capsul-84',
+      'medicube-kojic-acid-turmeric-pad-пади-з--81',
+      'medicube-kojic-acid-turmeric-vita-jelly--86',
+      'medicube-kojic-acid-turmeric-night-wrapp-82',
+    ],
+  },
   {
     id: 'booster-pro', name: 'Booster Pro', label: 'Девайси для обличчя',
     ids: [
@@ -51,20 +64,16 @@ const collections = [
     ],
   },
 ]
-const series = [
-  ...collections.map(({ id, name }) => ({ id, name })),
-  { id: 'all-products', name: 'Усі товари' },
-]
-const site = (process.env.NEXT_PUBLIC_SITE_URL || 'https://eonni.com.ua').trim().replace(/\/$/, '')
 const breadcrumbs = [
   { name: 'Головна', href: '/' },
   { name: 'Бренди', href: '/brands' },
-  { name: 'Medicube', href: path },
+  { name: 'Medicube', href: '/brands/medicube' },
 ]
 const money = new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 2 })
 
-function MedicubeIntro({ products, selected }: {
-  products: Awaited<ReturnType<typeof catalogProducts>>
+function MedicubeIntro({ products, selected, options }: {
+  products: Awaited<ReturnType<typeof brandCatalog>>['products']
+  options: Awaited<ReturnType<typeof brandCatalog>>['options']
   selected?: string
 }) {
   const byId = new Map(products.filter(canRecommend).map(p => [p.id, p]))
@@ -89,9 +98,11 @@ function MedicubeIntro({ products, selected }: {
           <span className="sr-only">Medicube</span>
           <Image src={medicubeLogo} width={430} height={155} alt="" priority
             className="w-[166px] sm:w-[232px] max-w-full h-auto" />
+          {selected && <span className="mt-3 block text-2xl font-semibold">{options.find(o => o.id === selected)?.name}</span>}
         </h1>
-        <p className="mt-5 text-base sm:text-lg">Порівняй моделі Booster Pro або обери догляд із серій PDRN Pink і Zero Pore.</p>
-        <SeriesNav options={series} selected={selected} />
+        {!selected && <p className="mt-5 text-base sm:text-lg">Обери Kojic Acid Turmeric для рівнішого тону, Zero Pore для відлущування або PDRN Pink для зволоження. Також у каталозі є пристрої AGE-R Booster Pro.</p>}
+        <div className="mt-4"><GuideDetails slug="medicube" /></div>
+        <SeriesNav slug="medicube" options={options} selected={selected} />
       </div>
       {!selected && groups.map((group, index) => (
         <section key={group.id} className="my-7 sm:my-10">
@@ -121,25 +132,18 @@ function MedicubeIntro({ products, selected }: {
               )
             })}
           </div>
+          <Link href={'/brands/medicube?series=' + group.id} prefetch={false} className="mt-3 inline-block py-2 font-semibold text-[#393D95] hover:underline">Уся добірка {group.name} →</Link>
         </section>
       ))}
     </div>
   )
 }
 
-export default async function MedicubePage({ searchParams }: { searchParams: { series?: string | string[] } }) {
-  const products = await catalogProducts('Medicube')
-  const selected = series.find(group => group.id === searchParams.series)
-  const schema = {
-    '@context': 'https://schema.org',
-    '@type': 'BreadcrumbList',
-    itemListElement: breadcrumbs.map((b, i) => ({
-      '@type': 'ListItem', position: i + 1, name: b.name, item: site + b.href,
-    })),
-  }
+export default async function MedicubePage({ searchParams }:Props) {
+  const {products, active:selected, options, selected:line} = await brandCatalog('medicube', searchParams.series)
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
+      <BrandSchema slug="medicube" name="Medicube" line={line} />
       <CatalogContent
         key={selected?.id ?? 'overview'}
         initialProducts={products}
@@ -147,7 +151,7 @@ export default async function MedicubePage({ searchParams }: { searchParams: { s
           name: 'Medicube',
           series: selected?.id === 'all-products' ? undefined : selected?.name,
           showAll: Boolean(selected),
-          intro: <MedicubeIntro products={products} selected={selected?.id} />,
+          intro: <MedicubeIntro options={options} products={products} selected={selected?.id} />,
         }}
       />
     </>

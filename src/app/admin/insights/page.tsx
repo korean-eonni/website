@@ -12,7 +12,7 @@ const percent = (n: number, base: number) => Number(base) > 0
 
 export default async function Insights() {
   if (!isAuthed()) redirect('/admin')
-  const { steps, suggestions, orders, periods, products } = await shopInsights()
+  const { steps, suggestions, orders, periods, products, chatgpt } = await shopInsights()
   const counts = [steps.views, steps.carts, steps.checkouts, steps.orders, steps.paid].map(Number)
   const labels = ['Переглянули товар', 'Додали в кошик', 'Почали оформлення', 'Оформили замовлення', 'Оплатили']
   const all = suggestions[0]
@@ -22,6 +22,21 @@ export default async function Insights() {
       <a href="/admin" className="text-sm text-indigo-700">← До адмінки</a>
       <h1 className="mt-6 text-3xl font-semibold">Шлях до покупки</h1>
       <ShopBalance periods={periods} />
+      <section className="mt-6 rounded-2xl border border-teal-200 bg-teal-50 p-5">
+        <h2 className="font-semibold">Замовлення з ChatGPT · останні 30 днів</h2>
+        <dl className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
+          {['Замовлення', 'Очікують оплати', 'Оплачені', 'Оплачена сума'].map((label,i) => (
+            <div key={label}><dt className="text-sm text-slate-600">{label}</dt>
+              <dd className="mt-1 text-xl font-semibold">{[chatgpt.paid + chatgpt.pending, chatgpt.pending, chatgpt.paid, money(chatgpt.revenue)][i]}</dd>
+            </div>
+          ))}
+        </dl>
+        {!!chatgpt.topPages.length && <div className="mt-4 text-sm">
+          <h3 className="font-semibold">Сторінки входу за кількістю замовлень</h3>
+          {chatgpt.topPages.map(([path,n]) => <p key={path} className="break-all"><a className="underline" href={path}>{path}</a> · {n}</p>)}
+        </div>}
+        <p className="mt-3 text-sm text-slate-600">За останнім збереженим джерелом переходу (utm_source або сайт переходу), коли покупець дав згоду. Скасування, невдалі оплати й повернення виключено. Запити покупців у ChatGPT магазину недоступні.</p>
+      </section>
       <p className="mt-2 text-sm text-slate-600">Останні 30 днів · Статуси оплати оновлюються разом із замовленнями.</p>
       <section className="my-6 rounded-2xl bg-indigo-50 p-5">
         <h2 className="mb-4 font-medium">Усі замовлення за датою оформлення</h2>

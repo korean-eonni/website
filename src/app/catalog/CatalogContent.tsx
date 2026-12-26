@@ -525,11 +525,7 @@ export default function CatalogContent({ initialProducts, brandPage }: {
   const { addToCart } = useCart()
   
   const [sourceProducts, setProducts] = useState<Product[]>(initialProducts || [])
-  // Scope both the filters and their results, including the API fallback.
-  const series = brandPage?.series?.toLowerCase()
-  const products = useMemo(() => series
-    ? sourceProducts.filter(p => p.name.toLowerCase().includes(series))
-    : sourceProducts, [sourceProducts, series])
+  const products = sourceProducts
   const showAll = brandPage?.showAll === true
   const [loading, setLoading] = useState(!(initialProducts && initialProducts.length > 0))
   const [filtersOpen, setFiltersOpen] = useState(false)
@@ -1524,6 +1520,11 @@ export default function CatalogContent({ initialProducts, brandPage }: {
                   {[...Array(6)].map((_, i) => (
                     <ProductSkeleton key={i} />
                   ))}
+                </div>
+              ) : brandPage && !sourceProducts.length ? (
+                <div className="rounded-2xl bg-white px-5 py-10 text-center">
+                  <h3 className="text-xl font-semibold">Товарів {brandPage.name} зараз немає в каталозі</h3>
+                  <Link className="mt-4 inline-block font-semibold text-[#4348AE] underline" href="/brands">Переглянути інші бренди</Link>
                 </div>
               ) : filteredProducts.length === 0 ? (
                 <div className="text-center py-20 bg-[#F8F7FB] rounded-[24px]">

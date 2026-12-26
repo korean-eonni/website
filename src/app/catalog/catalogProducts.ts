@@ -37,12 +37,12 @@ type CatalogProduct = {
   rating: number | null
 }
 
-export async function catalogProducts(brand?: 'Medicube') {
+export async function catalogProducts(brand?: string) {
   let products: CatalogProduct[] = []
   try {
-    const where = brand === 'Medicube' ? "is_active = 1 AND brand = 'Medicube'" : 'is_active = 1'
-    const rawProducts = await listProducts(where, CARD_COLUMNS)
-    products = rawProducts.map(p => ({
+    // Keep the entire price list for sets, but only send this brand to the browser.
+    const rawProducts = await listProducts('is_active = 1', CARD_COLUMNS)
+    products = rawProducts.filter(p => !brand || p.brand === brand).map(p => ({
       id: p.id,
       separate_total: separateTotal(p.id, rawProducts),
       name: p.name,

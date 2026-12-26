@@ -1,5 +1,8 @@
+import { availableLines, lineHref } from '@/data/brandLines'
+import { GIFT_SET_IDS } from '@/lib/giftSets'
 import type { MetadataRoute } from 'next'
 import { listProducts } from '@/lib/productStore'
+import { brands } from '@/data/brands'
 
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://eonni.com.ua').trim().replace(/\/$/, '')
 
@@ -12,7 +15,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/kyiv`, changeFrequency: 'weekly', priority: 0.85 },
     { url: `${SITE_URL}/promotions`, changeFrequency: 'weekly', priority: 0.8 },
     { url: `${SITE_URL}/brands`, changeFrequency: 'weekly', priority: 0.8 },
-    { url: `${SITE_URL}/brands/medicube`, changeFrequency: 'daily', priority: 0.9 },
+    ...brands.map(b => ({ url: SITE_URL + '/brands/' + b.slug, changeFrequency: 'daily' as const, priority: 0.9 })),
+    { url: SITE_URL + '/authenticity', changeFrequency: 'monthly', priority: 0.7 },
+    { url: SITE_URL + '/care-guide', changeFrequency: 'monthly', priority: 0.8 },
     { url: `${SITE_URL}/winter-care`, changeFrequency: 'weekly', priority: 0.7 },
     { url: `${SITE_URL}/skin-test`, changeFrequency: 'monthly', priority: 0.6 },
     { url: `${SITE_URL}/about`, changeFrequency: 'monthly', priority: 0.5 },
@@ -24,7 +29,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ]
 
   // A temporarily unavailable database should not produce a sitemap without products.
-  const products = await listProducts('is_active = 1', ['id', 'updated_at'])
+  const products = await listProducts('is_active = 1', ['id', 'updated_at', 'brand', 'name'])
   const productPages: MetadataRoute.Sitemap = products.map((p) => {
     const updated = Date.parse(p.updated_at)
     return {
@@ -35,5 +40,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   })
 
-  return [...staticPages, ...productPages]
+  const lines = brands.flatMap(b => availableLines(b.slug,
+    products.filter(p => p.brand === b.name && !GIFT_SET_IDS.has(p.id))
+  ).filter(line => line.count > 1).map(line => ({
+    url: SITE_URL + lineHref(b.slug, line.id), changeFrequency: 'weekly' as const, priority: 0.65,
+  })))
+  return [...staticPages, ...lines, ...productPages]
 }
