@@ -43,7 +43,7 @@ async function reservedItems(client: VercelPoolClient, orderId: string) {
       WHERE order_id = ${orderId} AND mask_reservations IS NOT NULL
       UNION ALL
       SELECT ${VITA_ID}::text, 1, 0 FROM promo_redemptions
-      WHERE order_id = ${orderId} AND code IN (${VITA_SLOTS[0]}, ${VITA_SLOTS[1]})
+      WHERE order_id = ${orderId} AND code IN (${VITA_SLOTS[0]}, ${VITA_SLOTS[1]}, ${VITA_SLOTS[2]})
     ) reserved GROUP BY product_id ORDER BY product_id
   `
 }

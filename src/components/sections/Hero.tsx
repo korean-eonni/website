@@ -12,7 +12,7 @@ import mask from './VitaGift.module.css'
 import { useCart } from '@/contexts/CartContext'
 import BoosterSlide from './BoosterSlide'
 import type { Booster } from '@/lib/boosterPoster'
-import { VITA_NAME, VITA_THRESHOLD, VITA_MIN_REMAINING } from '@/lib/vitaGift'
+import { VITA_THRESHOLD, VITA_MIN_REMAINING } from '@/lib/vitaGift'
 
 /** How long each slide stays before switching to the next one. */
 const AUTOPLAY_MS = 5000
@@ -22,12 +22,12 @@ function VitaGiftSlide({ active }: { active: boolean }) {
     <div className={mask.slide}>
       <div className={mask.art} />
       <div className={mask.copy}>
-        <p>Від {VITA_THRESHOLD.toLocaleString('uk-UA')} грн без урахування наборів</p>
-        <p className={mask.product}>{VITA_NAME}</p>
-        <h2 className="font-bebas uppercase">У подарунок</h2>
-        <span className={mask.signature}>від <span className={mask.brand} role="img" aria-label="eonni" /></span>
+        <h2 className="font-bebas uppercase">30 масок у{'\u00a0'}подарунок</h2>
+        <p className={mask.offer}>до замовлення від {VITA_THRESHOLD.toLocaleString('uk-UA')} грн</p>
+        <p className={mask.product}>Подарунок сам з’явиться в кошику</p>
+        <p className={mask.terms}>До 30 грудня або поки є подарунки. Рахуємо суму зі знижками, без подарункових наборів.</p>
         <Link href="/catalog" tabIndex={active ? 0 : -1} className={mask.catalog}>
-          Каталог
+          Обрати товари
         </Link>
       </div>
     </div>
@@ -220,6 +220,7 @@ function Carousel({ bf, vita, boosters }: { bf: boolean; vita: boolean; boosters
   const [showBf, setShowBf] = useState(bf)
   const [currentSlide, setCurrentSlide] = useState(0)
   const [paused, setPaused] = useState(false)
+  const [held, setHeld] = useState(false)
   const touch = useRef<{ x: number; y: number } | null>(null)
   const swiped = useRef(false)
   const [focused, setFocused] = useState(false)
@@ -230,6 +231,11 @@ function Carousel({ bf, vita, boosters }: { bf: boolean; vita: boolean; boosters
     if (on && new URLSearchParams(window.location.search).get('bf')) {
       setCurrentSlide(vita ? 1 : 0)
       setPaused(true)
+    }
+    // З реклами подарунка (/vita-c-gift → /?gift=1): постер із подарунком не перегортається сам.
+    if (vita && new URLSearchParams(window.location.search).get('gift')) {
+      setCurrentSlide(0)
+      setHeld(true)
     }
   }, [vita])
 
@@ -245,12 +251,12 @@ function Carousel({ bf, vita, boosters }: { bf: boolean; vita: boolean; boosters
   const go = useCallback((i: number) => setCurrentSlide(((i % count) + count) % count), [count])
 
   useEffect(() => {
-    if (count < 2 || paused || focused) return
+    if (count < 2 || paused || focused || held) return
     const t = setInterval(() => {
       if (!touch.current && document.visibilityState === 'visible') setCurrentSlide((s) => (s + 1) % count)
     }, onBoosters ? 10000 : AUTOPLAY_MS)
     return () => clearInterval(t)
-  }, [count, paused, focused, currentSlide, onBoosters])
+  }, [count, paused, focused, held, currentSlide, onBoosters])
 
   return (
     <section
