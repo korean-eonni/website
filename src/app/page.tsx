@@ -32,6 +32,12 @@ import { blackFridayPhase, BLACK_FRIDAY_IDS, mixBlackFriday } from '@/lib/promo'
  */
 export const revalidate = 300
 
+export const metadata = {
+  other: {
+    'business-profile-verification': 'YY4GMNfGRZVuvIaqGO9oDrsbu2J2dUHCSUQy4pe9SCM',
+  },
+}
+
 type ProductCard = {
   id: string
   name: string
