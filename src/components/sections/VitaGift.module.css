@@ -34,6 +34,9 @@
   text-shadow: 0 2px 8px #15184699;
 }
 
+.copy p { text-align: center; }
+.nowrap { display: block; white-space: nowrap; }
+
 .product {
   margin-top: 0.42em;
   font-size: 0.89em;
@@ -103,6 +106,7 @@
     font-size: min(2.25cqw, 5cqh);
   }
 
+  .copy p { text-align: left; }
   .signature { margin-top: 3cqh; font-size: 0.85em; }
   .catalog { margin: 4cqh 0 0; min-height: clamp(44px, 7cqh, 60px); }
 }
