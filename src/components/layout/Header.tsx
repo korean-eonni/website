@@ -287,6 +287,7 @@ export default function Header() {
   const catalogLinks = catalogTree.map(({ label, href }) => ({ label, href }))
 
   const concernLinks = [
+    { label: 'Як вибрати догляд', href: '/care-guide' },
     { label: 'Акне та висипання', href: '/catalog?concern=acne' },
     { label: 'Суха шкіра', href: '/catalog?concern=dry-skin' },
     { label: 'Чутлива шкіра', href: '/catalog?concern=sensitive' },

@@ -1,70 +1,129 @@
 import type { Metadata } from 'next'
+import Image from 'next/image'
 import Link from 'next/link'
 import Footer from '@/components/layout/Footer'
-import { guides } from '@/data/brandGuides'
-import { lineHref } from '@/data/brandLines'
+import { brands } from '@/data/brands'
+import { productLine, lineHref } from '@/data/brandLines'
+import { listProducts } from '@/lib/productStore'
+import { unavailableLabel } from '@/lib/stock'
+import Buy from '../vita-c-gift/Buy'
+import { sections } from './sections'
 
+export const dynamic = 'force-dynamic'
 const title = 'Як вибрати корейський догляд'
-const description = 'Порівнюємо педи Medicube і Mediheal, сироватки та есенції для обличчя, маску й незмивний кондиціонер UNOVE.'
-export const metadata: Metadata = {title, description, alternates:{canonical:'/care-guide'}, openGraph:{title, description, url:'/care-guide'}}
+const description = 'Порівняй педи, сироватки, тонери, креми, SPF, маски та засоби для волосся за дією, текстурою і ціною. Обирай за порадами виробників.'
+const base = (process.env.NEXT_PUBLIC_SITE_URL || 'https://eonni.com.ua').trim().replace(/\/$/, '')
+export const metadata: Metadata = {
+  title, description, alternates: {canonical:'/care-guide'},
+  openGraph: {title, description, url:'/care-guide', type:'article', locale:'uk_UA'},
+}
 
-type Choice = [string, string, string, string, string, number, string]
-const sections: {id:string; label:string; title:string; lead:string; choices:Choice[]}[] = [
-  {
-    id:'pads', label:'Тонер-педи', title:'Заспокоїти шкіру чи згладити рельєф?',
-    lead:'У всіх трьох баночках педи, але вони виконують різні завдання. Зверни увагу і на склад, і на спосіб нанесення.',
-    choices:[
-      ['Для локальної маски', 'Mediheal Teatree Trouble Pad', 'Комплекс із чайним деревом допомагає заспокоїти шкіру. Після вмивання можна протерти обличчя або залишити пед на потрібній ділянці на 15 хвилин.', 'mediheal','teatree',0,'mediheal-teatree-trouble-pad-тонер-пади--114'],
-      ['Для ферментного відлущування', 'Mediheal Phyto-Enzyme Peeling Pad', 'Поєднує фермент папаї з LHA. Обери ці педи, якщо хочеш попрацювати з відчуттям шорсткості. В описі виробника за посиланням показано змінний блок.', 'mediheal','phyto-enzyme',1,'mediheal-phyto-enzyme-peeling-pad-фермен-115'],
-      ['Для двоетапного нанесення', 'Medicube Zero Pore Pad 2.0', 'У формулі є AHA та BHA. Почни з рельєфного боку, рухаючись від центру обличчя назовні, а тоді переверни пед і проведи гладеньким боком.', 'medicube','zero-pore',2,'medicube-zero-pore-pad-2-0-двосторонні-т-45'],
-    ],
-  },
-  {
-    id:'serums', label:'Сироватки й есенції', title:'Зволоження, пептиди чи рослинний PDRN?',
-    lead:'Якщо вже знаєш, який компонент хочеш спробувати, порівняй три формули. Назва PDRN на двох флаконах ще не означає однаковий склад.',
-    choices:[
-      ['Гіалуронова кислота','Torriden DIVE-IN Serum','Сироватка з низькомолекулярною гіалуроновою кислотою. Варіант, коли головна мета догляду — зволоження. Тут порівнюємо флакон 50 мл.', 'torriden','dive-in',0,'torriden-dive-in-low-molecular-hyaluroni-121'],
-      ['PDRN із пептидами','Medicube PDRN Pink Peptide Serum','У цій сироватці з PDRN також є ніацинамід і пептиди. Варто придивитися, якщо разом зі зволоженням хочеш додати шкірі сяйва.', 'medicube','pdrn-pink',3,'medicube-pdrn-pink-peptide-serum-сироват-37'],
-      ['Рослинний PDRN','VT PDRN Essence 100','VT описує есенцію як веганську та вказує джерело PDRN — дикий женьшень. Після очищення м’яко розподіли невелику кількість по обличчю.', 'vt-cosmetics','pdrn',0,'vt-cosmetics-pdrn-essence-100-веганська--118'],
-    ],
-  },
-  {
-    id:'hair', label:'Волосся', title:'Маска чи незмивний кондиціонер UNOVE?',
-    lead:'Подумай, на якому етапі потрібен догляд. Маску використовують під час миття, а незмивний кондиціонер зручно нанести перед укладанням.',
-    choices:[
-      ['Під час миття','Deep Damage Repair Hair Mask','Маска для інтенсивного догляду за сильно пошкодженою довжиною. Зверни увагу на аромат і об’єм. У цій картці — Tender Bloom, 320 мл.', 'unove','deep-damage',0,'unove-deep-damage-repair-hair-mask-tende-125'],
-      ['Після миття або на сухі пасма','Frizz-Calming Sleek Leave-In Conditioner','Для гладкості й контролю пухнастості. Розподіли по довжині підсушеного рушником або сухого волосся, уникаючи шкіри голови. Залиш на волоссі без змивання.', 'unove','frizz-calming',1,'6cbf7f3f-508d-436c-868d-bee27d0f9b46'],
-    ],
-  },
-]
-export default function CareGuide() {
+const money = new Intl.NumberFormat('uk-UA', {maximumFractionDigits:2})
+const productHref = (id:string) => '/product/' + encodeURIComponent(id)
+
+async function liveGuide() {
+  const products = await listProducts('is_active = 1', [
+    'id','brand','name','sale_price','original_price','is_active','stock_quantity','coming_soon','image_url','image_path',
+  ])
+  const byId = new Map(products.map(p => [p.id, p]))
+  return sections.flatMap(section => {
+    const cards = section.choices.flatMap(choice => {
+      const p = byId.get(choice.id)
+      if (!p) return []
+      const slug = brands.find(b => b.name === p.brand)?.slug
+      const line = slug && productLine(slug, p.name)
+      const price = Number(p.sale_price)
+      const original = Number(p.original_price)
+      return [{
+        ...choice, brand:p.brand, photo:p.image_url || p.image_path,
+        price:Number.isFinite(price) && price > 0 ? price : null,
+        before:Number.isFinite(original) && original > price && price > 0 ? original : null,
+        unavailable:unavailableLabel(p),
+        series:slug && line ? lineHref(slug,line.id) : null,
+      }]
+    })
+    return cards.length ? [{...section, cards}] : []
+  })
+}
+
+type Card = Awaited<ReturnType<typeof liveGuide>>[number]['cards'][number]
+
+function ChoiceCard({ item, priority }: {item:Card; priority:boolean}) {
+  const href = productHref(item.id)
+  return <article className="flex min-w-0 flex-col rounded-[22px] bg-white p-4 shadow-[0_5px_26px_rgba(62,54,114,.05)] sm:p-5">
+    <Link href={href} prefetch={false} className="group flex items-center gap-3 md:flex-col md:items-start">
+      {item.photo && <div className="relative aspect-square w-[30%] max-w-[108px] shrink-0 self-center overflow-hidden md:w-full md:max-w-[192px]">
+        <Image src={item.photo} alt="" fill sizes="(max-width:767px) 108px, 192px" priority={priority}
+          className="object-contain transition-transform duration-300 motion-safe:group-hover:scale-105" />
+      </div>}
+      <div className="min-w-0">
+        <p className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#52559a]">{item.brand}</p>
+        <h3 className="mt-1 text-lg font-semibold leading-tight group-hover:text-[#4348AE] sm:text-xl">{item.name}</h3>
+        {item.size && <p className="mt-1 text-sm text-[#59596b]">{item.size}</p>}
+      </div>
+    </Link>
+    <div className="my-4 border-t border-[#ebebf4] pt-3">
+      <p className="font-semibold text-[#393D95]">{item.goal}</p>
+      <p className="mt-1 leading-snug text-[#3d3c53]">{item.copy}</p>
+    </div>
+    <div className="mt-auto flex flex-col">
+      <div className="mb-3 flex flex-wrap items-baseline gap-x-2">
+        {item.price && <strong className="text-xl tabular-nums">{money.format(item.price)} ₴</strong>}
+        {item.before && <del className="text-sm text-[#666577]">{money.format(item.before)} ₴</del>}
+        {item.unavailable && <span className="text-sm text-[#55546a]">{item.unavailable}</span>}
+      </div>
+      {item.price && !item.unavailable ? <Buy id={item.id} /> :
+        <Link prefetch={false} className="rounded-xl bg-[#ededff] py-3 text-center text-sm font-semibold text-[#393D95]" href={href}>До картки товару →</Link>}
+      <div className="mt-3 flex flex-wrap justify-between gap-2 text-sm text-[#494969]">
+        {item.series && <Link prefetch={false} className="py-1 hover:underline" href={item.series}>Уся лінійка →</Link>}
+        <a className="py-1 underline underline-offset-4" href={item.source} target="_blank" rel="noopener noreferrer">Сайт бренду ↗</a>
+      </div>
+    </div>
+  </article>
+}
+
+export default async function CareGuide() {
+  const groups = await liveGuide()
+  const cards = groups.flatMap(s => s.cards)
+  const schema = {
+    '@context':'https://schema.org', '@type':'CollectionPage', name:title,
+    url:base + '/care-guide', description, inLanguage:'uk-UA',
+    mainEntity:{'@type':'ItemList', numberOfItems:cards.length, itemListElement:cards.map((card,i) => ({
+      '@type':'ListItem', position:i+1, name:card.brand + ' ' + card.name, url:base + productHref(card.id),
+    }))},
+  }
   return <main className="min-h-screen bg-[#E2F9FF] font-gilroy leading-relaxed text-[#24243a]">
-    <article className="mx-auto max-w-6xl px-4 py-10 sm:px-8 sm:py-16">
-      <Link href="/brands" className="text-[#393D95]">← Бренди</Link>
-      <h1 className="mt-5 text-3xl font-semibold tracking-tight sm:text-5xl">{title}</h1>
-      <p className="mt-4 max-w-2xl text-lg">Почни з одного завдання. У кожній добірці ми зіставили склад, формат або спосіб нанесення за інформацією виробників.</p>
-      <nav aria-label="Порівняння" className="mt-5 flex flex-wrap gap-2">
-        {sections.map(s => <a key={s.id} className="rounded-3xl bg-[#4348AE] px-4 py-3 font-semibold text-white" href={'#'+s.id}>{s.label} ↓</a>)}
+    <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(schema).replace(/</g,'\\u003c')}} />
+    <div className="mx-auto max-w-[1220px] px-4 py-6 sm:px-8 sm:py-10">
+      <nav aria-label="Навігація" className="mb-4 flex gap-3 text-sm text-[#393D95]">
+        <Link href="/">Головна</Link> / <Link href="/brands">Бренди</Link>
       </nav>
-      {sections.map(s => <section key={s.id} id={s.id} className="mt-10 scroll-mt-32">
-        <h2 className="text-2xl font-semibold">{s.title}</h2><p className="mt-2 max-w-3xl">{s.lead}</p>
-        <div className={'mt-5 grid gap-4 ' + (s.choices.length===3 ? 'md:grid-cols-3' : 'md:grid-cols-2')}>
-          {s.choices.map(([goal,name,reason,slug,line,source,id]) => <div key={id} className="flex flex-col gap-3 rounded-3xl bg-white p-5 sm:p-6">
-            <p className="text-sm font-semibold text-[#393D95]">{goal}</p>
-            <h3 className="text-xl font-semibold">{name}</h3><p>{reason}</p>
-            <a className="mb-2 text-sm text-[#55546A] underline underline-offset-4" href={guides[slug].sources[source][1]} target="_blank" rel="noopener noreferrer">Джерело бренду ↗</a>
-            <div className="mt-auto flex flex-wrap gap-x-4 gap-y-2 font-semibold text-[#393D95]">
-              <Link className="hover:underline" href={'/product/'+encodeURIComponent(id)}>До товару →</Link>
-              <Link className="hover:underline" href={lineHref(slug,line)}>Уся лінійка →</Link>
-            </div>
-          </div>)}
+      <header id="topics" className="scroll-mt-28 rounded-[26px] bg-gradient-to-br from-white via-[#f5f5ff] to-[#ffe8f1] p-5 sm:p-9">
+        <h1 className="max-w-3xl text-3xl font-semibold leading-tight tracking-tight sm:text-5xl">{title}</h1>
+        <p className="mt-3 max-w-2xl sm:text-lg">Обери, що шукаєш, і порівняй засоби за складом, текстурою та способом нанесення.</p>
+        <nav aria-label="Порівняння" className="mt-5 flex flex-wrap gap-2">
+          {groups.map(s => <a key={s.id} href={'#'+s.id}
+            className="inline-flex min-h-10 items-center rounded-full border border-[#d7d6f2] bg-white px-3 text-sm font-semibold text-[#393D95] transition-colors hover:bg-[#4348AE] hover:text-white sm:px-4 sm:text-base">
+            {s.label}
+          </a>)}
+        </nav>
+      </header>
+      {groups.map((s,index) => <section key={s.id} id={s.id} className="mt-8 scroll-mt-32 sm:mt-12">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+          <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#4348AE]">{s.label}</p>
+          <a className="py-2 text-sm font-semibold text-[#393D95] hover:underline" href="#topics">Усі теми ↑</a>
+        </div>
+        <h2 className="mt-1 text-2xl font-semibold leading-tight tracking-tight sm:text-3xl">{s.title}</h2>
+        <p className="mt-2 max-w-3xl leading-snug sm:text-lg">{s.lead}</p>
+        <div className={'mt-5 grid gap-4 sm:gap-5 ' + (s.cards.length===3 ? 'md:grid-cols-3' : 'md:grid-cols-2')}>
+          {s.cards.map((item,i) => <ChoiceCard key={item.id} item={item} priority={index===0 && i===0} />)}
         </div>
       </section>)}
-      <aside className="mt-8 rounded-3xl bg-[#fff2f6] p-6">
-        <h2 className="text-xl font-semibold">Чим завершити ранковий догляд?</h2>
-        <p className="mt-2">{guides.skinfood.notes[1][1].replace('крем','Berry Moisturizing Sun Cream')}</p>
-        <Link className="mt-3 inline-block font-semibold text-[#393D95]" href="/brands/skinfood">Skinfood і рекомендації бренду →</Link>
+      <aside className="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-[#fff2f6] p-6 sm:p-8">
+        <div><h2 className="text-xl font-semibold">Хочеш підібрати весь догляд за обличчям?</h2>
+          <p className="mt-1">Пройди короткий тест і отримай добірку для своєї шкіри.</p></div>
+        <Link className="rounded-xl bg-[#4348AE] px-5 py-3 font-semibold text-white" href="/skin-test">Пройти Skin Test →</Link>
       </aside>
-    </article><Footer />
+    </div><Footer />
   </main>
 }
