@@ -74,10 +74,7 @@ function ChoiceCard({ item, priority }: {item:Card; priority:boolean}) {
       </div>
       {item.price && !item.unavailable ? <Buy id={item.id} /> :
         <Link prefetch={false} className="rounded-xl bg-[#ededff] py-3 text-center text-sm font-semibold text-[#393D95]" href={href}>До картки товару →</Link>}
-      <div className="mt-3 flex flex-wrap justify-between gap-2 text-sm text-[#494969]">
-        {item.series && <Link prefetch={false} className="py-1 hover:underline" href={item.series}>Уся лінійка →</Link>}
-        <a className="py-1 underline underline-offset-4" href={item.source} target="_blank" rel="noopener noreferrer">Сайт бренду ↗</a>
-      </div>
+      {item.series && <Link prefetch={false} className="mt-2 py-2 text-center text-sm text-[#494969] hover:underline" href={item.series}>Уся лінійка →</Link>}
     </div>
   </article>
 }
@@ -124,6 +121,25 @@ export default async function CareGuide() {
           <p className="mt-1">Пройди короткий тест і отримай добірку для своєї шкіри.</p></div>
         <Link className="rounded-xl bg-[#4348AE] px-5 py-3 font-semibold text-white" href="/skin-test">Пройти Skin Test →</Link>
       </aside>
+      {cards.length > 0 && <details id="sources" className="group mt-6 rounded-2xl bg-white/75 text-sm text-[#494969]">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-5 py-3 font-semibold [&::-webkit-details-marker]:hidden">
+          Джерела інформації
+          <span aria-hidden="true" className="text-xl leading-none text-[#4348AE] group-open:rotate-45">+</span>
+        </summary>
+        <div className="grid gap-5 border-t border-[#e1e1f1] p-5 sm:grid-cols-2 lg:grid-cols-3">
+          {groups.map(group => <div key={group.id}>
+            <h2 className="mb-1 font-semibold text-[#24243a]">{group.label}</h2>
+            <ul>
+              {group.cards.map(item => <li key={item.id}>
+                <a href={item.source} target="_blank" rel="noopener noreferrer"
+                  className="inline-block py-2 text-[#393D95] underline-offset-4 hover:underline">
+                  {item.brand} {item.name}{item.sourceNote && ' · ' + item.sourceNote} <span aria-hidden="true">↗</span>
+                </a>
+              </li>)}
+            </ul>
+          </div>)}
+        </div>
+      </details>}
     </div><Footer />
   </main>
 }

@@ -19,7 +19,8 @@ export const sections = [
         "name": "Phyto-Enzyme Peeling Pad",
         "goal": "Шорстка текстура",
         "size": "100 + 100 педів",
-        "copy": "Папаїн із папаї та LHA допомагають відлущувати ороговілі клітини. На сайті Mediheal за посиланням показано змінний блок.",
+        "copy": "Папаїн із папаї та LHA допомагають відлущувати ороговілі клітини.",
+        "sourceNote": "змінний блок",
         "source": "https://mediheal.com/products/mediheal-phyto-enzyme-peeling-pad-refill"
       },
       {
