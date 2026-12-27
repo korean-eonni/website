@@ -34,38 +34,40 @@
   text-shadow: 0 2px 8px #15184699;
 }
 
+.product {
+  margin-top: 0.42em;
+  font-size: 0.89em;
+}
+
 .copy h2 {
+  margin-top: 0.13em;
   font-weight: 400;
-  font-size: 2.55em;
+  font-size: 3.6em;
   line-height: 1;
 }
 
-.offer {
-  margin-top: 0.3em;
-  font-size: 1.3em;
-  font-weight: 700;
-}
-
-.product {
-  margin-top: 0.4em;
-}
-
-.terms {
-  max-width: 30em;
-  padding-inline: 1em;
+.signature {
+  display: flex;
+  gap: 0.26em;
+  align-items: baseline;
   margin-top: auto;
-  text-align: center;
-  font-size: clamp(12px, 1.75cqh, 14px);
-  font-weight: 500;
-  line-height: 1.35;
+  font-size: min(4.3cqw, 2.4cqh);
+}
+
+.brand {
+  display: inline-block;
+  width: 4.2em;
+  aspect-ratio: 139 / 45.5;
+  background: white;
+  mask: url('/logo.svg') top / 100% auto no-repeat;
 }
 
 .catalog {
   display: grid;
   place-items: center;
-  margin-top: 1.4cqh;
-  margin-bottom: max(50px, 7cqh);
-  min-width: 11em;
+  margin-top: 1.8cqh;
+  margin-bottom: max(54px, 8cqh);
+  min-width: 10em;
   min-height: clamp(44px, 7cqh, 56px);
   font-size: clamp(16px, 2.25cqh, 19px);
   background: #f5afc4;
@@ -101,7 +103,6 @@
     font-size: min(2.25cqw, 5cqh);
   }
 
-  .copy h2 { font-size: 2.7em; max-width: 5em; }
+  .signature { margin-top: 3cqh; font-size: 0.85em; }
   .catalog { margin: 4cqh 0 0; min-height: clamp(44px, 7cqh, 60px); }
-  .terms { margin: 2.4cqh 0 0; padding: 0; max-width: 27em; text-align: left; font-size: clamp(13px, 2.1cqh, 16px); }
 }

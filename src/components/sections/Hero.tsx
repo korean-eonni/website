@@ -12,7 +12,7 @@ import mask from './VitaGift.module.css'
 import { useCart } from '@/contexts/CartContext'
 import BoosterSlide from './BoosterSlide'
 import type { Booster } from '@/lib/boosterPoster'
-import { VITA_THRESHOLD, VITA_MIN_REMAINING } from '@/lib/vitaGift'
+import { VITA_NAME, VITA_THRESHOLD, VITA_MIN_REMAINING } from '@/lib/vitaGift'
 
 /** How long each slide stays before switching to the next one. */
 const AUTOPLAY_MS = 5000
@@ -22,12 +22,12 @@ function VitaGiftSlide({ active }: { active: boolean }) {
     <div className={mask.slide}>
       <div className={mask.art} />
       <div className={mask.copy}>
-        <h2 className="font-bebas uppercase">30 масок у{'\u00a0'}подарунок</h2>
-        <p className={mask.offer}>до замовлення від {VITA_THRESHOLD.toLocaleString('uk-UA')} грн</p>
-        <p className={mask.product}>Подарунок сам з’явиться в кошику</p>
-        <p className={mask.terms}>До 30 грудня або поки є подарунки. Рахуємо суму зі знижками, без подарункових наборів.</p>
+        <p>Від {VITA_THRESHOLD.toLocaleString('uk-UA')} грн без урахування наборів</p>
+        <p className={mask.product}>{VITA_NAME}</p>
+        <h2 className="font-bebas uppercase">У подарунок</h2>
+        <span className={mask.signature}>від <span className={mask.brand} role="img" aria-label="eonni" /></span>
         <Link href="/catalog" tabIndex={active ? 0 : -1} className={mask.catalog}>
-          Обрати товари
+          Каталог
         </Link>
       </div>
     </div>
