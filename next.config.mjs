@@ -31,6 +31,9 @@ const nextConfig = {
       },
       { source: '/brand/mediheal', destination: '/brands/mediheal', permanent: true },
       { source: '/brand/unove', destination: '/brands/unove', permanent: true },
+      // Посилання з реклами в Instagram: одразу на головну, де перший постер показує
+      // подарунок і умови. Мітки реклами (utm, fbclid) Next передає далі сам.
+      { source: '/vita-c-gift', destination: '/?gift=1', permanent: false },
       // Блог тимчасово прибрано (15.12.2026): статті застаріли й радили бренди,
       // яких немає в магазині. Код сторінок лишився в src/app/blog — власниця
       // зробить блог заново; тоді досить прибрати ці два правила й повернути
