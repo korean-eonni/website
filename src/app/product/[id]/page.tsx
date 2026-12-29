@@ -94,7 +94,7 @@ function reviewsWord(n: number): string {
 
 function StarRating({ rating, reviewCount }: { rating: number; reviewCount: number }) {
   return <a className="text-sm underline underline-offset-4" href="#reviews">
-    {'★ ' + rating.toFixed(1) + ' · Відгуки (' + reviewCount + ')'}
+    {reviewCount ? '★ ' + rating.toFixed(1) + ' · Відгуки (' + reviewCount + ')' : 'Залишити перший відгук'}
   </a>
 }
 
@@ -756,17 +756,14 @@ function ProductReviewsSection({
   productId, 
   productName,
   reviews,
-  isModalOpen,
-  setIsModalOpen,
   onReviewSubmitted
 }: { 
   productId: string
   productName: string
   reviews: Review[]
-  isModalOpen: boolean
-  setIsModalOpen: (open: boolean) => void
   onReviewSubmitted: () => void
 }) {
+  const [isModalOpen, setIsModalOpen] = useState(false)
   const [expandedReviews, setExpandedReviews] = useState<Set<string>>(new Set())
 
   const toggleExpand = (reviewId: string) => {
@@ -1357,7 +1354,6 @@ export default function ProductPage() {
   } : null)
   const [similarProducts, setSimilarProducts] = useState<SimilarProduct[]>(initialProduct?.relatedCards ?? [])
   const [reviews, setReviews] = useState<Review[]>([])
-  const [reviewFormOpen, setReviewFormOpen] = useState(false)
   const [reviewRating, setReviewRating] = useState<{ average: number; count: number }>({ average: 0, count: 0 })
   const [loading, setLoading] = useState(!initialProduct)
   const [error, setError] = useState<string | null>(null)
@@ -1573,19 +1569,9 @@ export default function ProductPage() {
               </h1>
               {purpose && <p className="sm:hidden text-sm mb-3 line-clamp-2" title={product.name}>{purpose}</p>}
 
-              {/* Кнопка відгуку видима завжди — і коли відгуків ще немає (29.12.2026). */}
-              <div className="mb-3 sm:mb-6 flex flex-wrap items-center gap-x-4 gap-y-2">
-                {reviewCount > 0 && <StarRating rating={rating} reviewCount={reviewCount} />}
-                <button
-                  type="button"
-                  onClick={() => setReviewFormOpen(true)}
-                  className="inline-flex h-10 items-center gap-2 rounded-full border border-[#4348AE] px-4 text-[14px] font-semibold text-[#4348AE] transition-colors hover:bg-[#4348AE] hover:text-white"
-                >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                    <path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
-                  </svg>
-                  Написати відгук
-                </button>
+              {/* Без відгуків тут посилання «Залишити перший відгук» — не ховати (30.12.2026). */}
+              <div className="mb-3 sm:mb-6">
+                <StarRating rating={rating} reviewCount={reviewCount} />
               </div>
 
               {/* Regular price only — the registered-customer discount is applied
@@ -1768,8 +1754,6 @@ export default function ProductPage() {
         productId={productId}
         productName={product.name}
         reviews={reviews}
-        isModalOpen={reviewFormOpen}
-        setIsModalOpen={setReviewFormOpen}
         onReviewSubmitted={() => fetchReviews(productId)}
       />
 
