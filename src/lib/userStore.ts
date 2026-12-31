@@ -296,6 +296,10 @@ export async function ensureUserSchema() {
   await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS phone_verified BOOLEAN NOT NULL DEFAULT TRUE`
   await sql`ALTER TABLE users ALTER COLUMN phone_verified SET DEFAULT FALSE`
 
+  await sql`ALTER TABLE eonni_receipts ADD COLUMN IF NOT EXISTS refund_code TEXT,
+    ADD COLUMN IF NOT EXISTS refund_attempts INTEGER NOT NULL DEFAULT 0,
+    ADD COLUMN IF NOT EXISTS refund_retry TIMESTAMPTZ NOT NULL DEFAULT now(),
+    ADD COLUMN IF NOT EXISTS historical BOOLEAN NOT NULL DEFAULT false`
   schemaInitialized = true
 }
 
@@ -792,10 +796,12 @@ export async function markPaymentReturned(id: string): Promise<void> {
 export async function updatePaymentStatus(id: string, paymentStatus: Order['payment_status']): Promise<void> {
   await ensureUserSchema()
   const now = new Date().toISOString()
-  await sql`UPDATE orders SET payment_status = ${paymentStatus},
+  await sql`WITH changed AS (UPDATE orders SET payment_status = ${paymentStatus},
     refunded_at = CASE WHEN ${paymentStatus}::text = 'refunded' THEN coalesce(refunded_at,${now}) ELSE refunded_at END,
     payment_confirmed_at = CASE WHEN ${paymentStatus}::text = 'paid' AND payment_status <> 'paid'
-      THEN COALESCE(payment_confirmed_at, ${now}) ELSE payment_confirmed_at END, updated_at = ${now} WHERE id = ${id}`
+      THEN COALESCE(payment_confirmed_at, ${now}) ELSE payment_confirmed_at END, updated_at = ${now} WHERE id = ${id} AND payment_status <> 'refunded'
+      RETURNING *) INSERT INTO eonni_receipts(order_id) SELECT id FROM changed
+      WHERE payment_status='paid' AND status<>'cancelled' ON CONFLICT DO NOTHING`
 }
 
 /**

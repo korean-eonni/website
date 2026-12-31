@@ -187,7 +187,7 @@ export async function refreshShipments(orderId?: string) {
     ), queued AS (
       INSERT INTO eonni_receipts(order_id) SELECT order_id FROM changed WHERE ${checkboxEnabled()}
         AND payment_status NOT IN ('failed','refunded') AND (
-          (payment_method IN ('bank_transfer','card') AND ${accepted} AND was_sent IS NULL)
+          (payment_status='paid' AND payment_method IN ('bank_transfer','card') AND ${accepted} AND was_sent IS NULL)
           OR (payment_method='cash_on_delivery' AND ${collected} AND was_paid IS NULL))
       ON CONFLICT DO NOTHING
     )

@@ -71,3 +71,35 @@ test('auto shift only opens for the correct register with a pending sale and sch
   assert.equal(sales,1)
   delete process.env.CHECKBOX_AUTO_SHIFT
 })
+
+test('paid without TTN, unpaid bank transfer, linked full refund and idempotent retry', async t => {
+  for(const payment_method of ['bank_transfer','card','cash_on_delivery','platon']){
+    assert(!eligible({...order,payment_method}))
+    assert(eligible({...order,payment_method,payment_status:'paid'}))
+  }
+  Object.assign(process.env,{CHECKBOX_PIN:'mock',CHECKBOX_LICENSE_KEY:'mock',CHECKBOX_TAX_CODE:'8',CHECKBOX_FISCAL_NUMBER:'test',CHECKBOX_AUTO_SHIFT:'false'})
+  let refund, sales=0
+  const original={id:saleId(order.id),status:'DONE',fiscal_code:'sale',total_sum:8999,cash_register_id:'reg'}
+  t.mock.method(globalThis,'fetch',async (url,opts)=>{
+    if(url.endsWith('signinPinCode'))return Response.json({access_token:'mock'})
+    if(url.endsWith('/info'))return Response.json({id:'reg',is_test:false,fiscal_number:'test'})
+    if(url.endsWith('/shift'))return Response.json({status:'OPENED',cash_register:{id:'reg'}})
+    if(url.endsWith(original.id))return Response.json(original)
+    if(url.endsWith('/sell')){
+      const body=JSON.parse(opts.body)
+      assert.equal(body.related_receipt_id,original.id)
+      assert.notEqual(body.id,original.id)
+      assert(body.goods.every(g=>g.is_return))
+      assert.equal(body.payments[0].value,8999)
+      refund={...original,id:body.id,fiscal_code:'return',total_sum:-8999}
+      sales++
+      return Response.json(refund)
+    }
+    assert(url.endsWith(refund.id))
+    return Response.json(refund)
+  })
+  await assert.rejects(issue(order,[item],false,'wrong'),/verify/)
+  assert.equal(await issue(order,[item],false,'sale'),'return')
+  assert.equal(await issue(order,[item],true,'sale'),'return')
+  assert.equal(sales,1)
+})

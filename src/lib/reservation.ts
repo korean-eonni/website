@@ -300,6 +300,10 @@ export async function deleteOrder(id: string): Promise<'deleted' | 'not-found'> 
       return 'not-found'
     }
 
+    if ((await client.sql`SELECT 1 FROM eonni_receipts WHERE order_id=${id}`).rows.length || order.payment_status==='paid') {
+      throw Error('Замовлення з оплатою або фіскальним записом не можна видалити')
+    }
+
     // Товар повертаємо лише якщо резерв ще не було знято (інакше повернули б
     // двічі).
     let refreshVita = false

@@ -8,6 +8,8 @@ import { checkPlatonStatus } from '@/lib/platon'
 import { RESERVATION_MINUTES, expireStaleReservations } from '@/lib/reservation'
 
 export const dynamic = 'force-dynamic'
+// Next 14.2 can cache the HTTP queries made by @vercel/postgres even in a dynamic GET.
+export const fetchCache = 'force-no-store'
 export const maxDuration = 60
 
 /**

@@ -14,10 +14,10 @@ const labels: Record<string, string> = {
 }
 
 export function eligible(order: Order) {
-  return order.status !== 'cancelled' && order.payment_status !== 'failed' &&
-    order.payment_status !== 'refunded' && Object.hasOwn(labels, order.payment_method) &&
-    (order.payment_status === 'paid' || order.payment_method === 'bank_transfer' || order.payment_method === 'card')
+  return order.status !== 'cancelled' && order.payment_status === 'paid' && Object.hasOwn(labels, order.payment_method)
 }
+
+export function refundId(id:string) { return saleId('refund/' + id) }
 
 // Stable UUID for the same sale even after a timeout or a worker restart.
 export function saleId(orderId: string) {
@@ -77,7 +77,15 @@ async function checkboxSession() {
       signal: AbortSignal.timeout(5000), body: body ? JSON.stringify(body) : undefined,
     })
     if (res.status === 404 && path.startsWith('receipts/') && !body) return null
-    if (!res.ok) throw Error('HTTP ' + res.status)
+    if (!res.ok && path==='cash-registers/go-online') {
+      const problem=await res.json().catch(()=>({}))
+      return {failure:res.status,code:problem.code,message:problem.message?.slice(0,250)}
+    }
+    if (!res.ok) {
+      // Only fixed operation names and status codes. Never log credentials or the API response.
+      const operation = !body && path.startsWith('receipts/') ? 'receipts/lookup' : path
+      throw Error(operation + ' HTTP ' + res.status)
+    }
     return res.json()
   }
   const auth = await api('cashier/signinPinCode', { pin_code: pin })
@@ -98,6 +106,7 @@ export async function verifyCheckbox() {
     eonni: String(info.number) === '6' && /eonni/i.test(info.title || ''),
     cashier: Boolean(me.organization?.id && me.organization.id === info.organization_id &&
       !me.blocked && !me.is_test && Date.parse(me.certificate_end) > Date.now() && me.signature_type === 'DEPOSITSIGN'),
+    documents:info.documents_state,emergency:info.emergency_details,
     autoShift: process.env.CHECKBOX_AUTO_SHIFT === 'true',
     online: info.offline_mode === false,
     shift: !shift && info.has_shift === false ? 'closed' :
@@ -106,9 +115,16 @@ export async function verifyCheckbox() {
   }
 }
 
-export async function issue(order: Order, items: OrderItem[], retry: boolean) {
+export async function issue(order: Order, items: OrderItem[], retry: boolean, originalCode?: string) {
   const payload = salePayload(order, items, Number(process.env.CHECKBOX_TAX_CODE))
   const { api, info } = await checkboxSession()
+  if (originalCode) {
+    const original = await api('receipts/' + payload.id)
+    if (original?.status !== 'DONE' || original.fiscal_code !== originalCode ||
+        original.cash_register_id !== info.id || original.total_sum !== payload.payments[0].value) throw Error('verify')
+    Object.assign(payload, {related_receipt_id:payload.id, id:refundId(order.id),
+      goods: payload.goods.map(line=>({...line,is_return:true}))})
+  }
   const path = 'receipts/' + payload.id
   let receipt = retry ? await api(path) : null
   if (!receipt) {
@@ -128,8 +144,37 @@ export async function issue(order: Order, items: OrderItem[], retry: boolean) {
     if (auto && Date.now() >= close.getTime()-30000) throw Error('day closing')
     receipt = await api('receipts/sell', payload)
   }
-  if (receipt?.status === 'CREATED') receipt = await api(path)
+  for (let i=0;i<6 && receipt?.status==='CREATED';i++) {
+    await new Promise(resolve=>setTimeout(resolve,500))
+    receipt=await api(path)
+  }
   if (receipt?.id !== payload.id || receipt.status !== 'DONE' || !receipt.fiscal_code ||
-      receipt.total_sum !== payload.payments[0].value || receipt.cash_register_id !== info.id) throw Error('verify')
+      (originalCode ? Math.abs(receipt.total_sum) : receipt.total_sum) !== payload.payments[0].value || receipt.cash_register_id !== info.id) throw Error('verify')
   return String(receipt.fiscal_code)
+}
+
+// Authenticated reconciliation never opens a shift or submits a sale.
+export async function auditCheckbox(orders:{id:string,total_amount:number}[]) {
+  const {api,info}=await checkboxSession()
+  const result=[]
+  for (const o of orders) {
+    const id=saleId(o.id)
+    const r=await api('receipts/'+id)
+    const matches=r?.id===id && r.cash_register_id===info.id && r.total_sum===cents(o.total_amount)
+    result.push({order:o.id,matches,status:r?.status,code:matches?r.fiscal_code:null,
+      sent:r?.is_sent_dps,offline:r?.is_created_offline,control:r?.control_number,
+      transaction:r?.transaction?.status,serial:r?.serial,register:r?.cash_register_id===info.id,
+      response:r?.transaction?.response_status,error:r?.transaction?.response_error_message?.slice(0,350)})
+  }
+  return {online:info.offline_mode===false,stayOffline:info.stay_offline,
+    state:info.documents_state,emergency:info.emergency_details,result}
+}
+
+export async function syncEonni() {
+  const {api,info}=await checkboxSession()
+  if (String(info.number)!=='6' || !/eonni/i.test(info.title||'')) throw Error('register')
+  if (info.offline_mode!==true) return {online:info.offline_mode===false}
+  const result=await api('cash-registers/go-online',{})
+  if (result?.failure) return result
+  return {requested:true}
 }

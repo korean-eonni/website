@@ -1,5 +1,5 @@
 import { saleId } from '@/lib/checkbox'
-import { receiptState } from '@/lib/checkboxQueue'
+import { receiptState, processSale, processRefund } from '@/lib/checkboxQueue'
 import ReceiptMail from './ReceiptMail'
 import Shipment from './Shipment'
 import Link from 'next/link'
@@ -97,6 +97,7 @@ async function setStatusAction(formData: FormData) {
       await updateOrderStatus(id, status)
     }
   }
+  if (id && status==='cancelled') await processRefund(id).catch(()=>console.error('Checkbox: refund pending',id))
   redirect(`/admin/orders/${id}`)
 }
 
@@ -107,6 +108,8 @@ async function setPaymentAction(formData: FormData) {
   const payment = String(formData.get('payment') || '') as Order['payment_status']
   if (id && ['pending', 'paid', 'failed', 'refunded'].includes(payment)) {
     await updatePaymentStatus(id, payment)
+    if (payment==='paid') await processSale(id).catch(()=>console.error('Checkbox: pending',id))
+    if (payment==='refunded') await processRefund(id).catch(()=>console.error('Checkbox: refund pending',id))
   }
   redirect(`/admin/orders/${id}`)
 }
@@ -458,6 +461,7 @@ export default async function AdminOrderDetailPage({ params, searchParams }: { p
         {/* Admin actions */}
         <section className="bg-white rounded-2xl border border-[#E5E5E5] p-5 mt-4">
           <h2 className="text-[15px] font-semibold mb-3">Керування</h2>
+          <p className="text-sm mb-3">«Оплачено» запускає видачу чека без ТТН. Скасування оплаченого замовлення або «Повернено» запускає чек повного повернення. Кошти поверніть окремо через платіжний сервіс.</p>
           <div className="flex flex-wrap gap-4">
             <form action={setStatusAction} className="flex items-center gap-2">
               <input type="hidden" name="id" value={order.id} />
